@@ -11,6 +11,7 @@ class AppDrawingCanvas extends StatefulWidget {
     required this.onStrokeStart,
     required this.onStrokeUpdate,
     required this.onStrokeEnd,
+    this.expand = false,
   });
 
   final List<AppDrawingStroke> strokes;
@@ -18,6 +19,7 @@ class AppDrawingCanvas extends StatefulWidget {
   final ValueChanged<AppDrawingPoint> onStrokeStart;
   final ValueChanged<AppDrawingPoint> onStrokeUpdate;
   final VoidCallback onStrokeEnd;
+  final bool expand;
 
   @override
   State<AppDrawingCanvas> createState() => _AppDrawingCanvasState();
@@ -30,7 +32,9 @@ class _AppDrawingCanvasState extends State<AppDrawingCanvas> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.biggest.shortestSide;
+        final size = widget.expand
+            ? constraints.biggest
+            : Size.square(constraints.biggest.shortestSide);
 
         return Center(
           child: Listener(
@@ -44,7 +48,7 @@ class _AppDrawingCanvasState extends State<AppDrawingCanvas> {
             onPointerUp: widget.isReadOnly ? null : _endStroke,
             onPointerCancel: widget.isReadOnly ? null : _endStroke,
             child: CustomPaint(
-              size: Size.square(size),
+              size: size,
               painter: AppDrawingPainter(strokes: widget.strokes),
             ),
           ),
@@ -53,7 +57,7 @@ class _AppDrawingCanvasState extends State<AppDrawingCanvas> {
     );
   }
 
-  void _startStroke(PointerDownEvent event, double size) {
+  void _startStroke(PointerDownEvent event, Size size) {
     if (_activePointer != null) {
       return;
     }
@@ -64,7 +68,7 @@ class _AppDrawingCanvasState extends State<AppDrawingCanvas> {
     widget.onStrokeStart(_normalize(event.localPosition, size));
   }
 
-  void _updateStroke(PointerMoveEvent event, double size) {
+  void _updateStroke(PointerMoveEvent event, Size size) {
     if (_activePointer != event.pointer) {
       return;
     }
@@ -85,10 +89,10 @@ class _AppDrawingCanvasState extends State<AppDrawingCanvas> {
     }
   }
 
-  AppDrawingPoint _normalize(Offset position, double size) {
+  AppDrawingPoint _normalize(Offset position, Size size) {
     return AppDrawingPoint(
-      x: (position.dx / size).clamp(0.0, 1.0),
-      y: (position.dy / size).clamp(0.0, 1.0),
+      x: (position.dx / size.width).clamp(0.0, 1.0),
+      y: (position.dy / size.height).clamp(0.0, 1.0),
     );
   }
 }
