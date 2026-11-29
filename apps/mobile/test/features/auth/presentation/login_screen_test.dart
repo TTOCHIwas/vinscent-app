@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_canvas.dart';
 import 'package:vinscent/features/auth/application/social_login_controller.dart';
 import 'package:vinscent/features/auth/application/social_login_state.dart';
@@ -10,6 +11,32 @@ import 'package:vinscent/features/auth/presentation/login_screen.dart';
 import 'package:vinscent/features/auth/presentation/widgets/login_drawing_pad.dart';
 
 void main() {
+  testWidgets('keeps the intro logo centered and draws over the brand', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+    );
+    final canvas = find.byType(AppDrawingCanvas);
+    final logo = find.byType(SvgPicture);
+    expect(tester.getSize(logo), const Size(96, 96));
+    expect(tester.getCenter(logo), tester.getCenter(canvas));
+    expect(find.text('단짠'), findsOneWidget);
+
+    await tester.dragFrom(
+      tester.getCenter(logo),
+      tester.getCenter(find.text('단짠')) - tester.getCenter(logo),
+    );
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(find.text('여기, 네 마음대로 그려봐!')));
+    await tester.pump();
+    expect(tester.widget<AppDrawingCanvas>(canvas).strokes, hasLength(2));
+    expect(
+      tester.widget<AppDrawingCanvas>(canvas).strokes.first.color,
+      Colors.black,
+    );
+  });
+
   testWidgets('draws locally and undoes one stroke at a time', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: LoginScreen())),
@@ -117,6 +144,10 @@ void main() {
         );
         expect(find.text('카카오 로그인').hitTestable(), findsOneWidget);
         expect(find.text('Apple로 로그인').hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(find.text('단짠')).bottom,
+          lessThan(tester.getRect(find.text('카카오 로그인')).top),
+        );
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
