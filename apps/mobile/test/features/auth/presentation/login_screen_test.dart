@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_canvas.dart';
@@ -11,6 +12,12 @@ import 'package:vinscent/features/auth/presentation/login_screen.dart';
 import 'package:vinscent/features/auth/presentation/widgets/login_drawing_pad.dart';
 
 void main() {
+  setUpAll(() async {
+    final font = FontLoader('Gaegu');
+    font.addFont(rootBundle.load('assets/fonts/Gaegu-Bold.ttf'));
+    await font.load();
+  });
+
   testWidgets('keeps the intro logo centered and draws over the brand', (
     tester,
   ) async {
@@ -23,6 +30,11 @@ void main() {
     expect(tester.getCenter(logo), tester.getCenter(canvas));
     expect(find.text('단짠'), findsOneWidget);
     expect(find.text('그릴수록 우리답게, 나눌수록 가깝게'), findsOneWidget);
+    for (final text in ['단짠', '그릴수록 우리답게, 나눌수록 가깝게']) {
+      final style = tester.widget<Text>(find.text(text)).style!;
+      expect(style.fontFamily, 'Gaegu');
+      expect(style.fontWeight, FontWeight.w700);
+    }
 
     await tester.dragFrom(
       tester.getCenter(logo),
@@ -113,7 +125,11 @@ void main() {
     },
   );
 
-  for (final size in [const Size(320, 480), const Size(640, 360)]) {
+  for (final size in [
+    const Size(320, 480),
+    const Size(640, 360),
+    const Size(390, 844),
+  ]) {
     testWidgets('keeps canvas and iOS login buttons usable at $size', (
       tester,
     ) async {
@@ -153,6 +169,9 @@ void main() {
           tester.getRect(find.text('그릴수록 우리답게, 나눌수록 가깝게')).bottom,
           lessThan(tester.getRect(find.text('카카오 로그인')).top),
         );
+        if (size.height == 844) {
+          expect(tester.widget<Text>(find.text('단짠')).style!.fontSize, 64);
+        }
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
