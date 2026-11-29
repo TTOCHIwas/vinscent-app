@@ -16,6 +16,9 @@ void main() {
     final font = FontLoader('Gaegu');
     font.addFont(rootBundle.load('assets/fonts/Gaegu-Bold.ttf'));
     await font.load();
+    final bodyFont = FontLoader('Pretendard');
+    bodyFont.addFont(rootBundle.load('assets/fonts/Pretendard-Regular.otf'));
+    await bodyFont.load();
   });
 
   testWidgets('keeps the intro logo centered and draws over the brand', (
@@ -30,11 +33,14 @@ void main() {
     expect(tester.getCenter(logo), tester.getCenter(canvas));
     expect(find.text('단짠'), findsOneWidget);
     expect(find.text('그릴수록 우리답게, 나눌수록 가깝게'), findsOneWidget);
-    for (final text in ['단짠', '그릴수록 우리답게, 나눌수록 가깝게']) {
-      final style = tester.widget<Text>(find.text(text)).style!;
-      expect(style.fontFamily, 'Gaegu');
-      expect(style.fontWeight, FontWeight.w700);
-    }
+    final logoStyle = tester.widget<Text>(find.text('단짠')).style!;
+    expect(logoStyle.fontFamily, 'Gaegu');
+    expect(logoStyle.fontWeight, FontWeight.w700);
+    final copyStyle = tester
+        .widget<Text>(find.text('그릴수록 우리답게, 나눌수록 가깝게'))
+        .style!;
+    expect(copyStyle.fontFamily, 'Pretendard');
+    expect(copyStyle.fontWeight, FontWeight.w400);
 
     await tester.dragFrom(
       tester.getCenter(logo),
