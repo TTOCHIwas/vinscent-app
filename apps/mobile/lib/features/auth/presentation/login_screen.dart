@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/assets/app_icons.dart';
+import '../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../application/apple_sign_in_availability.dart';
@@ -11,6 +12,7 @@ import '../application/social_login_state.dart';
 import '../data/social_auth_failure.dart';
 import 'widgets/apple_login_button.dart';
 import 'widgets/kakao_login_button.dart';
+import 'widgets/login_drawing_pad.dart';
 
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
@@ -36,36 +38,57 @@ class LoginScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(32, 56, 32, 34),
-          child: Column(
-            children: [
-              const Expanded(child: Center(child: _LogoMark())),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: Column(
-                  spacing: 8,
-                  children: [
-                    KakaoLoginButton(
-                      onPressed: loginState.isSigningIn
-                          ? null
-                          : () => ref
-                                .read(socialLoginControllerProvider.notifier)
-                                .signInWithKakao(),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Padding(
+            padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
+            child: Column(
+              children: [
+                if (constraints.maxHeight >= 480) ...[
+                  SizedBox.square(
+                    dimension: 48,
+                    child: SvgPicture.asset(
+                      AppIcons.appIcon,
+                      fit: BoxFit.contain,
+                      semanticsLabel: '단짠 앱 아이콘',
                     ),
-                    if (AppleSignInAvailability.isSupported)
-                      AppleLoginButton(
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                const CharacterSpeechMessage(
+                  speechText: '여기, 네 마음대로 그려봐!',
+                  textStyle: AppTextStyles.homeQuestionBubble,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                const Expanded(child: LoginDrawingPad()),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    spacing: 8,
+                    children: [
+                      KakaoLoginButton(
                         onPressed: loginState.isSigningIn
                             ? null
                             : () => ref
                                   .read(socialLoginControllerProvider.notifier)
-                                  .signInWithApple(),
+                                  .signInWithKakao(),
                       ),
-                  ],
+                      if (AppleSignInAvailability.isSupported)
+                        AppleLoginButton(
+                          onPressed: loginState.isSigningIn
+                              ? null
+                              : () => ref
+                                    .read(
+                                      socialLoginControllerProvider.notifier,
+                                    )
+                                    .signInWithApple(),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -81,35 +104,5 @@ class LoginScreen extends ConsumerWidget {
       SocialAuthFailureReason.unsupportedPlatform => '현재 기기에서는 지원하지 않는 로그인입니다.',
       SocialAuthFailureReason.cancelled => '',
     };
-  }
-}
-
-class _LogoMark extends StatelessWidget {
-  const _LogoMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox.square(
-          dimension: 80,
-          child: SvgPicture.asset(
-            AppIcons.appIcon,
-            fit: BoxFit.contain,
-            semanticsLabel: '단짠 앱 아이콘',
-          ),
-        ),
-        const SizedBox(height: 12),
-        const SizedBox(
-          width: 80,
-          child: Text(
-            '단짠',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.logoLabel,
-          ),
-        ),
-      ],
-    );
   }
 }
