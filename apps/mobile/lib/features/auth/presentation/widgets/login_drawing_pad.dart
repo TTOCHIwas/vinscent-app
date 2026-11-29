@@ -19,7 +19,7 @@ class _LoginDrawingPadState extends State<LoginDrawingPad> {
   void initState() {
     super.initState();
     _drawingController = AppDrawingController()
-      ..selectColor(AppColors.brandAccent)
+      ..selectColor(Colors.black)
       ..selectStrokeWidth(AppDrawingStyle.thinStrokeWidth);
   }
 
@@ -33,27 +33,27 @@ class _LoginDrawingPadState extends State<LoginDrawingPad> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _drawingController,
-      builder: (context, _) => Column(
+      builder: (context, _) => Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: Semantics(
-              label: '자유롭게 그림을 그리는 공간',
-              child: RepaintBoundary(
-                child: ClipRect(
-                  child: AppDrawingCanvas(
-                    expand: true,
-                    strokes: _drawingController.visibleStrokes,
-                    isReadOnly: false,
-                    onStrokeStart: _drawingController.startStroke,
-                    onStrokeUpdate: _drawingController.updateStroke,
-                    onStrokeEnd: _drawingController.endStroke,
-                  ),
+          Semantics(
+            label: '자유롭게 그림을 그리는 공간',
+            child: RepaintBoundary(
+              child: ClipRect(
+                child: AppDrawingCanvas(
+                  expand: true,
+                  strokes: _drawingController.visibleStrokes,
+                  isReadOnly: false,
+                  onStrokeStart: _drawingController.startStroke,
+                  onStrokeUpdate: _drawingController.updateStroke,
+                  onStrokeEnd: _drawingController.endStroke,
                 ),
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.centerRight,
+          Positioned(
+            top: 8,
+            right: 8,
             child: IconButton(
               tooltip: '되돌리기',
               onPressed: _drawingController.canUndo

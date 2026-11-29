@@ -39,57 +39,96 @@ class LoginScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => Padding(
-            padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
-            child: Column(
+          builder: (context, constraints) {
+            final supportsApple = AppleSignInAvailability.isSupported;
+            final horizontalButtons =
+                supportsApple &&
+                constraints.maxHeight < 400 &&
+                constraints.maxWidth > constraints.maxHeight;
+            final buttonWidth =
+                (constraints.maxWidth - 64 - (horizontalButtons ? 8 : 0)) /
+                (horizontalButtons ? 2 : 1);
+            return Stack(
+              fit: StackFit.expand,
               children: [
-                if (constraints.maxHeight >= 480) ...[
-                  SizedBox.square(
-                    dimension: 48,
+                Center(
+                  child: SizedBox.square(
+                    dimension: 96,
                     child: SvgPicture.asset(
                       AppIcons.appIcon,
                       fit: BoxFit.contain,
                       semanticsLabel: '단짠 앱 아이콘',
                     ),
                   ),
-                  const SizedBox(height: 20),
-                ],
-                const CharacterSpeechMessage(
-                  speechText: '여기, 네 마음대로 그려봐!',
-                  textStyle: AppTextStyles.homeQuestionBubble,
-                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 16),
-                const Expanded(child: LoginDrawingPad()),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    spacing: 8,
-                    children: [
-                      KakaoLoginButton(
-                        onPressed: loginState.isSigningIn
-                            ? null
-                            : () => ref
-                                  .read(socialLoginControllerProvider.notifier)
-                                  .signInWithKakao(),
+                Positioned(
+                  left: 32,
+                  right: 32,
+                  bottom: constraints.maxHeight / 2 + 64,
+                  child: const Center(
+                    child: CharacterSpeechMessage(
+                      speechText: '여기, 네 마음대로 그려봐!',
+                      textStyle: AppTextStyles.homeQuestionBubble,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 32,
+                  right: 32,
+                  top: constraints.maxHeight / 2 + 60,
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Text(
+                      '단짠',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.logoLabel.copyWith(
+                        fontSize: constraints.maxHeight < 540 ? 24 : 36,
+                        fontWeight: FontWeight.w700,
                       ),
-                      if (AppleSignInAvailability.isSupported)
-                        AppleLoginButton(
+                    ),
+                  ),
+                ),
+                const Positioned.fill(child: LoginDrawingPad()),
+                Positioned(
+                  left: 32,
+                  right: 32,
+                  bottom: 24,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SizedBox(
+                        width: buttonWidth,
+                        child: KakaoLoginButton(
                           onPressed: loginState.isSigningIn
                               ? null
                               : () => ref
                                     .read(
                                       socialLoginControllerProvider.notifier,
                                     )
-                                    .signInWithApple(),
+                                    .signInWithKakao(),
+                        ),
+                      ),
+                      if (supportsApple)
+                        SizedBox(
+                          width: buttonWidth,
+                          child: AppleLoginButton(
+                            onPressed: loginState.isSigningIn
+                                ? null
+                                : () => ref
+                                      .read(
+                                        socialLoginControllerProvider.notifier,
+                                      )
+                                      .signInWithApple(),
+                          ),
                         ),
                     ],
                   ),
                 ),
               ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
