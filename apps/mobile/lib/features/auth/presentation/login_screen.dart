@@ -108,9 +108,8 @@ class LoginScreen extends ConsumerWidget {
                           '그릴수록 우리답게, 나눌수록 가깝게',
                           textAlign: TextAlign.center,
                           style: AppTextStyles.homeCharacterLabel.copyWith(
-                            fontFamily: AppTypography.brandFontFamily,
+                            fontFamily: AppTypography.fontFamily,
                             fontSize: compactBrand ? 14 : 18,
-                            fontWeight: FontWeight.w700,
                             letterSpacing: 0,
                             color: AppColors.textMuted,
                           ),
