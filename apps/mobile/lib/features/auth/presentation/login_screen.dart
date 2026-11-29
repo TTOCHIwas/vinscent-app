@@ -6,6 +6,7 @@ import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/app_typography.dart';
 import '../application/apple_sign_in_availability.dart';
 import '../application/social_login_controller.dart';
 import '../application/social_login_state.dart';
@@ -42,6 +43,11 @@ class LoginScreen extends ConsumerWidget {
           builder: (context, constraints) {
             final compactBrand = constraints.maxHeight < 540;
             final logoSize = compactBrand ? 80.0 : 128.0;
+            final nameFontSize = compactBrand
+                ? 24.0
+                : constraints.maxHeight < 640
+                ? 40.0
+                : 64.0;
             final supportsApple = AppleSignInAvailability.isSupported;
             final horizontalButtons =
                 supportsApple &&
@@ -91,8 +97,10 @@ class LoginScreen extends ConsumerWidget {
                           '단짠',
                           textAlign: TextAlign.center,
                           style: AppTextStyles.logoLabel.copyWith(
-                            fontSize: compactBrand ? 20 : 32,
+                            fontFamily: AppTypography.brandFontFamily,
+                            fontSize: nameFontSize,
                             fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -100,7 +108,10 @@ class LoginScreen extends ConsumerWidget {
                           '그릴수록 우리답게, 나눌수록 가깝게',
                           textAlign: TextAlign.center,
                           style: AppTextStyles.homeCharacterLabel.copyWith(
-                            fontSize: compactBrand ? 12 : 14,
+                            fontFamily: AppTypography.brandFontFamily,
+                            fontSize: compactBrand ? 14 : 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
                             color: AppColors.textMuted,
                           ),
                         ),
