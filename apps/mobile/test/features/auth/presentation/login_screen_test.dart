@@ -2,9 +2,127 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/core/drawing/widgets/app_drawing_canvas.dart';
+import 'package:vinscent/features/auth/application/social_login_controller.dart';
+import 'package:vinscent/features/auth/application/social_login_state.dart';
+import 'package:vinscent/features/auth/data/social_auth_failure.dart';
 import 'package:vinscent/features/auth/presentation/login_screen.dart';
+import 'package:vinscent/features/auth/presentation/widgets/login_drawing_pad.dart';
 
 void main() {
+  testWidgets('draws locally and undoes one stroke at a time', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+    );
+    expect(find.text('여기, 네 마음대로 그려봐!'), findsOneWidget);
+    final undo = find.widgetWithIcon(IconButton, Icons.undo);
+    expect(tester.widget<IconButton>(undo).onPressed, isNull);
+
+    final canvas = find.byType(AppDrawingCanvas);
+    final rect = tester.getRect(canvas);
+    await tester.dragFrom(
+      rect.topLeft + const Offset(20, 20),
+      const Offset(60, 70),
+    );
+    await tester.pump();
+    await tester.tapAt(rect.bottomRight - const Offset(20, 20));
+    await tester.pump();
+
+    expect(tester.widget<AppDrawingCanvas>(canvas).strokes, hasLength(2));
+    await tester.tap(undo);
+    await tester.pump();
+    expect(tester.widget<AppDrawingCanvas>(canvas).strokes, hasLength(1));
+    await tester.tap(undo);
+    await tester.pump();
+    expect(tester.widget<AppDrawingCanvas>(canvas).strokes, isEmpty);
+    expect(tester.widget<IconButton>(undo).onPressed, isNull);
+  });
+
+  testWidgets('discards drawings when the login screen is disposed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+    );
+    await tester.tapAt(tester.getCenter(find.byType(AppDrawingCanvas)));
+    await tester.pump();
+    expect(
+      tester.widget<AppDrawingCanvas>(find.byType(AppDrawingCanvas)).strokes,
+      hasLength(1),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: LoginScreen())),
+    );
+    expect(
+      tester.widget<AppDrawingCanvas>(find.byType(AppDrawingCanvas)).strokes,
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    'drawing does not interfere with sign-in or reset on its rebuild',
+    (tester) async {
+      final controller = _LoginController();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            socialLoginControllerProvider.overrideWith(() => controller),
+          ],
+          child: const MaterialApp(home: LoginScreen()),
+        ),
+      );
+      final canvas = find.byType(AppDrawingCanvas);
+      await tester.tapAt(tester.getCenter(canvas));
+      await tester.pump();
+      expect(controller.kakaoCalls, 0);
+      await tester.tap(find.text('카카오 로그인'));
+      await tester.pump();
+      expect(controller.kakaoCalls, 1);
+      expect(tester.widget<AppDrawingCanvas>(canvas).strokes, hasLength(1));
+      expect(find.byType(LoginDrawingPad), findsOneWidget);
+    },
+  );
+
+  for (final size in [const Size(320, 480), const Size(640, 360)]) {
+    testWidgets('keeps canvas and iOS login buttons usable at $size', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(2)),
+                child: child!,
+              ),
+              home: const LoginScreen(),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(find.byType(AppDrawingCanvas)).height,
+          greaterThan(0),
+        );
+        expect(find.text('카카오 로그인').hitTestable(), findsOneWidget);
+        expect(find.text('Apple로 로그인').hitTestable(), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
   testWidgets('hides Apple sign-in on Android', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
@@ -32,4 +150,14 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+}
+
+class _LoginController extends SocialLoginController {
+  var kakaoCalls = 0;
+
+  @override
+  Future<void> signInWithKakao() async {
+    kakaoCalls++;
+    state = const SocialLoginState.signingIn(SocialAuthProvider.kakao);
+  }
 }
