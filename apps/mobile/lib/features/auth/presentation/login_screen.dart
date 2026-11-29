@@ -40,6 +40,8 @@ class LoginScreen extends ConsumerWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final compactBrand = constraints.maxHeight < 540;
+            final logoSize = compactBrand ? 80.0 : 128.0;
             final supportsApple = AppleSignInAvailability.isSupported;
             final horizontalButtons =
                 supportsApple &&
@@ -53,7 +55,7 @@ class LoginScreen extends ConsumerWidget {
               children: [
                 Center(
                   child: SizedBox.square(
-                    dimension: 96,
+                    dimension: logoSize,
                     child: SvgPicture.asset(
                       AppIcons.appIcon,
                       fit: BoxFit.contain,
@@ -64,7 +66,7 @@ class LoginScreen extends ConsumerWidget {
                 Positioned(
                   left: 32,
                   right: 32,
-                  bottom: constraints.maxHeight / 2 + 64,
+                  bottom: constraints.maxHeight / 2 + logoSize / 2 + 16,
                   child: const Center(
                     child: CharacterSpeechMessage(
                       speechText: '여기, 네 마음대로 그려봐!',
@@ -76,16 +78,33 @@ class LoginScreen extends ConsumerWidget {
                 Positioned(
                   left: 32,
                   right: 32,
-                  top: constraints.maxHeight / 2 + 60,
+                  top:
+                      constraints.maxHeight / 2 +
+                      logoSize / 2 +
+                      (compactBrand ? 6 : 12),
                   child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.2,
-                    child: Text(
-                      '단짠',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.logoLabel.copyWith(
-                        fontSize: constraints.maxHeight < 540 ? 24 : 36,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    maxScaleFactor: compactBrand ? 1 : 1.2,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '단짠',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.logoLabel.copyWith(
+                            fontSize: compactBrand ? 20 : 32,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '그릴수록 우리답게, 나눌수록 가깝게',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.homeCharacterLabel.copyWith(
+                            fontSize: compactBrand ? 12 : 14,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
