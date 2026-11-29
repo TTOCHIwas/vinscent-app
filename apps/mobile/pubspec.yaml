@@ -102,8 +102,13 @@ flutter:
     - assets/calendar/
     - assets/fonts/Cafe24PROSlimFit-LICENSE.txt
     - assets/fonts/Pretendard-LICENSE.txt
+    - assets/fonts/Gaegu-OFL.txt
 
   fonts:
+    - family: Gaegu
+      fonts:
+        - asset: assets/fonts/Gaegu-Bold.ttf
+          weight: 700
     - family: Pretendard
       fonts:
         - asset: assets/fonts/Pretendard-Regular.otf

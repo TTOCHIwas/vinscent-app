@@ -5,6 +5,7 @@ abstract final class AppTypography {
   static const letterSpacingRatio = -0.025;
   static const fontFamily = 'Pretendard';
   static const accentFontFamily = 'Cafe24ProSlimFit';
+  static const brandFontFamily = 'Gaegu';
 
   static double letterSpacingFor(double fontSize) {
     return fontSize * letterSpacingRatio;
