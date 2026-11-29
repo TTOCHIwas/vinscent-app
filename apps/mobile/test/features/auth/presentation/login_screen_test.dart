@@ -19,9 +19,10 @@ void main() {
     );
     final canvas = find.byType(AppDrawingCanvas);
     final logo = find.byType(SvgPicture);
-    expect(tester.getSize(logo), const Size(96, 96));
+    expect(tester.getSize(logo), const Size(128, 128));
     expect(tester.getCenter(logo), tester.getCenter(canvas));
     expect(find.text('단짠'), findsOneWidget);
+    expect(find.text('그릴수록 우리답게, 나눌수록 가깝게'), findsOneWidget);
 
     await tester.dragFrom(
       tester.getCenter(logo),
@@ -146,6 +147,10 @@ void main() {
         expect(find.text('Apple로 로그인').hitTestable(), findsOneWidget);
         expect(
           tester.getRect(find.text('단짠')).bottom,
+          lessThan(tester.getRect(find.text('카카오 로그인')).top),
+        );
+        expect(
+          tester.getRect(find.text('그릴수록 우리답게, 나눌수록 가깝게')).bottom,
           lessThan(tester.getRect(find.text('카카오 로그인')).top),
         );
       } finally {
