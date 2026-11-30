@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../home/presentation/widgets/home_hanging_story_cards.dart';
 import '../../../safety/data/safety_report.dart';
 import '../../../safety/presentation/safety_report_sheet.dart';
 import '../../application/story_card_download_service.dart';
@@ -21,6 +22,7 @@ import '../../data/story_loop_write_repository.dart';
 import 'story_card_action_sheet.dart';
 import 'story_card_interactive_viewport.dart';
 import 'story_card_preview_surface.dart';
+import 'story_card_network_image.dart';
 import 'story_card_swipe_dismiss_surface.dart';
 
 Future<void> showStoryCardStackOverlay({
@@ -279,6 +281,9 @@ class _StoryCardStackOverlayState
                 key: ValueKey('story-card-viewport-${item.card.id}'),
                 active: index == _currentIndex,
                 card: item.card,
+                preview: widget.preview?.id == item.card.id
+                    ? widget.preview
+                    : null,
                 semanticsLabel: '스토리 카드 ${index + 1}',
                 onPrevious: index > 0 ? _previous : null,
                 onNext: index + 1 < items.length ? _next : null,
@@ -346,6 +351,9 @@ class _StoryCardStackOverlayState
               StoryCardPreviewSurface(
                 surfaceKey: Key('story-card-stack-${preview.id}'),
                 previewUrl: preview.previewUrl,
+                imageProvider: _cachedHomeImage(context, preview),
+                cacheLogicalSize: _homeCacheSize(preview),
+                animateReveal: false,
                 width: cardWidth,
                 cardType: preview.cardType,
                 layoutVersion: preview.layoutVersion,
@@ -576,6 +584,7 @@ class _InteractiveStoryCardPage extends StatefulWidget {
     required this.onInteractionChanged,
     this.onPrevious,
     this.onNext,
+    this.preview,
   });
 
   final bool active;
@@ -585,6 +594,7 @@ class _InteractiveStoryCardPage extends StatefulWidget {
   final ValueChanged<bool> onInteractionChanged;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
+  final StoryLoopCardPreview? preview;
 
   @override
   State<_InteractiveStoryCardPage> createState() =>
@@ -634,6 +644,26 @@ class _InteractiveStoryCardPageState extends State<_InteractiveStoryCardPage> {
               StoryCardPreviewSurface(
                 surfaceKey: Key('story-card-stack-${widget.card.id}'),
                 previewUrl: widget.card.previewUrl,
+                imageProvider: storyCardOriginalNetworkImage(
+                  previewPath: widget.card.previewPath,
+                  previewUrl: widget.card.previewUrl,
+                ),
+                gaplessPlayback: true,
+                animateReveal: false,
+                loadingBuilder: widget.preview == null
+                    ? null
+                    : (context) => StoryCardPreviewSurface(
+                        previewUrl: widget.preview!.previewUrl,
+                        imageProvider: _cachedHomeImage(
+                          context,
+                          widget.preview!,
+                        ),
+                        cacheLogicalSize: _homeCacheSize(widget.preview!),
+                        width: contentSize.width,
+                        cardType: widget.preview!.cardType,
+                        layoutVersion: widget.preview!.layoutVersion,
+                        animateReveal: false,
+                      ),
                 width: contentSize.width,
                 cardType: widget.card.cardType,
                 layoutVersion: widget.card.layoutVersion,
@@ -678,3 +708,16 @@ class _InteractiveStoryCardPageState extends State<_InteractiveStoryCardPage> {
     }
   }
 }
+
+Size _homeCacheSize(StoryLoopCardPreview card) {
+  return HomeHangingStoryCards.previewCacheSize(card.canvasAspectRatio);
+}
+
+ImageProvider? _cachedHomeImage(
+  BuildContext context,
+  StoryLoopCardPreview card,
+) => homeStoryCardNetworkImage(
+  card: card,
+  maximumLogicalSize: _homeCacheSize(card),
+  pixelRatio: MediaQuery.devicePixelRatioOf(context),
+);

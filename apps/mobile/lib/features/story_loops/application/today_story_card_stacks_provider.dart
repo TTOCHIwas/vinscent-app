@@ -5,19 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/date/app_date_policy.dart';
 import '../../couple/application/couple_controller.dart';
 import '../data/story_card_stack_read_repository.dart';
+import '../data/story_card_stack_item.dart';
 import '../data/today_story_card_stacks.dart';
 import 'story_loop_realtime_controller.dart';
 
 final todayStoryCardStacksProvider =
     FutureProvider.autoDispose<TodayStoryCardStacks?>((ref) async {
-      final cacheLink = ref.keepAlive();
-      Timer? releaseTimer;
-      ref.onCancel(() {
-        releaseTimer?.cancel();
-        releaseTimer = Timer(const Duration(minutes: 2), cacheLink.close);
-      });
-      ref.onResume(() => releaseTimer?.cancel());
-      ref.onDispose(() => releaseTimer?.cancel());
+      _retainWhileRecentlyViewed(ref);
       ref.watch(storyCardReadRevisionProvider);
       final couple = await ref.watch(coupleControllerProvider.future);
       if (couple == null ||
@@ -74,7 +68,22 @@ final storyCardStackProvider = FutureProvider.autoDispose.family((
   StoryCardStackRequest request,
 ) async {
   ref.watch(storyCardReadRevisionProvider);
+  final couple = await ref.watch(coupleControllerProvider.future);
+  if (couple == null || !couple.canReadSharedData) {
+    return const <StoryCardStackItem>[];
+  }
   return ref
       .watch(storyCardStackReadRepositoryProvider)
       .fetchStack(date: request.date, authorUserId: request.authorUserId);
 }, retry: (_, _) => null);
+
+void _retainWhileRecentlyViewed(Ref ref) {
+  final cacheLink = ref.keepAlive();
+  Timer? releaseTimer;
+  ref.onCancel(() {
+    releaseTimer?.cancel();
+    releaseTimer = Timer(const Duration(minutes: 2), cacheLink.close);
+  });
+  ref.onResume(() => releaseTimer?.cancel());
+  ref.onDispose(() => releaseTimer?.cancel());
+}

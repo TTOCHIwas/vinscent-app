@@ -73,9 +73,11 @@ class SupabaseStoryCardStackReadRepository
         'target_author_user_id': authorUserId,
       },
     );
-    final previewUrls = await _createPreviewUrls(
-      rows.map((row) => row['preview_path'] as String),
-    );
+    final previewUrls = _useImageTransforms
+        ? const <String, String>{}
+        : await _createPreviewUrls(
+            rows.map((row) => row['preview_path'] as String),
+          );
     return rows
         .map(
           (row) => StoryCardStackItem.fromJson(
