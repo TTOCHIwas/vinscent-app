@@ -17,6 +17,7 @@ class HomeHangingStoryCards extends StatelessWidget {
     this.leftCardBuilder,
     this.rightCardBuilder,
     this.showClothesline = true,
+    this.deferClothespins = false,
   }) : _galleryBuilders = null,
        _gallerySlotCount = null;
 
@@ -30,6 +31,7 @@ class HomeHangingStoryCards extends StatelessWidget {
        _galleryBuilders = cardBuilders,
        _gallerySlotCount = slotsPerRow,
        showClothesline = true,
+       deferClothespins = false,
        leadingBuilder = null,
        leftCardBuilder = null,
        rightCardBuilder = null;
@@ -51,6 +53,7 @@ class HomeHangingStoryCards extends StatelessWidget {
 
   final HomeHangingStoryCardSize size;
   final bool showClothesline;
+  final bool deferClothespins;
   final HomeHangingStoryCardBuilder? leadingBuilder;
   final HomeHangingStoryCardBuilder? leftCardBuilder;
   final HomeHangingStoryCardBuilder? rightCardBuilder;
@@ -145,6 +148,7 @@ class HomeHangingStoryCards extends StatelessWidget {
                         slotCount: slotCount,
                       ),
                       builder: builder,
+                      deferClothespin: deferClothespins,
                     ),
               ],
             ),
@@ -189,6 +193,7 @@ class _HangingStoryCard extends StatelessWidget {
     required this.cardWidth,
     required this.rotation,
     required this.builder,
+    required this.deferClothespin,
   });
 
   final double anchorX;
@@ -196,9 +201,11 @@ class _HangingStoryCard extends StatelessWidget {
   final double cardWidth;
   final double rotation;
   final HomeHangingStoryCardBuilder builder;
+  final bool deferClothespin;
 
   @override
   Widget build(BuildContext context) {
+    final card = builder(context, cardWidth);
     return Positioned(
       left: anchorX - (cardWidth / 2),
       top: 0,
@@ -212,24 +219,57 @@ class _HangingStoryCard extends StatelessWidget {
             child: Transform.rotate(
               angle: rotation,
               alignment: Alignment.topCenter,
-              child: builder(context, cardWidth),
+              child: deferClothespin
+                  ? HomeHangingCardAttachment(
+                      pinOffset: Offset(
+                        cardWidth / 2,
+                        anchorY - 4 - HomeHangingStoryCards._cardTop,
+                      ),
+                      child: card,
+                    )
+                  : card,
             ),
           ),
-          Positioned(
-            top: anchorY - 4,
-            child: Transform.rotate(
-              angle: rotation * 0.35,
-              child: const _Clothespin(),
+          if (!deferClothespin)
+            Positioned(
+              top: anchorY - 4,
+              child: Transform.rotate(
+                angle: rotation * 0.35,
+                child: const _Clothespin(),
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
+class HomeHangingCardAttachment extends InheritedWidget {
+  const HomeHangingCardAttachment({
+    required this.pinOffset,
+    required super.child,
+    super.key,
+  });
+
+  final Offset pinOffset;
+
+  static HomeHangingCardAttachment? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HomeHangingCardAttachment>();
+
+  Widget pin({required Key key, Offset contentInset = Offset.zero}) =>
+      Positioned(
+        left: pinOffset.dx - contentInset.dx - 4.5,
+        top: pinOffset.dy - contentInset.dy,
+        child: _Clothespin(key: key),
+      );
+
+  @override
+  bool updateShouldNotify(HomeHangingCardAttachment oldWidget) =>
+      pinOffset != oldWidget.pinOffset;
+}
+
 class _Clothespin extends StatelessWidget {
-  const _Clothespin();
+  const _Clothespin({super.key});
 
   @override
   Widget build(BuildContext context) {

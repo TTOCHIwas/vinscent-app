@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/date/app_date_policy.dart';
@@ -8,6 +10,14 @@ import 'story_loop_realtime_controller.dart';
 
 final todayStoryCardStacksProvider =
     FutureProvider.autoDispose<TodayStoryCardStacks?>((ref) async {
+      final cacheLink = ref.keepAlive();
+      Timer? releaseTimer;
+      ref.onCancel(() {
+        releaseTimer?.cancel();
+        releaseTimer = Timer(const Duration(minutes: 2), cacheLink.close);
+      });
+      ref.onResume(() => releaseTimer?.cancel());
+      ref.onDispose(() => releaseTimer?.cancel());
       ref.watch(storyCardReadRevisionProvider);
       final couple = await ref.watch(coupleControllerProvider.future);
       if (couple == null ||

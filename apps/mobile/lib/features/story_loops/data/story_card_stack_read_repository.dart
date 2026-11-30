@@ -29,19 +29,28 @@ class SupabaseStoryCardStackReadRepository
     implements StoryCardStackReadRepository {
   const SupabaseStoryCardStackReadRepository({
     required SignedUrlCache signedUrlCache,
-  }) : _signedUrlCache = signedUrlCache;
+    SupabaseClient? client,
+    bool useImageTransforms = AppConfig.calendarStorageImageTransforms,
+  }) : _signedUrlCache = signedUrlCache,
+       _injectedClient = client,
+       _useImageTransforms = useImageTransforms;
 
   static const _bucketId = 'story-cards';
   static const _previewSignedUrlExpiresInSeconds = 60 * 60;
 
   final SignedUrlCache _signedUrlCache;
+  final SupabaseClient? _injectedClient;
+  final bool _useImageTransforms;
+  SupabaseClient get _client => _injectedClient ?? Supabase.instance.client;
 
   @override
   Future<List<StoryCardStackPreview>> fetchTodayStacks() async {
     final rows = await _runRows('get_today_story_card_stacks_v3');
-    final previewUrls = await _createPreviewUrls(
-      rows.map((row) => row['latest_card_preview_path'] as String),
-    );
+    final previewUrls = _useImageTransforms
+        ? const <String, String>{}
+        : await _createPreviewUrls(
+            rows.map((row) => row['latest_card_preview_path'] as String),
+          );
     return rows
         .map(
           (row) => StoryCardStackPreview.fromJson(
@@ -83,7 +92,7 @@ class SupabaseStoryCardStackReadRepository
   }) async {
     _ensureSupabaseConfigured();
     try {
-      final data = await Supabase.instance.client
+      final data = await _client
           .rpc(functionName, params: params)
           .timeout(AppConfig.supabaseRpcTimeout);
       if (data == null) {
@@ -120,7 +129,7 @@ class SupabaseStoryCardStackReadRepository
         paths: paths,
         expiresInSeconds: _previewSignedUrlExpiresInSeconds,
         loader: (missingPaths, expiresInSeconds) async {
-          final signedUrls = await Supabase.instance.client.storage
+          final signedUrls = await _client.storage
               .from(_bucketId)
               .createSignedUrls(missingPaths, expiresInSeconds)
               .timeout(AppConfig.supabaseRpcTimeout);
@@ -139,7 +148,7 @@ class SupabaseStoryCardStackReadRepository
   }
 
   void _ensureSupabaseConfigured() {
-    if (!AppConfig.isSupabaseConfigured) {
+    if (_injectedClient == null && !AppConfig.isSupabaseConfigured) {
       throw const StoryLoopReadRepositoryException(
         StoryLoopReadFailureReason.configMissing,
       );

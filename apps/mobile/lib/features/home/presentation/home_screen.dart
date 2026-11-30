@@ -32,6 +32,8 @@ import '../../story_loops/data/today_story_card_stacks.dart';
 import '../../story_loops/presentation/story_card_editor_route.dart';
 import '../../story_loops/presentation/widgets/story_card_stack_overlay.dart';
 import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
+import '../../story_loops/presentation/widgets/home_story_card_network_image.dart';
+import '../application/home_card_entrance_history.dart';
 import '../application/home_guide.dart';
 import 'widgets/home_foreground_portal.dart';
 import 'widgets/home_hanging_story_cards.dart';
@@ -736,13 +738,7 @@ class _HomeStoryLoopContent extends StatelessWidget {
                         : maximumCardHeight;
                     return Align(
                       alignment: Alignment.topCenter,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 320),
-                        curve: Curves.easeInOutCubic,
-                        height: cardHeight,
-                        alignment: Alignment.topCenter,
-                        child: storyEntry,
-                      ),
+                      child: SizedBox(height: cardHeight, child: storyEntry),
                     );
                   },
                 )
@@ -786,6 +782,7 @@ class _HomeStoryEntry extends StatelessWidget {
       key: const Key('home-story-line'),
       size: HomeHangingStoryCardSize.standard,
       showClothesline: false,
+      deferClothespins: true,
       leftCardBuilder: myStack == null
           ? canAddCard
                 ? (context, cardWidth) =>
@@ -806,12 +803,7 @@ class _HomeStoryEntry extends StatelessWidget {
             ),
     );
 
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeInOutCubic,
-      alignment: Alignment.topCenter,
-      child: content,
-    );
+    return content;
   }
 }
 
@@ -985,7 +977,7 @@ class _HomeQuestionMessage extends StatelessWidget {
   }
 }
 
-class _HomeStoryCardStackThumbnail extends StatelessWidget {
+class _HomeStoryCardStackThumbnail extends ConsumerStatefulWidget {
   const _HomeStoryCardStackThumbnail({
     required this.stack,
     required this.width,
@@ -998,6 +990,37 @@ class _HomeStoryCardStackThumbnail extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onAddCard;
 
+  @override
+  ConsumerState<_HomeStoryCardStackThumbnail> createState() =>
+      _HomeStoryCardStackThumbnailState();
+}
+
+class _HomeStoryCardStackThumbnailState
+    extends ConsumerState<_HomeStoryCardStackThumbnail> {
+  late String _identity;
+  late bool _animateEntrance;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepareEntrance();
+  }
+
+  void _prepareEntrance() {
+    final card = widget.stack.latestCard;
+    _identity = '${card.id}/${card.previewPath}';
+    _animateEntrance = !ref
+        .read(homeCardEntranceHistoryProvider)
+        .hasPresented(_identity);
+  }
+
+  @override
+  void didUpdateWidget(_HomeStoryCardStackThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final card = widget.stack.latestCard;
+    if (_identity != '${card.id}/${card.previewPath}') _prepareEntrance();
+  }
+
   static const _backLayerStyles = [
     _HomeStoryCardBackLayerStyle(offset: Offset(-2.5, 1.5), angle: -0.026),
     _HomeStoryCardBackLayerStyle(offset: Offset(4, -1), angle: 0.035),
@@ -1005,72 +1028,102 @@ class _HomeStoryCardStackThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = stack.latestCard;
-    final layerCount = stack.cardCount.clamp(1, 3);
-    final slotWidth = math.max(0.0, width - 5);
+    final card = widget.stack.latestCard;
+    final attachment = HomeHangingCardAttachment.maybeOf(context);
+    final layerCount = widget.stack.cardCount.clamp(1, 3);
+    final slotWidth = math.max(0.0, widget.width - 5);
     final previewWidth = StoryCardPreviewSurface.widthInFourByFiveSlot(
       slotWidth,
       card.cardType,
       layoutVersion: card.layoutVersion,
     );
+    final cacheWidth = StoryCardPreviewSurface.widthInFourByFiveSlot(
+      HomeHangingStoryCards.maximumStandardCardWidth - 5,
+      card.cardType,
+      layoutVersion: card.layoutVersion,
+    );
+    final cacheSize = Size(cacheWidth, cacheWidth / card.canvasAspectRatio);
     return Padding(
       padding: const EdgeInsets.only(top: 5, right: 5),
-      child: StoryCardPreviewSurface(
-        surfaceKey: Key('home-story-card-${card.id}'),
-        previewUrl: card.previewUrl,
-        width: previewWidth,
-        cardType: card.cardType,
-        layoutVersion: card.layoutVersion,
-        cornerRadius: 0,
-        showShadow: false,
-        onTap: onTap,
-        semanticsLabel: '$_homeStoryCardSemantics, ${stack.cardCount}장',
-        loadingBuilder: (_) => const SizedBox.expand(),
-        revealMotion: AppMediaRevealMotion.slideFromRight,
-        surfaceBuilder: (context, surface) => Stack(
-          clipBehavior: Clip.none,
-          children: [
-            for (var depth = layerCount - 1; depth > 0; depth--)
-              Transform.translate(
-                offset: _backLayerStyles[depth - 1].offset,
-                child: Transform.rotate(
-                  key: Key('home-story-card-${card.id}-stack-layer-$depth'),
-                  angle: _backLayerStyles[depth - 1].angle,
-                  child: Container(
-                    width: previewWidth,
-                    height: previewWidth / card.canvasAspectRatio,
-                    decoration: const BoxDecoration(
-                      color: AppColors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Color(0x1F000000),
-                          blurRadius: 7,
-                          offset: Offset(0, 3),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          StoryCardPreviewSurface(
+            key: ValueKey(_identity),
+            surfaceKey: Key('home-story-card-${card.id}'),
+            previewUrl: card.previewUrl,
+            width: previewWidth,
+            cardType: card.cardType,
+            layoutVersion: card.layoutVersion,
+            cornerRadius: 0,
+            showShadow: false,
+            onTap: widget.onTap,
+            semanticsLabel:
+                '$_homeStoryCardSemantics, ${widget.stack.cardCount}장',
+            imageProvider: homeStoryCardNetworkImage(
+              card: card,
+              maximumLogicalSize: cacheSize,
+              pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            ),
+            cacheLogicalSize: cacheSize,
+            gaplessPlayback: true,
+            animateReveal: _animateEntrance,
+            onImageReady: () => ref
+                .read(homeCardEntranceHistoryProvider)
+                .markPresented(_identity),
+            loadingBuilder: (_) => const SizedBox.expand(),
+            revealMotion: AppMediaRevealMotion.slideFromRight,
+            surfaceBuilder: (context, surface) => Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var depth = layerCount - 1; depth > 0; depth--)
+                  Transform.translate(
+                    offset: _backLayerStyles[depth - 1].offset,
+                    child: Transform.rotate(
+                      key: Key('home-story-card-${card.id}-stack-layer-$depth'),
+                      angle: _backLayerStyles[depth - 1].angle,
+                      child: Container(
+                        width: previewWidth,
+                        height: previewWidth / card.canvasAspectRatio,
+                        decoration: const BoxDecoration(
+                          color: AppColors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x1F000000),
+                              blurRadius: 7,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
+                DecoratedBox(
+                  key: Key('home-story-card-${card.id}-border'),
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.settingsDivider),
+                  ),
+                  child: surface,
                 ),
-              ),
-            DecoratedBox(
-              key: Key('home-story-card-${card.id}-border'),
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.settingsDivider),
-              ),
-              child: surface,
+                if (attachment != null)
+                  attachment.pin(
+                    key: Key('home-story-card-${card.id}-clothespin'),
+                    contentInset: const Offset(0, 5),
+                  ),
+                if (widget.onAddCard != null)
+                  Positioned(
+                    right: -10,
+                    bottom: -10,
+                    child: _HomeStoryAddButton(
+                      onPressed: widget.onAddCard,
+                      besideCardStack: true,
+                    ),
+                  ),
+              ],
             ),
-            if (onAddCard != null)
-              Positioned(
-                right: -10,
-                bottom: -10,
-                child: _HomeStoryAddButton(
-                  onPressed: onAddCard,
-                  besideCardStack: true,
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
