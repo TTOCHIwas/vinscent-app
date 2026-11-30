@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_loading_indicator.dart';
 
+enum AppMediaRevealMotion { scale, slideFromRight }
+
 class AppMediaReveal extends StatefulWidget {
   const AppMediaReveal({
     super.key,
@@ -9,12 +11,14 @@ class AppMediaReveal extends StatefulWidget {
     required this.child,
     this.synchronous = false,
     this.loadingBuilder,
+    this.motion = AppMediaRevealMotion.scale,
   });
 
   final bool ready;
   final bool synchronous;
   final Widget child;
   final WidgetBuilder? loadingBuilder;
+  final AppMediaRevealMotion motion;
 
   @override
   State<AppMediaReveal> createState() => _AppMediaRevealState();
@@ -30,6 +34,10 @@ class _AppMediaRevealState extends State<AppMediaReveal>
     begin: 0.88,
     end: 1,
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: const Offset(1, 0),
+    end: Offset.zero,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
   @override
   void didChangeDependencies() {
@@ -73,6 +81,15 @@ class _AppMediaRevealState extends State<AppMediaReveal>
         ),
       );
     }
-    return ScaleTransition(scale: _scale, child: widget.child);
+    return switch (widget.motion) {
+      AppMediaRevealMotion.scale => ScaleTransition(
+        scale: _scale,
+        child: widget.child,
+      ),
+      AppMediaRevealMotion.slideFromRight => SlideTransition(
+        position: _slide,
+        child: widget.child,
+      ),
+    };
   }
 }

@@ -19,6 +19,8 @@ class AppSizedNetworkImage extends StatefulWidget {
     this.gaplessPlayback = false,
     this.fit = BoxFit.contain,
     this.surfaceBuilder,
+    this.loadingBuilder,
+    this.revealMotion = AppMediaRevealMotion.scale,
   });
 
   final String? url;
@@ -29,6 +31,8 @@ class AppSizedNetworkImage extends StatefulWidget {
   final bool gaplessPlayback;
   final BoxFit fit;
   final Widget Function(BuildContext context, Widget image)? surfaceBuilder;
+  final WidgetBuilder? loadingBuilder;
+  final AppMediaRevealMotion revealMotion;
 
   @override
   State<AppSizedNetworkImage> createState() => _AppSizedNetworkImageState();
@@ -139,6 +143,8 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
       return AppMediaReveal(
         ready: ready,
         synchronous: synchronous,
+        motion: widget.revealMotion,
+        loadingBuilder: widget.loadingBuilder,
         child: surface,
       );
     }
@@ -150,7 +156,9 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
         return AppMediaReveal(
           ready: canReveal,
           synchronous: synchronous,
-          loadingBuilder: (_) => const SizedBox.expand(),
+          motion: widget.revealMotion,
+          loadingBuilder:
+              widget.loadingBuilder ?? (_) => const SizedBox.expand(),
           child: surface,
         );
       },
