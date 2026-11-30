@@ -40,7 +40,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       final bytes = (await tester.runAsync(() async {
         final image = await boundary.toImage();
-        final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final bytes = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
         image.dispose();
         return bytes;
       }))!;
