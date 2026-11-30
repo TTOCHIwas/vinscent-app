@@ -23,6 +23,11 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.loadingBuilder,
     this.revealMotion = AppMediaRevealMotion.scale,
     this.surfaceBuilder,
+    this.imageProvider,
+    this.cacheLogicalSize,
+    this.gaplessPlayback = false,
+    this.animateReveal = true,
+    this.onImageReady,
   });
 
   final String? previewUrl;
@@ -39,6 +44,11 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final WidgetBuilder? loadingBuilder;
   final AppMediaRevealMotion revealMotion;
   final Widget Function(BuildContext context, Widget surface)? surfaceBuilder;
+  final ImageProvider? imageProvider;
+  final Size? cacheLogicalSize;
+  final bool gaplessPlayback;
+  final bool animateReveal;
+  final VoidCallback? onImageReady;
 
   static const shadows = [
     BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 4)),
@@ -82,6 +92,11 @@ class StoryCardPreviewSurface extends StatelessWidget {
                     )
                   : AppSizedNetworkImage(
                       url: previewUrl,
+                      imageProvider: imageProvider,
+                      cacheLogicalSize: cacheLogicalSize,
+                      gaplessPlayback: gaplessPlayback,
+                      animateReveal: animateReveal,
+                      onImageReady: onImageReady,
                       logicalSize: Size(width, height),
                       loadingBuilder: loadingBuilder,
                       revealMotion: revealMotion,

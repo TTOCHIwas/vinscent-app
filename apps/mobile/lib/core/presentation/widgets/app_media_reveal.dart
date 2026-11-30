@@ -12,6 +12,7 @@ class AppMediaReveal extends StatefulWidget {
     this.synchronous = false,
     this.loadingBuilder,
     this.motion = AppMediaRevealMotion.scale,
+    this.animate = true,
   });
 
   final bool ready;
@@ -19,6 +20,7 @@ class AppMediaReveal extends StatefulWidget {
   final Widget child;
   final WidgetBuilder? loadingBuilder;
   final AppMediaRevealMotion motion;
+  final bool animate;
 
   @override
   State<AppMediaReveal> createState() => _AppMediaRevealState();
@@ -49,7 +51,8 @@ class _AppMediaRevealState extends State<AppMediaReveal>
   void didUpdateWidget(AppMediaReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.ready != widget.ready ||
-        oldWidget.synchronous != widget.synchronous) {
+        oldWidget.synchronous != widget.synchronous ||
+        oldWidget.animate != widget.animate) {
       _update();
     }
   }
@@ -57,7 +60,9 @@ class _AppMediaRevealState extends State<AppMediaReveal>
   void _update() {
     if (!widget.ready) {
       _controller.value = 0;
-    } else if (widget.synchronous || MediaQuery.disableAnimationsOf(context)) {
+    } else if (!widget.animate ||
+        widget.synchronous ||
+        MediaQuery.disableAnimationsOf(context)) {
       _controller.value = 1;
     } else {
       _controller.forward();

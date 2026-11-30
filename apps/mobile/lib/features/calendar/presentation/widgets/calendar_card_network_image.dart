@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/presentation/widgets/app_network_image.dart';
+import '../../../../core/storage/storage_image_preview.dart';
 import '../../../story_loops/data/story_loop_card_preview.dart';
 import '../../data/calendar_card_preview_loader.dart';
 
@@ -44,21 +43,9 @@ TransformOptions? calendarCardPreviewTransform({
   required Size maximumLogicalSize,
   required double pixelRatio,
 }) {
-  final scale = math.max(
-    maximumLogicalSize.width / sourceSize.width,
-    maximumLogicalSize.height / sourceSize.height,
-  );
-  const heightInterval = 32;
-  final requiredHeight = sourceSize.height * scale * pixelRatio;
-  final height = math.max(
-    heightInterval,
-    (requiredHeight / heightInterval).ceil() * heightInterval,
-  );
-  if (height >= sourceSize.height) return null;
-
-  return TransformOptions(
-    width: (sourceSize.width * height / sourceSize.height).ceil(),
-    height: height,
-    resize: ResizeMode.contain,
+  return storageImagePreviewTransform(
+    sourceSize: sourceSize,
+    maximumLogicalSize: maximumLogicalSize,
+    pixelRatio: pixelRatio,
   );
 }

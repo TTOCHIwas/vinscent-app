@@ -21,6 +21,8 @@ class AppSizedNetworkImage extends StatefulWidget {
     this.surfaceBuilder,
     this.loadingBuilder,
     this.revealMotion = AppMediaRevealMotion.scale,
+    this.animateReveal = true,
+    this.onImageReady,
   });
 
   final String? url;
@@ -33,6 +35,8 @@ class AppSizedNetworkImage extends StatefulWidget {
   final Widget Function(BuildContext context, Widget image)? surfaceBuilder;
   final WidgetBuilder? loadingBuilder;
   final AppMediaRevealMotion revealMotion;
+  final bool animateReveal;
+  final VoidCallback? onImageReady;
 
   @override
   State<AppSizedNetworkImage> createState() => _AppSizedNetworkImageState();
@@ -40,6 +44,7 @@ class AppSizedNetworkImage extends StatefulWidget {
 
 class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
   var _hasFrame = false;
+  var _notifiedReady = false;
   AppMediaLoadingTracker? _loadingGroup;
 
   @override
@@ -61,6 +66,10 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
   @override
   void didUpdateWidget(AppSizedNetworkImage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url ||
+        oldWidget.imageProvider != widget.imageProvider) {
+      _notifiedReady = false;
+    }
     if (!widget.gaplessPlayback &&
         (oldWidget.url != widget.url ||
             oldWidget.imageProvider != widget.imageProvider)) {
@@ -110,7 +119,13 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
         fit: widget.fit,
         gaplessPlayback: widget.gaplessPlayback,
         frameBuilder: (context, child, frame, synchronous) {
-          if (frame != null) _hasFrame = true;
+          if (frame != null) {
+            _hasFrame = true;
+            if (!_notifiedReady) {
+              _notifiedReady = true;
+              widget.onImageReady?.call();
+            }
+          }
           final ready = frame != null || (widget.gaplessPlayback && _hasFrame);
           _loadingGroup?.update(this, loading: !ready);
           final surface = widget.surfaceBuilder?.call(context, child) ?? child;
@@ -144,6 +159,7 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
         ready: ready,
         synchronous: synchronous,
         motion: widget.revealMotion,
+        animate: widget.animateReveal,
         loadingBuilder: widget.loadingBuilder,
         child: surface,
       );
@@ -157,6 +173,7 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
           ready: canReveal,
           synchronous: synchronous,
           motion: widget.revealMotion,
+          animate: widget.animateReveal,
           loadingBuilder:
               widget.loadingBuilder ?? (_) => const SizedBox.expand(),
           child: surface,
