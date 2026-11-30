@@ -116,7 +116,7 @@ void main() {
     await _pumpApp(tester, couple: _activeCoupleWithoutDate);
 
     expect(find.byType(CoupleSetupWaitingScreen), findsOneWidget);
-    expect(find.text('설정 중입니다.'), findsOneWidget);
+    expect(find.text('상대방이 설정 중입니다'), findsOneWidget);
   });
 
   testWidgets('asks the code-entering member to configure a character', (
@@ -133,6 +133,48 @@ void main() {
 
     expect(find.byType(CharacterEditorScreen), findsOneWidget);
     expect(find.text('건너뛰기'), findsOneWidget);
+  });
+
+  testWidgets('leaves the introduction for home when partner setup completes', (
+    tester,
+  ) async {
+    final repository = _RelationshipSetupRepository(_activeCoupleWithoutDate);
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWithBuild(
+          (ref, notifier) => AuthStatus.authenticated,
+        ),
+        profileControllerProvider.overrideWithBuild(
+          (ref, notifier) async => _profile,
+        ),
+        ugcSafetyPolicyControllerProvider.overrideWithBuild(
+          (ref, notifier) async => acceptedUgcSafetyPolicyStatus(),
+        ),
+        coupleRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const VinscentApp(),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(CoupleSetupWaitingScreen), findsOneWidget);
+    final drawing = await tester.startGesture(const Offset(100, 350));
+    await drawing.moveTo(const Offset(150, 400));
+    repository._couple = _activeCouple;
+    await container.read(coupleControllerProvider.notifier).refreshSilently();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CoupleSetupWaitingScreen), findsNothing);
+    await drawing.up();
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('asks the code-entering member for a question delivery time', (
@@ -217,6 +259,9 @@ Future<void> _pumpApp(
   required Couple? couple,
   UgcSafetyPolicyStatus? ugcSafetyPolicy,
 }) async {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

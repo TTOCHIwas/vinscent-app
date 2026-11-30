@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/date/today_controller.dart';
 import 'package:vinscent/core/presentation/widgets/app_action_button.dart';
 import 'package:vinscent/core/presentation/widgets/app_confirmation_dialog.dart';
-import 'package:vinscent/core/presentation/widgets/character_placeholder.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/data/couple.dart';
@@ -13,6 +12,7 @@ import 'package:vinscent/features/couple/presentation/couple_entry_screen.dart';
 import 'package:vinscent/features/couple/presentation/couple_setup_waiting_screen.dart';
 import 'package:vinscent/features/couple/presentation/couple_waiting_screen.dart';
 import 'package:vinscent/features/couple/presentation/relationship_start_date_screen.dart';
+import 'package:vinscent/features/couple/presentation/widgets/waiting_feature_artwork.dart';
 import 'package:vinscent/features/safety/application/user_block_providers.dart';
 import 'package:vinscent/features/safety/application/user_block_service.dart';
 import 'package:vinscent/features/safety/data/user_block.dart';
@@ -199,9 +199,11 @@ void main() {
       const MaterialApp(home: CoupleSetupWaitingScreen()),
     );
 
-    final characterCenter = tester.getCenter(find.byType(CharacterPlaceholder));
+    final characterCenter = tester.getCenter(
+      find.byType(WaitingFeatureArtwork),
+    );
     expect(characterCenter.dx, moreOrLessEquals(512, epsilon: 1));
-    expect(find.text('설정 중입니다.'), findsOneWidget);
+    expect(find.text('상대방이 설정 중입니다'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
