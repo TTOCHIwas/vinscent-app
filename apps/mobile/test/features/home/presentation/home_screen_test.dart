@@ -122,7 +122,7 @@ void main() {
     final summary = _summaryWithoutQuestion(
       coupleDate: _today,
       loopStatus: StoryLoopStatus.waitingPartnerCard,
-      cardCount: 1,
+      cardCount: 2,
       storyEditLocked: false,
       canEditStory: true,
       canAnswerQuestion: false,
@@ -130,6 +130,10 @@ void main() {
         samplePreviewCard(
           authorUserId: _profile.id,
         ).copyWith(previewUrl: 'https://audit.invalid/home-pin.png'),
+        samplePreviewCard(
+          id: 'card-2',
+          authorUserId: 'partner-id',
+        ).copyWith(previewUrl: 'https://audit.invalid/home-pin-right.png'),
       ],
     );
     await _pumpHome(
@@ -148,24 +152,42 @@ void main() {
     expect(pin, findsNothing);
     expect(border, findsNothing);
     await tester.runAsync(() async {
-      final ready = waitForImageFrame(
-        tester.widget<Image>(find.byType(Image)).image,
+      final ready = Future.wait(
+        tester
+            .widgetList<Image>(find.byType(Image))
+            .map((image) => waitForImageFrame(image.image)),
       );
       gate.complete(ImageBytesResponse(bytes));
       await ready;
     });
     await tester.pump();
     final slide = find.descendant(
-      of: find.byType(StoryCardPreviewSurface),
+      of: find.byKey(_storyThumbnailKey('card-1')),
       matching: find.byType(SlideTransition),
     );
     expect(
       tester.widget<SlideTransition>(slide).position.value.dx,
+      lessThan(0),
+    );
+    final rightSlide = find.descendant(
+      of: find.byKey(_storyThumbnailKey('card-2')),
+      matching: find.byType(SlideTransition),
+    );
+    expect(
+      tester.widget<SlideTransition>(rightSlide).position.value.dx,
       greaterThan(0),
     );
+    final rightPin = find.byKey(const Key('home-story-card-card-2-clothespin'));
+    final rightBorder = find.byKey(_storyBorderKey('card-2'));
+    final rightPinOffset =
+        tester.getTopLeft(rightPin) - tester.getTopLeft(rightBorder);
     expect(pin, findsOneWidget);
     final pinOffset = tester.getTopLeft(pin) - tester.getTopLeft(border);
     await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.getTopLeft(rightPin) - tester.getTopLeft(rightBorder),
+      offsetMoreOrLessEquals(rightPinOffset, epsilon: .01),
+    );
     expect(
       tester.getTopLeft(pin) - tester.getTopLeft(border),
       offsetMoreOrLessEquals(pinOffset, epsilon: .01),
@@ -181,15 +203,23 @@ void main() {
       await tester.pump();
     }
     await tester.runAsync(
-      () => waitForImageFrame(tester.widget<Image>(find.byType(Image)).image),
+      () => Future.wait(
+        tester
+            .widgetList<Image>(find.byType(Image))
+            .map((image) => waitForImageFrame(image.image)),
+      ),
     );
     await tester.pump();
     expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
     expect(
+      tester.widget<SlideTransition>(rightSlide).position.value,
+      Offset.zero,
+    );
+    expect(
       tester.getTopLeft(pin) - tester.getTopLeft(border),
       offsetMoreOrLessEquals(pinOffset, epsilon: .01),
     );
-    expect(client.requests, hasLength(1));
+    expect(client.requests, hasLength(2));
     debugNetworkImageHttpClientProvider = null;
     ImageBytesCache.shared.clear();
     PaintingBinding.instance.imageCache.clear();

@@ -11,6 +11,41 @@ import '../../../support/couple_fixtures.dart';
 
 void main() {
   testWidgets(
+    'detail metadata refreshes on reopening and clears when couple access changes',
+    (tester) async {
+      final repository = _Stacks();
+      Couple? couple = activeCouple();
+      final container = ProviderContainer(
+        overrides: [
+          coupleControllerProvider.overrideWithBuild(
+            (ref, notifier) async => couple,
+          ),
+          storyCardStackReadRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      final provider = storyCardStackProvider(
+        StoryCardStackRequest(
+          date: DateTime(2026, 11, 30),
+          authorUserId: 'user-id',
+        ),
+      );
+      var subscription = container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      subscription.close();
+      await tester.pump(const Duration(seconds: 30));
+      subscription = container.listen(provider, (_, _) {});
+      await container.read(provider.future);
+      expect(repository.detailCalls, 2);
+      couple = null;
+      container.invalidate(coupleControllerProvider);
+      expect(await container.read(provider.future), isEmpty);
+      expect(repository.detailCalls, 2);
+      subscription.close();
+      container.dispose();
+      await tester.pump();
+    },
+  );
+  testWidgets(
     'returning to home reuses loaded stacks until the idle cache expires',
     (tester) async {
       final repository = _Stacks();
@@ -80,6 +115,7 @@ void main() {
 
 class _Stacks implements StoryCardStackReadRepository {
   int calls = 0;
+  int detailCalls = 0;
   @override
   Future<List<StoryCardStackPreview>> fetchTodayStacks() async {
     calls++;
@@ -90,5 +126,8 @@ class _Stacks implements StoryCardStackReadRepository {
   Future<List<StoryCardStackItem>> fetchStack({
     required DateTime date,
     required String authorUserId,
-  }) => throw UnimplementedError();
+  }) async {
+    detailCalls++;
+    return const [];
+  }
 }

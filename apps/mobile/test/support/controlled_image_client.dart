@@ -7,14 +7,15 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class ControlledImageClient extends Fake implements HttpClient {
-  ControlledImageClient(this.response);
+  ControlledImageClient(this.response, {this.responses});
   final Future<HttpClientResponse> response;
+  final Map<String, Future<HttpClientResponse>>? responses;
   final requests = <Uri>[];
 
   @override
   Future<HttpClientRequest> getUrl(Uri uri) async {
     requests.add(uri);
-    return _Request(response);
+    return _Request(responses?[uri.path] ?? response);
   }
 }
 

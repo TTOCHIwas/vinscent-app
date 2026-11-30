@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
@@ -12,8 +16,128 @@ import 'package:vinscent/features/story_loops/data/story_loop_card_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_card_preview.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_interactive_viewport.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_stack_overlay.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
+import 'package:vinscent/core/storage/image_bytes_cache.dart';
+
+import '../../../support/controlled_image_client.dart';
 
 void main() {
+  testWidgets(
+    'cached home image stays visible while detail metadata and original load',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final bytes = (await tester.runAsync(testImageBytes))!;
+      final original = Completer<HttpClientResponse>();
+      final metadata = Completer<List<StoryCardStackItem>>();
+      final client = ControlledImageClient(
+        Future.value(ImageBytesResponse(bytes)),
+        responses: {'/original.png': original.future},
+      );
+      debugNetworkImageHttpClientProvider = () => client;
+      final base = _item(id: 'card-1', minute: 1);
+      final preview = StoryLoopCardPreview(
+        id: base.card.id,
+        authorUserId: base.card.authorUserId,
+        previewPath: base.card.previewPath,
+        submittedAt: base.card.submittedAt,
+        previewUrl: 'https://audit.invalid/thumbnail.png',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storyCardStackProvider.overrideWith(
+              (ref, request) => metadata.future,
+            ),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Column(
+                  children: [
+                    StoryCardPreviewSurface(
+                      previewUrl: preview.previewUrl,
+                      width: 147,
+                      cacheLogicalSize: const Size(147, 183.75),
+                    ),
+                    TextButton(
+                      onPressed: () => showStoryCardStackOverlay(
+                        context: context,
+                        date: DateTime(2026, 9, 14),
+                        stack: StoryCardStackPreview(
+                          authorUserId: base.card.authorUserId,
+                          latestCard: preview,
+                          latestCardIsFeatured: false,
+                          cardCount: 1,
+                          isMine: true,
+                        ),
+                      ),
+                      child: const Text('open'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => waitForImageFrame(tester.widget<Image>(find.byType(Image)).image),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      final overlay = find.byKey(const Key('story-card-stack-overlay'));
+      final images = find.descendant(
+        of: overlay,
+        matching: find.byType(RawImage),
+      );
+      expect(images, findsOneWidget);
+      expect(client.requests, hasLength(1));
+      metadata.complete([
+        StoryCardStackItem(
+          position: 1,
+          card: base.card.copyWith(
+            previewUrl: 'https://audit.invalid/original.png',
+          ),
+          isFeatured: false,
+          canDelete: true,
+          canFeature: false,
+          isRead: true,
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(images, findsOneWidget);
+      expect(client.requests, hasLength(2));
+      await tester.runAsync(() async {
+        final ready = waitForImageFrame(
+          tester
+              .widget<Image>(
+                find
+                    .descendant(of: overlay, matching: find.byType(Image))
+                    .first,
+              )
+              .image,
+        );
+        original.complete(ImageBytesResponse(bytes));
+        await ready;
+      });
+      await tester.pump();
+      expect(images, findsOneWidget);
+      expect(
+        tester.renderObject<RenderImage>(images).image!.width,
+        greaterThan(147),
+      );
+      expect(client.requests, hasLength(2));
+      await tester.pumpWidget(const SizedBox.shrink());
+      debugNetworkImageHttpClientProvider = null;
+      ImageBytesCache.shared.clear();
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    },
+  );
   testWidgets(
     'does not substitute another card when the requested historical ID is gone',
     (tester) async {
