@@ -329,7 +329,8 @@ void main() {
       settle: false,
     );
 
-    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    expect(find.byKey(_storyClotheslineKey), findsOneWidget);
     expect(findTextIgnoringWordJoiners(_characterSetupPrompt), findsNothing);
     expect(findTextIgnoringWordJoiners(HomeGuide.card.message), findsNothing);
   });
@@ -418,8 +419,41 @@ void main() {
     container.read(_questionRefreshRevisionProvider.notifier).advance();
     await tester.pump();
 
-    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
+    expect(find.byKey(_storyClotheslineKey), findsOneWidget);
     expect(findTextIgnoringWordJoiners(HomeGuide.card.message), findsNothing);
+  });
+
+  testWidgets('질문을 기다려도 준비된 카드는 표시하고 임시 안내는 보류한다', (tester) async {
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      todaySummary: _todaySummaryWithMyCard(),
+      questionState: const AsyncLoading(),
+      recordingOverview: _emptyRecordingOverview,
+      settle: false,
+    );
+    expect(find.byKey(_storyClotheslineKey), findsOneWidget);
+    expect(find.byKey(_storyThumbnailKey('card-1')), findsOneWidget);
+    expect(find.byKey(_questionBubbleKey), findsNothing);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
+  });
+
+  testWidgets('빨랫줄 위치는 최초 로딩과 카드 준비 후 동일하다', (tester) async {
+    final repository = _PendingStoryLoopReadRepository();
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      storyLoopRepository: repository,
+      settle: false,
+    );
+    final line = tester.getRect(find.byKey(_storyClotheslineKey));
+    repository.pending.complete(_todaySummaryWithMyCard());
+    await tester.pumpAndSettle();
+    expect(find.byKey(_storyThumbnailKey('card-1')), findsOneWidget);
+    expect(tester.getRect(find.byKey(_storyClotheslineKey)), line);
   });
 
   testWidgets('내 카드를 작성했고 녹음이 없으면 첫 녹음을 안내한다', (tester) async {
@@ -1492,22 +1526,21 @@ void main() {
     expect(find.text('신고'), findsNothing);
   });
 
-  testWidgets(
-    '\ub85c\ub529 \uc0c1\ud0dc\ub294 \ubb38\uad6c \uc5c6\uc774 \uc791\uc740 \uc9c4\ud589 \ud45c\uc2dc\ub85c \ubcf4\uc5ec\uc900\ub2e4',
-    (tester) async {
-      await _pumpHome(
-        tester,
-        couple: _activeCouple,
-        today: _today,
-        storyLoopRepository: _PendingStoryLoopReadRepository(),
-        settle: false,
-      );
+  testWidgets('카드와 질문을 기다리는 동안 빨랫줄만 유지한다', (tester) async {
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      storyLoopRepository: _PendingStoryLoopReadRepository(),
+      settle: false,
+    );
 
-      expect(find.text(_storyLabel), findsNothing);
-      expect(find.text(_storyLoadingMessage), findsNothing);
-      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
-    },
-  );
+    expect(find.text(_storyLabel), findsNothing);
+    expect(find.text(_storyLoadingMessage), findsNothing);
+    expect(find.byKey(_storyClotheslineKey), findsOneWidget);
+    expect(find.byKey(_storyAddButtonKey), findsNothing);
+    expect(find.byType(CupertinoActivityIndicator), findsNothing);
+  });
 
   testWidgets(
     '\ub85c\ub4dc \uc2e4\ud328\ub294 \ubb38\uad6c \ub300\uc2e0 \uc7ac\uc2dc\ub3c4 \uc544\uc774\ucf58\uc744 \ubcf4\uc5ec\uc900\ub2e4',
@@ -1739,15 +1772,17 @@ void main() {
     final clip = tester.widget<ClipRRect>(
       find.descendant(of: surfaceFinder, matching: find.byType(ClipRRect)),
     );
-    final surfaceDecorations = tester
-        .widgetList<DecoratedBox>(
-          find.descendant(
-            of: surfaceFinder,
+    final imageFrame = tester.widget<DecoratedBox>(
+      find
+          .ancestor(
+            of: find.descendant(
+              of: surfaceFinder,
+              matching: find.byType(ClipRRect),
+            ),
             matching: find.byType(DecoratedBox),
-          ),
-        )
-        .map((widget) => widget.decoration)
-        .whereType<BoxDecoration>();
+          )
+          .first,
+    );
     final backLayerFinder = find.byKey(_storyStackLayerKey('card-3', 1));
     final furthestBackLayerFinder = find.byKey(
       _storyStackLayerKey('card-3', 2),
@@ -1767,10 +1802,7 @@ void main() {
       AppColors.settingsDivider,
     );
     expect(frontBorderDecoration.boxShadow, isNull);
-    expect(
-      surfaceDecorations.expand((decoration) => decoration.boxShadow ?? []),
-      isEmpty,
-    );
+    expect((imageFrame.decoration as BoxDecoration).boxShadow, isNull);
     expect(clip.borderRadius, BorderRadius.zero);
     expect(backLayer.transform.storage[1], isNegative);
     expect(furthestBackLayer.transform.storage[1], isPositive);
@@ -2599,9 +2631,10 @@ class _FakeSafetyReportRepository implements SafetyReportRepository {
 }
 
 class _PendingStoryLoopReadRepository implements StoryLoopReadRepository {
+  final pending = Completer<TodayStoryLoopSummary?>();
   @override
   Future<TodayStoryLoopSummary?> fetchTodaySummary() {
-    return Completer<TodayStoryLoopSummary?>().future;
+    return pending.future;
   }
 
   @override

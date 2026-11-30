@@ -8,12 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_media_reveal.dart';
+import 'package:vinscent/core/presentation/widgets/app_image_skeleton.dart';
 import 'package:vinscent/core/presentation/widgets/app_media_loading_group.dart';
 import 'package:vinscent/core/presentation/widgets/app_sized_network_image.dart';
 import 'package:vinscent/core/storage/image_bytes_cache.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_story_cell.dart';
 import 'package:vinscent/features/calendar/data/couple_calendar_event.dart';
+import 'package:vinscent/features/home/presentation/widgets/home_foreground_portal.dart';
 
 import '../../../support/story_loop_fixtures.dart';
 import '../../../features/calendar/presentation/calendar_screen_test_support.dart';
@@ -459,6 +461,199 @@ void main() {
     await tester.pumpWidget(card());
     expect(tester.widget<ScaleTransition>(scale).scale.value, 1);
     expect(client.requests, hasLength(1));
+    debugNetworkImageHttpClientProvider = null;
+  });
+
+  testWidgets(
+    'skeleton keeps the image size until the existing spring reveals it',
+    (tester) async {
+      final bytes = (await tester.runAsync(_png))!;
+      final gate = Completer<HttpClientResponse>();
+      debugNetworkImageHttpClientProvider = () =>
+          _Client(bytes, gate: gate.future);
+      addTearDown(() => debugNetworkImageHttpClientProvider = null);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: AppSizedNetworkImage(
+                url: 'https://audit.invalid/skeleton.png',
+                logicalSize: const Size(100, 120),
+                loadingBuilder: AppImageSkeleton.builder,
+                fallbackBuilder: (_) => const Text('error'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(AppImageSkeleton), findsOneWidget);
+      expect(
+        tester.getSize(find.byType(AppImageSkeleton)),
+        const Size(100, 120),
+      );
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      await tester.runAsync(() async {
+        final ready = _ready(tester.widget<Image>(find.byType(Image)));
+        gate.complete(_Response(bytes));
+        await ready;
+      });
+      await tester.pump();
+      expect(find.byType(AppImageSkeleton), findsNothing);
+      final spring = find.descendant(
+        of: find.byType(AppMediaReveal),
+        matching: find.byType(ScaleTransition),
+      );
+      expect(
+        tester.widget<ScaleTransition>(spring).scale.value,
+        closeTo(.88, .01),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(
+        tester.widget<ScaleTransition>(spring).scale.value,
+        greaterThan(1),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.widget<ScaleTransition>(spring).scale.value, 1);
+      debugNetworkImageHttpClientProvider = null;
+    },
+  );
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'card stays blank until decoded then slides with its frame, reduced motion $reducedMotion',
+      (tester) async {
+        final bytes = (await tester.runAsync(_png))!;
+        final gate = Completer<HttpClientResponse>();
+        debugNetworkImageHttpClientProvider = () =>
+            _Client(bytes, gate: gate.future);
+        addTearDown(() => debugNetworkImageHttpClientProvider = null);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reducedMotion),
+              child: Scaffold(
+                body: Center(
+                  child: StoryCardPreviewSurface(
+                    previewUrl:
+                        'https://audit.invalid/slide-$reducedMotion.png',
+                    width: 120,
+                    loadingBuilder: (_) => const SizedBox.expand(),
+                    revealMotion: AppMediaRevealMotion.slideFromRight,
+                    surfaceBuilder: (context, surface) => DecoratedBox(
+                      key: const Key('whole-card-frame'),
+                      decoration: const BoxDecoration(color: Colors.white),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          surface,
+                          const Positioned(
+                            right: -10,
+                            bottom: -10,
+                            child: HomeForegroundPortal(
+                              portalKey: Key('moving-card-action-portal'),
+                              placeholder: SizedBox.square(dimension: 20),
+                              child: SizedBox.square(
+                                dimension: 20,
+                                child: ColoredBox(
+                                  key: Key('moving-card-action'),
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.byType(AppImageSkeleton), findsNothing);
+        expect(find.byType(CupertinoActivityIndicator), findsNothing);
+        expect(find.byKey(const Key('whole-card-frame')), findsNothing);
+        final slot = tester.getRect(find.byType(StoryCardPreviewSurface));
+        await tester.runAsync(() async {
+          final ready = _ready(tester.widget<Image>(find.byType(Image)));
+          gate.complete(_Response(bytes));
+          await ready;
+        });
+        await tester.pump();
+        final frame = find.byKey(const Key('whole-card-frame'));
+        await tester.pump();
+        final action = find.byKey(const Key('moving-card-action'));
+        expect(
+          tester.getBottomRight(action),
+          offsetMoreOrLessEquals(
+            tester.getBottomRight(frame) + const Offset(10, 10),
+            epsilon: .01,
+          ),
+        );
+        final initial = tester.getTopLeft(frame).dx;
+        if (reducedMotion) {
+          expect(initial, closeTo(slot.left, .01));
+        } else {
+          expect(initial, greaterThan(slot.left));
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(
+            tester.getBottomRight(action),
+            offsetMoreOrLessEquals(
+              tester.getBottomRight(frame) + const Offset(10, 10),
+              epsilon: .01,
+            ),
+          );
+          expect(tester.getTopLeft(frame).dx, lessThan(initial));
+          expect(tester.getTopLeft(frame).dx, greaterThan(slot.left));
+          await tester.pump(const Duration(milliseconds: 250));
+          expect(tester.getTopLeft(frame).dx, closeTo(slot.left, .01));
+        }
+        expect(tester.getRect(find.byType(StoryCardPreviewSurface)), slot);
+        expect(
+          find.descendant(
+            of: find.byType(AppMediaReveal),
+            matching: find.byType(ScaleTransition),
+          ),
+          findsNothing,
+        );
+        debugNetworkImageHttpClientProvider = null;
+      },
+    );
+  }
+
+  testWidgets('image failure replaces the skeleton with the fallback', (
+    tester,
+  ) async {
+    final bytes = (await tester.runAsync(_png))!;
+    final gate = Completer<HttpClientResponse>();
+    debugNetworkImageHttpClientProvider = () =>
+        _Client(bytes, gate: gate.future);
+    addTearDown(() => debugNetworkImageHttpClientProvider = null);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox.square(
+          dimension: 80,
+          child: AppSizedNetworkImage(
+            url: 'https://audit.invalid/failure.png',
+            logicalSize: const Size.square(80),
+            loadingBuilder: AppImageSkeleton.builder,
+            fallbackBuilder: (_) => const Text('fallback'),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(AppImageSkeleton), findsOneWidget);
+    await tester.runAsync(() async {
+      gate.completeError(const HttpException('failed'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(AppImageSkeleton), findsNothing);
+    expect(find.text('fallback'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     debugNetworkImageHttpClientProvider = null;
   });
 
