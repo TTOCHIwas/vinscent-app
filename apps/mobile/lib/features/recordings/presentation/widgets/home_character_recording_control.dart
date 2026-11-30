@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/widgets/app_image_skeleton.dart';
 import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 import '../../../couple/application/couple_controller.dart';
 import '../../../couple/data/couple.dart';
@@ -186,7 +187,10 @@ class _ResponsiveCoupleCharacterAvatar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = math.min(constraints.maxWidth, constraints.maxHeight);
-        return CoupleCharacterAvatar(size: size);
+        return CoupleCharacterAvatar(
+          size: size,
+          loadingBuilder: AppImageSkeleton.builder,
+        );
       },
     );
   }

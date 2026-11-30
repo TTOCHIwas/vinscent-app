@@ -18,11 +18,13 @@ class CoupleCharacterAvatar extends ConsumerWidget {
     this.label = '캐릭터',
     this.onTap,
     this.size = 140,
+    this.loadingBuilder,
   });
 
   final String label;
   final VoidCallback? onTap;
   final double size;
+  final WidgetBuilder? loadingBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,11 +36,20 @@ class CoupleCharacterAvatar extends ConsumerWidget {
             !characterAsync.hasError
         ? SizedBox.square(
             dimension: size,
-            child: const AppMediaReveal(ready: false, child: SizedBox.shrink()),
+            child: AppMediaReveal(
+              ready: false,
+              loadingBuilder: loadingBuilder,
+              child: const SizedBox.shrink(),
+            ),
           )
         : character == null
         ? CharacterPlaceholder(label: label, size: size)
-        : _CharacterImage(character: character, label: label, size: size);
+        : _CharacterImage(
+            character: character,
+            label: label,
+            size: size,
+            loadingBuilder: loadingBuilder,
+          );
 
     if (onTap == null) {
       return child;
@@ -60,11 +71,13 @@ class _CharacterImage extends ConsumerWidget {
     required this.character,
     required this.label,
     required this.size,
+    required this.loadingBuilder,
   });
 
   final CoupleCharacter character;
   final String label;
   final double size;
+  final WidgetBuilder? loadingBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,6 +106,7 @@ class _CharacterImage extends ConsumerWidget {
         imageProvider: imageProvider,
         key: ValueKey((imageUrl, imageProvider, revision)),
         logicalSize: Size.square(size),
+        loadingBuilder: loadingBuilder,
         fallbackBuilder: (context) {
           return CharacterPlaceholder(label: label, size: size);
         },

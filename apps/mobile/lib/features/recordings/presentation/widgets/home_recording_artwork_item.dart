@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/presentation/widgets/app_attention_indicator.dart';
 import '../../../../core/presentation/widgets/app_sized_network_image.dart';
+import '../../../../core/presentation/widgets/app_image_skeleton.dart';
 import '../../data/couple_recording.dart';
 import 'recording_pulse.dart';
 
@@ -82,6 +83,7 @@ class HomeRecordingArtworkItem extends StatelessWidget {
                       url: artwork.previewUrl,
                       logicalSize: Size.square(size),
                       gaplessPlayback: true,
+                      loadingBuilder: AppImageSkeleton.builder,
                       fallbackBuilder: (context) => const Icon(
                         Icons.broken_image_outlined,
                         color: AppColors.textMuted,

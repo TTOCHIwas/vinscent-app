@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/presentation/widgets/app_loading_indicator.dart';
+import '../../../core/presentation/widgets/app_media_reveal.dart';
 import '../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../core/questions/daily_question.dart';
 import '../../../core/theme/app_colors.dart';
@@ -203,15 +203,7 @@ class _CoupleStatus extends ConsumerWidget {
     );
 
     return couple.when(
-      loading: () => padded(
-        const Align(
-          alignment: Alignment.centerRight,
-          child: SizedBox.square(
-            dimension: 20,
-            child: AppLoadingIndicator(radius: 8),
-          ),
-        ),
-      ),
+      loading: () => const SizedBox.shrink(),
       error: (error, stackTrace) =>
           padded(const _CoupleStatusMessage(_homeStatusLoadError)),
       data: (couple) {
@@ -274,9 +266,27 @@ class _HomeMainStage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(bottom: 8),
-      child: _HomeStoryLoopPreview(),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: HomeHangingStoryCards.maximumContentWidth,
+              ),
+              child: const SizedBox(
+                width: double.infinity,
+                height: 36,
+                child: HomeStoryClothesline(),
+              ),
+            ),
+          ),
+          const _HomeStoryLoopPreview(),
+        ],
+      ),
     );
   }
 }
@@ -298,15 +308,8 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
     final hasUnansweredQuestion =
         question != null && !question.answerState.hasMyAnswer;
 
-    if (!hasUnansweredQuestion && questionAsync.isLoading) {
-      return const Center(
-        child: SizedBox.square(
-          dimension: 24,
-          child: AppLoadingIndicator(radius: 8),
-        ),
-      );
-    }
-    if (!hasUnansweredQuestion && questionAsync.hasError) {
+    if ((!hasUnansweredQuestion && questionAsync.hasError) ||
+        (question == null && cards == null && cardsAsync.hasError)) {
       return Center(
         child: IconButton(
           onPressed: () {
@@ -318,25 +321,10 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
         ),
       );
     }
-    if (question == null && cards == null && cardsAsync.isLoading) {
-      return const Center(
-        child: SizedBox.square(
-          dimension: 24,
-          child: AppLoadingIndicator(radius: 8),
-        ),
-      );
-    }
-    if (question == null && cards == null && cardsAsync.hasError) {
-      return Center(
-        child: IconButton(
-          onPressed: () {
-            ref.invalidate(todayStoryCardStacksProvider);
-            ref.invalidate(todayDailyQuestionProvider);
-          },
-          tooltip: _homeStoryRetryTooltip,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      );
+    if (question == null &&
+        cards == null &&
+        (cardsAsync.isLoading || questionAsync.isLoading)) {
+      return const SizedBox.expand();
     }
     if (cards == null && question == null) {
       return const SizedBox.shrink();
@@ -346,6 +334,7 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
       cards: cards,
       question: question,
       currentUserId: profile?.id,
+      isQuestionPending: questionAsync.isLoading,
     );
   }
 }
@@ -355,11 +344,13 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
     required this.cards,
     required this.question,
     required this.currentUserId,
+    this.isQuestionPending = false,
   });
 
   final TodayStoryCardStacks? cards;
   final DailyQuestionDetailSnapshot? question;
   final String? currentUserId;
+  final bool isQuestionPending;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -370,7 +361,8 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
       currentUserId: currentUserId,
     );
     _HomeAiMessage? aiMessage;
-    if (dailyQuestion != null &&
+    if (!isQuestionPending &&
+        dailyQuestion != null &&
         dailyQuestion.answerState.hasMyAnswer &&
         dailyQuestion.answerState.partnerAnswerExists) {
       final feedbackState = ref
@@ -425,7 +417,9 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
     );
     final hasUnansweredQuestion = presentation.questionText != null;
     final characterGuideText =
-        !hasUnansweredQuestion && characterPromptState.needsSetup
+        !isQuestionPending &&
+            !hasUnansweredQuestion &&
+            characterPromptState.needsSetup
         ? _homeCharacterSetupPrompt
         : null;
     final questionTargetLocation = characterGuideText == null
@@ -433,7 +427,8 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
         : null;
     final visibleAiMessage = characterGuideText == null ? aiMessage : null;
     final featureGuides =
-        characterGuideText == null &&
+        !isQuestionPending &&
+            characterGuideText == null &&
             visibleAiMessage == null &&
             presentation.questionText == null
         ? selectEligibleHomeGuides(
@@ -452,7 +447,8 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
       appForegroundSessionControllerProvider,
     );
     final proactiveRequest =
-        currentUserId != null &&
+        !isQuestionPending &&
+            currentUserId != null &&
             aiLearningState.personalizationReady &&
             characterGuideText == null &&
             presentation.questionText == null
@@ -786,13 +782,10 @@ class _HomeStoryEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final myStack = this.myStack;
     final partnerStack = this.partnerStack;
-    if (myStack == null && partnerStack == null && !canAddCard) {
-      return const SizedBox.shrink();
-    }
-
     final content = HomeHangingStoryCards(
       key: const Key('home-story-line'),
       size: HomeHangingStoryCardSize.standard,
+      showClothesline: false,
       leftCardBuilder: myStack == null
           ? canAddCard
                 ? (context, cardWidth) =>
@@ -1022,59 +1015,62 @@ class _HomeStoryCardStackThumbnail extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.only(top: 5, right: 5),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          for (var depth = layerCount - 1; depth > 0; depth--)
-            Transform.translate(
-              offset: _backLayerStyles[depth - 1].offset,
-              child: Transform.rotate(
-                key: Key('home-story-card-${card.id}-stack-layer-$depth'),
-                angle: _backLayerStyles[depth - 1].angle,
-                child: Container(
-                  width: previewWidth,
-                  height: previewWidth / card.canvasAspectRatio,
-                  decoration: const BoxDecoration(
-                    color: AppColors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x1F000000),
-                        blurRadius: 7,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
+      child: StoryCardPreviewSurface(
+        surfaceKey: Key('home-story-card-${card.id}'),
+        previewUrl: card.previewUrl,
+        width: previewWidth,
+        cardType: card.cardType,
+        layoutVersion: card.layoutVersion,
+        cornerRadius: 0,
+        showShadow: false,
+        onTap: onTap,
+        semanticsLabel: '$_homeStoryCardSemantics, ${stack.cardCount}장',
+        loadingBuilder: (_) => const SizedBox.expand(),
+        revealMotion: AppMediaRevealMotion.slideFromRight,
+        surfaceBuilder: (context, surface) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var depth = layerCount - 1; depth > 0; depth--)
+              Transform.translate(
+                offset: _backLayerStyles[depth - 1].offset,
+                child: Transform.rotate(
+                  key: Key('home-story-card-${card.id}-stack-layer-$depth'),
+                  angle: _backLayerStyles[depth - 1].angle,
+                  child: Container(
+                    width: previewWidth,
+                    height: previewWidth / card.canvasAspectRatio,
+                    decoration: const BoxDecoration(
+                      color: AppColors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x1F000000),
+                          blurRadius: 7,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          DecoratedBox(
-            key: Key('home-story-card-${card.id}-border'),
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.settingsDivider),
-            ),
-            child: StoryCardPreviewSurface(
-              surfaceKey: Key('home-story-card-${card.id}'),
-              previewUrl: card.previewUrl,
-              width: previewWidth,
-              cardType: card.cardType,
-              layoutVersion: card.layoutVersion,
-              cornerRadius: 0,
-              showShadow: false,
-              onTap: onTap,
-              semanticsLabel: '$_homeStoryCardSemantics, ${stack.cardCount}장',
-            ),
-          ),
-          if (onAddCard != null)
-            Positioned(
-              right: -10,
-              bottom: -10,
-              child: _HomeStoryAddButton(
-                onPressed: onAddCard,
-                besideCardStack: true,
+            DecoratedBox(
+              key: Key('home-story-card-${card.id}-border'),
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.settingsDivider),
               ),
+              child: surface,
             ),
-        ],
+            if (onAddCard != null)
+              Positioned(
+                right: -10,
+                bottom: -10,
+                child: _HomeStoryAddButton(
+                  onPressed: onAddCard,
+                  besideCardStack: true,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

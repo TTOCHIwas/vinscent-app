@@ -16,6 +16,7 @@ class HomeHangingStoryCards extends StatelessWidget {
     this.leadingBuilder,
     this.leftCardBuilder,
     this.rightCardBuilder,
+    this.showClothesline = true,
   }) : _galleryBuilders = null,
        _gallerySlotCount = null;
 
@@ -28,6 +29,7 @@ class HomeHangingStoryCards extends StatelessWidget {
        assert(cardBuilders.length <= slotsPerRow),
        _galleryBuilders = cardBuilders,
        _gallerySlotCount = slotsPerRow,
+       showClothesline = true,
        leadingBuilder = null,
        leftCardBuilder = null,
        rightCardBuilder = null;
@@ -48,6 +50,7 @@ class HomeHangingStoryCards extends StatelessWidget {
   static const _rightRotation = 0.055;
 
   final HomeHangingStoryCardSize size;
+  final bool showClothesline;
   final HomeHangingStoryCardBuilder? leadingBuilder;
   final HomeHangingStoryCardBuilder? leftCardBuilder;
   final HomeHangingStoryCardBuilder? rightCardBuilder;
@@ -123,15 +126,8 @@ class HomeHangingStoryCards extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    key: const Key('home-story-clothesline'),
-                    painter: const _ClotheslinePainter(
-                      edgeY: _lineEdgeY,
-                      controlY: _lineControlY,
-                    ),
-                  ),
-                ),
+                if (showClothesline)
+                  const Positioned.fill(child: HomeStoryClothesline()),
                 for (var index = 0; index < builders.length; index++)
                   if (builders[index] case final builder?)
                     _HangingStoryCard(
@@ -260,6 +256,19 @@ class _Clothespin extends StatelessWidget {
       ),
     );
   }
+}
+
+class HomeStoryClothesline extends StatelessWidget {
+  const HomeStoryClothesline({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+    key: Key('home-story-clothesline'),
+    painter: _ClotheslinePainter(
+      edgeY: HomeHangingStoryCards._lineEdgeY,
+      controlY: HomeHangingStoryCards._lineControlY,
+    ),
+  );
 }
 
 class _ClotheslinePainter extends CustomPainter {

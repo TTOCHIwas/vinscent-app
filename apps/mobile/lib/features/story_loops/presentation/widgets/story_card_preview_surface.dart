@@ -20,6 +20,9 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.showShadow = true,
     this.aspectRatioOverride,
     this.isLoading = false,
+    this.loadingBuilder,
+    this.revealMotion = AppMediaRevealMotion.scale,
+    this.surfaceBuilder,
   });
 
   final String? previewUrl;
@@ -33,6 +36,9 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final bool showShadow;
   final double? aspectRatioOverride;
   final bool isLoading;
+  final WidgetBuilder? loadingBuilder;
+  final AppMediaRevealMotion revealMotion;
+  final Widget Function(BuildContext context, Widget surface)? surfaceBuilder;
 
   static const shadows = [
     BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 4)),
@@ -69,24 +75,36 @@ class StoryCardPreviewSurface extends StatelessWidget {
             child: AspectRatio(
               aspectRatio: aspectRatio,
               child: isLoading
-                  ? const AppMediaReveal(ready: false, child: SizedBox.shrink())
+                  ? AppMediaReveal(
+                      ready: false,
+                      loadingBuilder: loadingBuilder,
+                      child: const SizedBox.shrink(),
+                    )
                   : AppSizedNetworkImage(
                       url: previewUrl,
                       logicalSize: Size(width, height),
+                      loadingBuilder: loadingBuilder,
+                      revealMotion: revealMotion,
                       fallbackBuilder: (_) =>
                           const _StoryCardPreviewPlaceholder(),
-                      surfaceBuilder: (context, image) => DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: borderRadius,
-                          border: Border.all(color: AppColors.wireframeBorder),
-                          boxShadow: showShadow ? shadows : null,
-                        ),
-                        child: ClipRRect(
-                          borderRadius: borderRadius,
-                          child: image,
-                        ),
-                      ),
+                      surfaceBuilder: (context, image) {
+                        final surface = DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: borderRadius,
+                            border: Border.all(
+                              color: AppColors.wireframeBorder,
+                            ),
+                            boxShadow: showShadow ? shadows : null,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: borderRadius,
+                            child: image,
+                          ),
+                        );
+                        return surfaceBuilder?.call(context, surface) ??
+                            surface;
+                      },
                     ),
             ),
           ),
