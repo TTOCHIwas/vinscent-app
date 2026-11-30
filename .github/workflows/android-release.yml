@@ -179,6 +179,7 @@ jobs:
           test -s "$RUNNER_TEMP/danjjan-upload-keystore.jks"
       - name: Build signed Android App Bundle
         env:
+          DANJJAN_STORAGE_IMAGE_TRANSFORMS: ${{ inputs.backend_target == 'x240' && 'true' || 'false' }}
           DANJJAN_UPLOAD_STORE_FILE: ${{ runner.temp }}/danjjan-upload-keystore.jks
           DANJJAN_UPLOAD_STORE_PASSWORD: ${{ secrets.DANJJAN_UPLOAD_STORE_PASSWORD }}
           DANJJAN_UPLOAD_KEY_ALIAS: ${{ secrets.DANJJAN_UPLOAD_KEY_ALIAS }}
@@ -194,6 +195,7 @@ jobs:
             --dart-define=SUPABASE_URL="$DANJJAN_SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$DANJJAN_SUPABASE_ANON_KEY" \
             --dart-define=KAKAO_NATIVE_APP_KEY="$DANJJAN_KAKAO_NATIVE_APP_KEY" \
+            --dart-define=CALENDAR_STORAGE_IMAGE_TRANSFORMS="$DANJJAN_STORAGE_IMAGE_TRANSFORMS" \
             --dart-define=POLICY_BASE_URL="$DANJJAN_POLICY_BASE_URL"
       - name: Prepare release evidence
         env:
