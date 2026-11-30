@@ -2,12 +2,14 @@ import 'package:flutter/cupertino.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:vinscent/features/ai/presentation/widgets/ai_generated_content_indicator.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_bubble.dart';
+import 'package:vinscent/core/storage/image_bytes_cache.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_message.dart';
 import 'package:vinscent/core/date/today_controller.dart';
 import 'package:vinscent/core/questions/daily_question.dart';
@@ -33,6 +35,7 @@ import 'package:vinscent/features/profile/data/user_profile.dart';
 import 'package:vinscent/features/questions/application/daily_question_detail_provider.dart';
 import 'package:vinscent/features/questions/data/daily_question_detail_snapshot.dart';
 import 'package:vinscent/features/recordings/application/couple_recording_overview_controller.dart';
+import 'package:vinscent/features/recordings/application/recording_capture_controller.dart';
 import 'package:vinscent/features/recordings/data/couple_recording.dart';
 import 'package:vinscent/features/recordings/presentation/widgets/character_recording_control.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
@@ -55,6 +58,7 @@ import 'package:vinscent/features/story_loops/data/today_story_card_stacks.dart'
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 import '../../../support/couple_fixtures.dart';
+import '../../../support/controlled_image_client.dart';
 import '../../../support/story_loop_fixtures.dart';
 import '../../../support/text_finders.dart';
 
@@ -104,6 +108,94 @@ Key _storyActionSheetKey(String cardId) =>
     Key('story-card-action-sheet-$cardId');
 
 void main() {
+  testWidgets('집게는 사진과 함께 들어오며 복귀 후에는 모션을 반복하지 않는다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final bytes = (await tester.runAsync(testImageBytes))!;
+    final gate = Completer<HttpClientResponse>();
+    final client = ControlledImageClient(gate.future);
+    debugNetworkImageHttpClientProvider = () => client;
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    final summary = _summaryWithoutQuestion(
+      coupleDate: _today,
+      loopStatus: StoryLoopStatus.waitingPartnerCard,
+      cardCount: 1,
+      storyEditLocked: false,
+      canEditStory: true,
+      canAnswerQuestion: false,
+      cards: [
+        samplePreviewCard(
+          authorUserId: _profile.id,
+        ).copyWith(previewUrl: 'https://audit.invalid/home-pin.png'),
+      ],
+    );
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      todaySummary: summary,
+      recordingOverview: _emptyRecordingOverview,
+      showHome: visible,
+      stubCapture: true,
+      settle: false,
+    );
+    final pin = find.byKey(const Key('home-story-card-card-1-clothespin'));
+    final border = find.byKey(_storyBorderKey('card-1'));
+    final lineRect = tester.getRect(find.byKey(_storyClotheslineKey));
+    expect(pin, findsNothing);
+    expect(border, findsNothing);
+    await tester.runAsync(() async {
+      final ready = waitForImageFrame(
+        tester.widget<Image>(find.byType(Image)).image,
+      );
+      gate.complete(ImageBytesResponse(bytes));
+      await ready;
+    });
+    await tester.pump();
+    final slide = find.descendant(
+      of: find.byType(StoryCardPreviewSurface),
+      matching: find.byType(SlideTransition),
+    );
+    expect(
+      tester.widget<SlideTransition>(slide).position.value.dx,
+      greaterThan(0),
+    );
+    expect(pin, findsOneWidget);
+    final pinOffset = tester.getTopLeft(pin) - tester.getTopLeft(border);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      tester.getTopLeft(pin) - tester.getTopLeft(border),
+      offsetMoreOrLessEquals(pinOffset, epsilon: .01),
+    );
+    expect(tester.getRect(find.byKey(_storyClotheslineKey)), lineRect);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
+    visible.value = false;
+    await tester.pump();
+    tester.view.devicePixelRatio = 2;
+    visible.value = true;
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+    await tester.runAsync(
+      () => waitForImageFrame(tester.widget<Image>(find.byType(Image)).image),
+    );
+    await tester.pump();
+    expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
+    expect(
+      tester.getTopLeft(pin) - tester.getTopLeft(border),
+      offsetMoreOrLessEquals(pinOffset, epsilon: .01),
+    );
+    expect(client.requests, hasLength(1));
+    debugNetworkImageHttpClientProvider = null;
+    ImageBytesCache.shared.clear();
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+  });
+
   testWidgets(
     '\ube48 \uc2a4\ud1a0\ub9ac\ub294 \uc124\uba85 \ub300\uc2e0 \uc791\uc740 \ucd94\uac00 \ubc84\ud2bc\uc744 \ubcf4\uc5ec\uc900\ub2e4',
     (tester) async {
@@ -2281,6 +2373,8 @@ Future<void> _pumpHome(
   Future<DailyQuestionDetailSnapshot?>? questionRefreshFuture,
   TextScaler? textScaler,
   bool settle = true,
+  ValueListenable<bool>? showHome,
+  bool stubCapture = false,
 }) async {
   final resolvedStoryRepository =
       storyLoopRepository ??
@@ -2288,6 +2382,10 @@ Future<void> _pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (stubCapture)
+          recordingCaptureControllerProvider.overrideWithBuild(
+            (ref, notifier) => const RecordingCaptureState.idle(),
+          ),
         coupleControllerProvider.overrideWithBuild(
           (ref, notifier) async => couple,
         ),
@@ -2359,7 +2457,15 @@ Future<void> _pumpHome(
                 data: MediaQuery.of(context).copyWith(textScaler: textScaler),
                 child: child!,
               ),
-        home: const Scaffold(body: HomeScreen()),
+        home: Scaffold(
+          body: showHome == null
+              ? const HomeScreen()
+              : ValueListenableBuilder(
+                  valueListenable: showHome,
+                  builder: (context, visible, _) =>
+                      visible ? const HomeScreen() : const SizedBox.shrink(),
+                ),
+        ),
       ),
     ),
   );
