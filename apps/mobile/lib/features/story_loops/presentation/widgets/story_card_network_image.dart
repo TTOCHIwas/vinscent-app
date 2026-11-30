@@ -32,3 +32,24 @@ ImageProvider? homeStoryCardNetworkImage({
     ).download(card.previewPath, transform: transform),
   );
 }
+
+ImageProvider? storyCardOriginalNetworkImage({
+  required String previewPath,
+  required String? previewUrl,
+}) {
+  if (!AppConfig.calendarStorageImageTransforms ||
+      !AppConfig.isSupabaseConfigured ||
+      previewUrl != null ||
+      previewPath.isEmpty) {
+    return null;
+  }
+  final client = Supabase.instance.client;
+  final userId = client.auth.currentUser?.id;
+  if (userId == null) return null;
+  return AppNetworkImage.withLoader(
+    'story-card/$userId/original/$previewPath',
+    () => StorageImagePreviewLoader(
+      client.storage.from('story-cards'),
+    ).download(previewPath),
+  );
+}

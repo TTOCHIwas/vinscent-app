@@ -32,7 +32,7 @@ import '../../story_loops/data/today_story_card_stacks.dart';
 import '../../story_loops/presentation/story_card_editor_route.dart';
 import '../../story_loops/presentation/widgets/story_card_stack_overlay.dart';
 import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
-import '../../story_loops/presentation/widgets/home_story_card_network_image.dart';
+import '../../story_loops/presentation/widgets/story_card_network_image.dart';
 import '../application/home_card_entrance_history.dart';
 import '../application/home_guide.dart';
 import 'widgets/home_foreground_portal.dart';
@@ -791,6 +791,7 @@ class _HomeStoryEntry extends StatelessWidget {
           : (context, cardWidth) => _HomeStoryCardStackThumbnail(
               stack: myStack,
               width: cardWidth,
+              entranceMotion: AppMediaRevealMotion.slideFromLeft,
               onTap: () => onCardTap(myStack),
               onAddCard: canAddCard ? onAddCard : null,
             ),
@@ -799,6 +800,7 @@ class _HomeStoryEntry extends StatelessWidget {
           : (context, cardWidth) => _HomeStoryCardStackThumbnail(
               stack: partnerStack,
               width: cardWidth,
+              entranceMotion: AppMediaRevealMotion.slideFromRight,
               onTap: () => onCardTap(partnerStack),
             ),
     );
@@ -982,12 +984,14 @@ class _HomeStoryCardStackThumbnail extends ConsumerStatefulWidget {
     required this.stack,
     required this.width,
     required this.onTap,
+    required this.entranceMotion,
     this.onAddCard,
   });
 
   final StoryCardStackPreview stack;
   final double width;
   final VoidCallback? onTap;
+  final AppMediaRevealMotion entranceMotion;
   final VoidCallback? onAddCard;
 
   @override
@@ -1037,12 +1041,9 @@ class _HomeStoryCardStackThumbnailState
       card.cardType,
       layoutVersion: card.layoutVersion,
     );
-    final cacheWidth = StoryCardPreviewSurface.widthInFourByFiveSlot(
-      HomeHangingStoryCards.maximumStandardCardWidth - 5,
-      card.cardType,
-      layoutVersion: card.layoutVersion,
+    final cacheSize = HomeHangingStoryCards.previewCacheSize(
+      card.canvasAspectRatio,
     );
-    final cacheSize = Size(cacheWidth, cacheWidth / card.canvasAspectRatio);
     return Padding(
       padding: const EdgeInsets.only(top: 5, right: 5),
       child: Stack(
@@ -1072,7 +1073,7 @@ class _HomeStoryCardStackThumbnailState
                 .read(homeCardEntranceHistoryProvider)
                 .markPresented(_identity),
             loadingBuilder: (_) => const SizedBox.expand(),
-            revealMotion: AppMediaRevealMotion.slideFromRight,
+            revealMotion: widget.entranceMotion,
             surfaceBuilder: (context, surface) => Stack(
               clipBehavior: Clip.none,
               children: [

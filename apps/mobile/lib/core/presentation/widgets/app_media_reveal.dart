@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_loading_indicator.dart';
 
-enum AppMediaRevealMotion { scale, slideFromRight }
+enum AppMediaRevealMotion { scale, slideFromLeft, slideFromRight }
 
 class AppMediaReveal extends StatefulWidget {
   const AppMediaReveal({
@@ -36,8 +36,11 @@ class _AppMediaRevealState extends State<AppMediaReveal>
     begin: 0.88,
     end: 1,
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: const Offset(1, 0),
+  late final Animation<Offset> _slide = _horizontalSlide(1);
+  late final Animation<Offset> _slideLeft = _horizontalSlide(-1);
+
+  Animation<Offset> _horizontalSlide(double direction) => Tween<Offset>(
+    begin: Offset(direction, 0),
     end: Offset.zero,
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
@@ -93,6 +96,10 @@ class _AppMediaRevealState extends State<AppMediaReveal>
       ),
       AppMediaRevealMotion.slideFromRight => SlideTransition(
         position: _slide,
+        child: widget.child,
+      ),
+      AppMediaRevealMotion.slideFromLeft => SlideTransition(
+        position: _slideLeft,
         child: widget.child,
       ),
     };

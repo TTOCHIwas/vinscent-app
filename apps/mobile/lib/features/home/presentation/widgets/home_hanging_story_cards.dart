@@ -44,6 +44,14 @@ class HomeHangingStoryCards extends StatelessWidget {
       _cardTop + (maximumStandardCardWidth / storyCardCanvasAspectRatio);
   static const maximumCompactHeight = 148.0;
 
+  static Size previewCacheSize(double aspectRatio) {
+    final width =
+        (maximumStandardCardWidth - 5) *
+        aspectRatio /
+        storyCardCanvasAspectRatio;
+    return Size(width, width / aspectRatio);
+  }
+
   static const _lineEdgeY = 10.0;
   static const _lineControlY = 36.0;
   static const _cardTop = 36.0;
