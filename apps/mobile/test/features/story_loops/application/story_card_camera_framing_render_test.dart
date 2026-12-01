@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,13 +24,13 @@ void main() {
             source,
             x1: 0,
             y1: 0,
-            x2: 29,
+            x2: 59,
             y2: 399,
             color: image.ColorRgb8(240, 10, 10),
           );
           image.fillRect(
             source,
-            x1: 270,
+            x1: 240,
             y1: 0,
             x2: 299,
             y2: 399,
@@ -50,9 +51,21 @@ void main() {
             layoutVersion: version,
           );
           final photoRect = layout.photoRects.first;
+          const viewportSize = ui.Size(400, 800);
+          final ratio = photoRect.width / photoRect.height;
+          final guideWidth = math.min(
+            viewportSize.width * 0.86,
+            viewportSize.height * 0.58 * ratio,
+          );
+          final guide = ui.Rect.fromCenter(
+            center: viewportSize.center(ui.Offset.zero),
+            width: guideWidth,
+            height: guideWidth / ratio,
+          );
           final transform = StoryCardCameraFraming(
             previewSize: const ui.Size(90, 160),
-            frameSize: photoRect.size,
+            viewportSize: viewportSize,
+            frameRect: guide,
           ).imageTransformFor(const ui.Size(300, 400));
           final scene = StoryCardScene.empty(
             cardType: type,

@@ -16,6 +16,7 @@ import 'package:vinscent/core/presentation/widgets/app_svg_icon.dart';
 import 'package:vinscent/features/story_loops/application/story_card_editor_controller.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_framing.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
+import 'package:vinscent/features/story_loops/application/story_card_film_shader.dart';
 import 'package:vinscent/features/story_loops/data/story_card_appearance.dart';
 import 'package:vinscent/features/story_loops/data/story_card_draft.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
@@ -37,7 +38,7 @@ void main() {
       storyCardCurrentLayoutVersion,
     ]) {
       testWidgets(
-        '${cardType.name} v$version 촬영 프레임과 촬영 후 카드 사진 칸의 위치와 크기가 같다',
+        '${cardType.name} v$version 기존 촬영 프레임을 유지하고 카드에서 같은 구도의 크기만 바꾼다',
         (tester) async {
           await _pumpEditor(
             tester,
@@ -54,6 +55,13 @@ void main() {
           final camera = tester.widget<StoryCardCameraStage>(
             find.byType(StoryCardCameraStage),
           );
+          final stage = tester.getRect(find.byType(StoryCardCameraStage));
+          _expectOriginalCameraGuide(frame, stage, frame.size.aspectRatio);
+          final framing = StoryCardCameraFraming(
+            previewSize: const Size(90, 160),
+            viewportSize: stage.size,
+            frameRect: frame.shift(-stage.topLeft),
+          );
           camera.onImageSelected(
             StoryCardCameraSelection(
               imageBytes: Uint8List.fromList(
@@ -61,10 +69,7 @@ void main() {
               ),
               film: const StoryCardFilmState.original(),
               cardType: cardType,
-              framing: StoryCardCameraFraming(
-                previewSize: const Size(90, 160),
-                frameSize: frame.size,
-              ),
+              framing: framing,
             ),
           );
           await tester.runAsync(
@@ -81,17 +86,10 @@ void main() {
           final photoRect = layout.photoRects.first.shift(
             tester.getTopLeft(canvas),
           );
-          expect(photoRect.left, closeTo(frame.left, 0.001));
-          expect(photoRect.top, closeTo(frame.top, 0.001));
-          expect(photoRect.width, closeTo(frame.width, 0.001));
-          expect(photoRect.height, closeTo(frame.height, 0.001));
-          final expected = StoryCardCameraFraming(
-            previewSize: const Size(90, 160),
-            frameSize: frame.size,
-          ).imageTransformFor(const Size(300, 400));
-          expect(
-            _backgroundTransform(tester).scale,
-            closeTo(expected.scale, 0.000001),
+          _expectSameFramedComposition(
+            framing,
+            photoRect,
+            _backgroundTransform(tester),
           );
         },
       );
@@ -149,15 +147,19 @@ void main() {
           );
           expect(camera.photoIndex, 3);
           expect(camera.layoutVersion, version);
+          final stage = tester.getRect(find.byType(StoryCardCameraStage));
+          _expectOriginalCameraGuide(frame, stage, frame.size.aspectRatio);
+          final framing = StoryCardCameraFraming(
+            previewSize: const Size(90, 160),
+            viewportSize: stage.size,
+            frameRect: frame.shift(-stage.topLeft),
+          );
           camera.onImageSelected(
             StoryCardCameraSelection(
               imageBytes: bytes,
               film: const StoryCardFilmState.original(),
               cardType: type,
-              framing: StoryCardCameraFraming(
-                previewSize: const Size(90, 160),
-                frameSize: frame.size,
-              ),
+              framing: framing,
             ),
           );
           await tester.runAsync(
@@ -171,24 +173,15 @@ void main() {
             size: tester.getSize(canvas),
             layoutVersion: version,
           ).photoRects[3].shift(tester.getTopLeft(canvas));
-          expect(photo.left, closeTo(frame.left, 0.001));
-          expect(photo.top, closeTo(frame.top, 0.001));
-          expect(photo.width, closeTo(frame.width, 0.001));
-          expect(photo.height, closeTo(frame.height, 0.001));
           final scene = tester
               .widget<StoryCardEditorCanvas>(find.byType(StoryCardEditorCanvas))
               .scene;
           expect(scene.photoTransforms[0].scale, previousTransform.scale);
           expect(scene.photoTransforms[0].offsetX, previousTransform.offsetX);
-          expect(
-            scene.photoTransforms[3].scale,
-            closeTo(
-              StoryCardCameraFraming(
-                previewSize: const Size(90, 160),
-                frameSize: frame.size,
-              ).imageTransformFor(const Size(300, 400)).scale,
-              0.000001,
-            ),
+          _expectSameFramedComposition(
+            framing,
+            photo,
+            scene.photoTransforms[3],
           );
           expect(viewport.controller.scale, 1);
         },
@@ -1538,6 +1531,69 @@ void main() {
       expect(find.byType(StoryCardPhotoAdjustmentScreen), findsOneWidget);
     },
   );
+}
+
+void _expectOriginalCameraGuide(Rect frame, Rect stage, double aspectRatio) {
+  final width = math.min(stage.width * 0.86, stage.height * 0.58 * aspectRatio);
+  expect(frame.center.dx, closeTo(stage.center.dx, 0.001));
+  expect(frame.center.dy, closeTo(stage.center.dy, 0.001));
+  expect(frame.width, closeTo(width, 0.001));
+  expect(frame.height, closeTo(width / aspectRatio, 0.001));
+}
+
+void _expectSameFramedComposition(
+  StoryCardCameraFraming framing,
+  Rect photo,
+  StoryCardBackgroundTransform transform,
+) {
+  const imageSize = Size(300, 400);
+  final preview = framing.previewSize;
+  final viewport = framing.viewportSize;
+  final previewScale = math.max(
+    viewport.width / preview.width,
+    viewport.height / preview.height,
+  );
+  final imageScale = math.max(
+    preview.width / imageSize.width,
+    preview.height / imageSize.height,
+  );
+  final imageToScreen = previewScale * imageScale;
+  final drawnImage = Rect.fromCenter(
+    center: viewport.center(Offset.zero),
+    width: imageSize.width * imageToScreen,
+    height: imageSize.height * imageToScreen,
+  );
+  final mapping = StoryCardFilmImageMapping.cover(
+    imageSize: imageSize,
+    destination: photo,
+    transform: transform,
+  );
+  expect(
+    photo.size.aspectRatio,
+    closeTo(framing.frameRect.size.aspectRatio, 0.000001),
+  );
+  for (final point in [
+    Offset.zero,
+    const Offset(0.25, 0.75),
+    const Offset(0.5, 0.5),
+    const Offset(1, 1),
+  ]) {
+    final cameraPoint =
+        framing.frameRect.topLeft +
+        Offset(
+          point.dx * framing.frameRect.width,
+          point.dy * framing.frameRect.height,
+        );
+    final expected = Offset(
+      (cameraPoint.dx - drawnImage.left) / drawnImage.width,
+      (cameraPoint.dy - drawnImage.top) / drawnImage.height,
+    );
+    final actual =
+        mapping.uvOffset +
+        Offset(point.dx * mapping.uvScale.dx, point.dy * mapping.uvScale.dy);
+    expect(actual.dx, closeTo(expected.dx, 0.000001));
+    expect(actual.dy, closeTo(expected.dy, 0.000001));
+  }
 }
 
 Future<void> _pumpEditor(

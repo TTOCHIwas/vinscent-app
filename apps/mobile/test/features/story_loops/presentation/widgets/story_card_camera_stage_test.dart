@@ -34,6 +34,21 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
+  testWidgets('촬영 프레임은 기존 화면 중앙과 폭 86퍼센트 높이 58퍼센트 제한을 유지한다', (tester) async {
+    await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
+    await tester.pumpAndSettle();
+    final stage = tester.getRect(find.byType(StoryCardCameraStage));
+    final frame = tester.getRect(
+      find.byKey(const ValueKey('story-card-camera-crop-guide')),
+    );
+    final side = math.min(stage.width * 0.86, stage.height * 0.58);
+
+    expect(frame.center.dx, closeTo(stage.center.dx, 0.001));
+    expect(frame.center.dy, closeTo(stage.center.dy, 0.001));
+    expect(frame.width, closeTo(side, 0.001));
+    expect(frame.height, closeTo(side, 0.001));
+  });
+
   testWidgets('촬영 격자는 기본으로 꺼지고 켜면 촬영 프레임 안에만 표시한다', (tester) async {
     final store = _MemoryCameraPreferences();
     await tester.pumpWidget(_subject(preferenceStore: store));
