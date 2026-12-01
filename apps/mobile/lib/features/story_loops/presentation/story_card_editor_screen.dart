@@ -92,6 +92,7 @@ class _StoryCardEditorContentState
   int _selectedPhotoIndex = 0;
   int? _selectedEmptyPhotoIndex;
   int? _cameraTargetPhotoIndex;
+  int _imageSelectionGeneration = 0;
   StoryCardTextLayer? _textLayerTransformStart;
   Offset _textLayerFocalPointStart = Offset.zero;
   bool _isTextInputActive = false;
@@ -1120,6 +1121,14 @@ class _StoryCardEditorContentState
       return;
     }
 
+    final generation = ++_imageSelectionGeneration;
+    final selectionSession = _session;
+    final targetIndex = _cameraTargetPhotoIndex;
+    bool isCurrentSelection() =>
+        mounted &&
+        generation == _imageSelectionGeneration &&
+        identical(_session, selectionSession);
+
     try {
       final normalizedImageBytes = await const StoryCardImageNormalizer()
           .normalize(
@@ -1127,17 +1136,16 @@ class _StoryCardEditorContentState
             characterComposition: selection.characterComposition,
             mirrorHorizontally: selection.mirrorHorizontally,
           );
-      if (!mounted) {
+      if (!isCurrentSelection()) {
         return;
       }
 
       final backgroundImage = await _decodeUiImage(normalizedImageBytes);
-      if (!mounted) {
+      if (!isCurrentSelection()) {
         backgroundImage.dispose();
         return;
       }
 
-      final targetIndex = _cameraTargetPhotoIndex;
       final StoryCardBackgroundTransform transform;
       try {
         transform =
@@ -1191,7 +1199,7 @@ class _StoryCardEditorContentState
         unawaited(_prepareFilmProgram());
       }
     } catch (_) {
-      if (mounted) {
+      if (isCurrentSelection()) {
         _showSnackBar('사진을 불러오지 못했어요.');
       }
     }

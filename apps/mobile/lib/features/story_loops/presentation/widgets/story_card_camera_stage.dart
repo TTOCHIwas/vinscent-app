@@ -550,6 +550,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   Future<void> _capturePhoto() async {
     final controller = _camera.controller;
     if (_isCapturing ||
+        _isPickingImage ||
         controller == null ||
         !controller.value.isInitialized ||
         controller.value.isTakingPicture) {
@@ -814,7 +815,8 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
                         canCapture:
                             controller != null &&
                             controller.value.isInitialized &&
-                            !_isCapturing,
+                            !_isCapturing &&
+                            !_isPickingImage,
                         isCapturing: _isCapturing,
                         isPickingImage: _isPickingImage,
                         canSwitchCamera:
@@ -1038,7 +1040,9 @@ class _CameraBottomControls extends StatelessWidget {
                     : _CameraAuxiliaryButton(
                         key: const ValueKey('story-card-camera-gallery'),
                         tooltip: '갤러리',
-                        onPressed: isPickingImage ? null : onGalleryPressed,
+                        onPressed: isPickingImage || isCapturing
+                            ? null
+                            : onGalleryPressed,
                         child: isPickingImage
                             ? const SizedBox.square(
                                 dimension: 20,
