@@ -14,6 +14,8 @@ import 'package:vinscent/core/drawing/widgets/app_drawing_toolbar.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_width_slider.dart';
 import 'package:vinscent/core/presentation/widgets/app_svg_icon.dart';
 import 'package:vinscent/features/story_loops/application/story_card_editor_controller.dart';
+import 'package:vinscent/features/story_loops/application/story_card_camera_framing.dart';
+import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
 import 'package:vinscent/features/story_loops/data/story_card_appearance.dart';
 import 'package:vinscent/features/story_loops/data/story_card_draft.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
@@ -27,6 +29,61 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ph
 import '../../../support/color_picker_test_helpers.dart';
 
 void main() {
+  for (final cardType in StoryCardType.values) {
+    testWidgets('${cardType.name} 촬영 프레임과 촬영 후 카드 사진 칸의 위치와 크기가 같다', (
+      tester,
+    ) async {
+      await _pumpEditor(
+        tester,
+        draft: StoryCardDraft(scene: StoryCardScene.empty(cardType: cardType)),
+      );
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      );
+      final camera = tester.widget<StoryCardCameraStage>(
+        find.byType(StoryCardCameraStage),
+      );
+      camera.onImageSelected(
+        StoryCardCameraSelection(
+          imageBytes: Uint8List.fromList(
+            image.encodePng(image.Image(width: 300, height: 400)),
+          ),
+          film: const StoryCardFilmState.original(),
+          cardType: cardType,
+          framing: StoryCardCameraFraming(
+            previewSize: const Size(90, 160),
+            frameSize: frame.size,
+          ),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await tester.pumpAndSettle();
+
+      final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
+      final layout = StoryCardLayout.fromSize(
+        type: cardType,
+        size: tester.getSize(canvas),
+      );
+      final photoRect = layout.photoRects.first.shift(
+        tester.getTopLeft(canvas),
+      );
+      expect(photoRect.left, closeTo(frame.left, 0.001));
+      expect(photoRect.top, closeTo(frame.top, 0.001));
+      expect(photoRect.width, closeTo(frame.width, 0.001));
+      expect(photoRect.height, closeTo(frame.height, 0.001));
+      final expected = StoryCardCameraFraming(
+        previewSize: const Size(90, 160),
+        frameSize: frame.size,
+      ).imageTransformFor(const Size(300, 400));
+      expect(
+        _backgroundTransform(tester).scale,
+        closeTo(expected.scale, 0.000001),
+      );
+    });
+  }
+
   testWidgets('신규 카드 버리기는 홈 대신 빈 카메라로 돌아가고 다음 뒤로가기는 홈으로 간다', (tester) async {
     final router = GoRouter(
       initialLocation: '/home/story',

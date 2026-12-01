@@ -111,6 +111,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(selections.single.mirrorHorizontally, isFalse);
+    expect(selections.single.framing, isNotNull);
+    expect(
+      selections.single.framing!.frameSize,
+      tester.getSize(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      ),
+    );
     await tester.tap(find.byKey(const ValueKey('story-card-camera-switch')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('story-card-camera-capture')));
