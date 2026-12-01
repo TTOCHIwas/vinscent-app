@@ -536,7 +536,7 @@ class _StoryCardEditorContentState
           await _saveLocalDraft();
           return;
         case StoryCardDraftExitAction.discard:
-          context.go('/home');
+          await _discardUnsavedChanges();
           return;
         case StoryCardDraftExitAction.continueEditing:
           return;
@@ -585,6 +585,8 @@ class _StoryCardEditorContentState
       _selectedEmptyPhotoIndex = null;
       _activeStroke = null;
       _activePointer = null;
+      _cameraTargetPhotoIndex = null;
+      _isLocalDraftActive = false;
       _session = nextSession;
       _cameraFilm = nextSession.draft.scene.film.seed > 0
           ? nextSession.draft.scene.film

@@ -342,11 +342,16 @@ class StoryCardEditorSession {
       );
     }
 
+    final emptyDraft = StoryCardDraft(
+      scene: StoryCardScene.empty(
+        cardType: draft.scene.cardType,
+        layoutVersion: draft.scene.layoutVersion,
+      ),
+    );
     return copyWith(
       stage: StoryCardEditorStage.camera,
-      draft: StoryCardDraft(
-        scene: StoryCardScene.empty(cardType: StoryCardType.fullBleed),
-      ),
+      draft: emptyDraft,
+      baselineDraft: emptyDraft,
       tool: StoryCardEditorTool.none,
       hasUnsavedChanges: false,
     );
