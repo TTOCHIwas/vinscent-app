@@ -12,43 +12,67 @@ void main() {
   testWidgets('폭 스냅과 중앙 정렬을 적용하고 계속 움직이면 해제한다', (tester) async {
     StoryCardBackgroundTransform? saved;
     final source = image.Image(width: 600, height: 300);
-    await tester.pumpWidget(MaterialApp(home: StoryCardPhotoAdjustmentScreen(
-      imageBytes: Uint8List.fromList(image.encodePng(source)),
-      cropAspectRatio: 1,
-      initialTransform: const StoryCardBackgroundTransform(scale: 0.7, offsetX: 0.1, offsetY: 0.2),
-      initialFilm: const StoryCardFilmState.original(),
-      onBack: () {},
-      onDone: (transform, _) => saved = transform,
-      onRemove: () {},
-    )));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StoryCardPhotoAdjustmentScreen(
+          imageBytes: Uint8List.fromList(image.encodePng(source)),
+          cropAspectRatio: 1,
+          initialTransform: const StoryCardBackgroundTransform(
+            scale: 0.7,
+            offsetX: 0.1,
+            offsetY: 0.2,
+          ),
+          initialFilm: const StoryCardFilmState.original(),
+          onBack: () {},
+          onDone: (transform, _) => saved = transform,
+          onRemove: () {},
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
     await tester.pump();
-    final finder = find.byKey(const ValueKey('story-card-photo-adjustment-gesture'));
+    final finder = find.byKey(
+      const ValueKey('story-card-photo-adjustment-gesture'),
+    );
     final gesture = tester.widget<GestureDetector>(finder);
-    final frame = tester.getSize(find.byKey(const ValueKey('story-card-photo-adjustment-crop-frame')));
+    final frame = tester.getSize(
+      find.byKey(const ValueKey('story-card-photo-adjustment-crop-frame')),
+    );
     gesture.onScaleStart!(ScaleStartDetails(localFocalPoint: Offset.zero));
-    gesture.onScaleUpdate!(ScaleUpdateDetails(
-      localFocalPoint: Offset(-frame.width * 0.09, 0),
-      scale: 0.505 / 0.7,
-      pointerCount: 2,
-    ));
+    gesture.onScaleUpdate!(
+      ScaleUpdateDetails(
+        localFocalPoint: Offset(-frame.width * 0.09, 0),
+        scale: 0.505 / 0.7,
+        pointerCount: 2,
+      ),
+    );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('story-card-photo-adjustment-done')));
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-photo-adjustment-done')),
+    );
 
     expect(saved?.scale, closeTo(0.5, 0.000001));
     expect(saved?.offsetX, 0);
     expect(saved?.offsetY, 0.2);
-    final guide = find.byKey(const ValueKey('story-card-photo-adjustment-alignment-guide'));
+    final guide = find.byKey(
+      const ValueKey('story-card-photo-adjustment-alignment-guide'),
+    );
     expect(tester.widget<AnimatedOpacity>(guide).opacity, 1);
     expect(find.byKey(const ValueKey('story-card-camera-grid')), findsNothing);
 
-    gesture.onScaleUpdate!(ScaleUpdateDetails(
-      localFocalPoint: Offset(frame.width * 0.1, 0),
-      scale: 0.6 / 0.7,
-      pointerCount: 2,
-    ));
+    gesture.onScaleUpdate!(
+      ScaleUpdateDetails(
+        localFocalPoint: Offset(frame.width * 0.1, 0),
+        scale: 0.6 / 0.7,
+        pointerCount: 2,
+      ),
+    );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('story-card-photo-adjustment-done')));
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-photo-adjustment-done')),
+    );
     expect(saved?.scale, closeTo(0.6, 0.000001));
     expect(saved?.offsetX, closeTo(0.2, 0.000001));
     gesture.onScaleEnd!(ScaleEndDetails());

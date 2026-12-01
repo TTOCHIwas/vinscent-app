@@ -10,6 +10,7 @@ import '../../data/story_card_film_look.dart';
 import '../../data/story_card_scene.dart';
 import 'story_card_film_filtered_preview.dart';
 import 'story_card_film_look_selector.dart';
+import 'story_card_photo_snap.dart';
 import 'story_card_rotation_snap.dart';
 
 typedef StoryCardPhotoAdjustmentDone =
@@ -55,11 +56,19 @@ class _StoryCardPhotoAdjustmentScreenState
   late StoryCardFilmState _film;
   late final AnimationController _resetController;
   final _rotationSnapController = StoryCardRotationSnapController();
+  final _photoSnapController = StoryCardPhotoSnapController();
   StoryCardBackgroundTransform? _gestureStart;
   StoryCardBackgroundTransform? _resetStart;
   Offset _focalPointStart = Offset.zero;
   bool _rotationGestureDetected = false;
+  bool _scaleGestureDetected = false;
+  bool _horizontalPanDetected = false;
+  bool _verticalPanDetected = false;
   bool _showAlignmentGuide = false;
+  bool _showHorizontalCenterGuide = false;
+  bool _showVerticalCenterGuide = false;
+  bool _showWidthGuide = false;
+  bool _showHeightGuide = false;
 
   @override
   void initState() {
@@ -135,7 +144,13 @@ class _StoryCardPhotoAdjustmentScreenState
                   opacity: _showAlignmentGuide ? 1 : 0,
                   duration: const Duration(milliseconds: 140),
                   child: CustomPaint(
-                    painter: _OrthogonalAlignmentGuidePainter(frame: frame),
+                    painter: _PhotoAlignmentGuidePainter(
+                      frame: frame,
+                      showHorizontalCenter: _showHorizontalCenterGuide,
+                      showVerticalCenter: _showVerticalCenterGuide,
+                      showWidthEdges: _showWidthGuide,
+                      showHeightEdges: _showHeightGuide,
+                    ),
                   ),
                 ),
               ),
@@ -252,14 +267,19 @@ class _StoryCardPhotoAdjustmentScreenState
     _gestureStart = _transform;
     _focalPointStart = details.localFocalPoint;
     _rotationSnapController.begin(_transform.rotation);
+    _photoSnapController.end();
     _rotationGestureDetected = false;
+    _scaleGestureDetected = false;
+    _horizontalPanDetected = false;
+    _verticalPanDetected = false;
     if (_showAlignmentGuide) {
-      setState(() => _showAlignmentGuide = false);
+      setState(_clearAlignmentGuides);
     }
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details, Size frameSize) {
     final start = _gestureStart;
+    final image = _image;
     if (start == null || frameSize.isEmpty) {
       return;
     }
@@ -271,12 +291,18 @@ class _StoryCardPhotoAdjustmentScreenState
     final rotation = _rotationSnapController.resolve(
       start.rotation + details.rotation,
     );
-    final showAlignmentGuide = _rotationGestureDetected && rotation.isSnapped;
-    if (showAlignmentGuide && (!_showAlignmentGuide || rotation.didSnap)) {
-      unawaited(HapticFeedback.selectionClick());
-    }
-    setState(() {
-      _transform = StoryCardBackgroundTransform(
+    _scaleGestureDetected =
+        _scaleGestureDetected ||
+        (details.pointerCount > 1 && (details.scale - 1).abs() > 0.002);
+    _horizontalPanDetected = _horizontalPanDetected || delta.dx.abs() > 0.5;
+    _verticalPanDetected = _verticalPanDetected || delta.dy.abs() > 0.5;
+    final snap = _photoSnapController.resolve(
+      imageSize: image == null
+          ? Size.zero
+          : Size(image.width.toDouble(), image.height.toDouble()),
+      frameSize: frameSize,
+      snapScale: _scaleGestureDetected,
+      transform: StoryCardBackgroundTransform(
         scale: (start.scale * details.scale)
             .clamp(storyCardMinBackgroundScale, storyCardMaxBackgroundScale)
             .toDouble(),
@@ -287,18 +313,50 @@ class _StoryCardPhotoAdjustmentScreenState
             .clamp(-2.0, 2.0)
             .toDouble(),
         rotation: rotation.angle,
-      );
+      ),
+    );
+    final rotationGuide = _rotationGestureDetected && rotation.isSnapped;
+    final horizontalGuide =
+        rotationGuide || (_verticalPanDetected && snap.isCenterYSnapped);
+    final verticalGuide =
+        rotationGuide || (_horizontalPanDetected && snap.isCenterXSnapped);
+    final widthGuide = snap.isWidthSnapped;
+    final heightGuide = snap.isHeightSnapped;
+    final showAlignmentGuide =
+        horizontalGuide || verticalGuide || widthGuide || heightGuide;
+    if ((horizontalGuide && !_showHorizontalCenterGuide) ||
+        (verticalGuide && !_showVerticalCenterGuide) ||
+        (widthGuide && !_showWidthGuide) ||
+        (heightGuide && !_showHeightGuide) ||
+        (rotationGuide && rotation.didSnap)) {
+      unawaited(HapticFeedback.selectionClick());
+    }
+    setState(() {
+      _transform = snap.transform;
       _showAlignmentGuide = showAlignmentGuide;
+      _showHorizontalCenterGuide = horizontalGuide;
+      _showVerticalCenterGuide = verticalGuide;
+      _showWidthGuide = widthGuide;
+      _showHeightGuide = heightGuide;
     });
   }
 
   void _handleScaleEnd(ScaleEndDetails details) {
     _gestureStart = null;
     _rotationSnapController.end();
+    _photoSnapController.end();
     _rotationGestureDetected = false;
     if (_showAlignmentGuide) {
-      setState(() => _showAlignmentGuide = false);
+      setState(_clearAlignmentGuides);
     }
+  }
+
+  void _clearAlignmentGuides() {
+    _showAlignmentGuide = false;
+    _showHorizontalCenterGuide = false;
+    _showVerticalCenterGuide = false;
+    _showWidthGuide = false;
+    _showHeightGuide = false;
   }
 
   bool get _isTransformInitial {
@@ -312,9 +370,10 @@ class _StoryCardPhotoAdjustmentScreenState
   void _resetTransform() {
     _gestureStart = null;
     _rotationSnapController.end();
+    _photoSnapController.end();
     _rotationGestureDetected = false;
     _resetStart = _transform;
-    setState(() => _showAlignmentGuide = false);
+    setState(_clearAlignmentGuides);
     unawaited(HapticFeedback.selectionClick());
     _resetController.forward(from: 0);
   }
@@ -461,10 +520,20 @@ class _CropMaskPainter extends CustomPainter {
   }
 }
 
-class _OrthogonalAlignmentGuidePainter extends CustomPainter {
-  const _OrthogonalAlignmentGuidePainter({required this.frame});
+class _PhotoAlignmentGuidePainter extends CustomPainter {
+  const _PhotoAlignmentGuidePainter({
+    required this.frame,
+    required this.showHorizontalCenter,
+    required this.showVerticalCenter,
+    required this.showWidthEdges,
+    required this.showHeightEdges,
+  });
 
   final Rect frame;
+  final bool showHorizontalCenter;
+  final bool showVerticalCenter;
+  final bool showWidthEdges;
+  final bool showHeightEdges;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -482,15 +551,31 @@ class _OrthogonalAlignmentGuidePainter extends CustomPainter {
       ..color = const Color(0xE6FFFFFF)
       ..strokeWidth = 1;
 
-    canvas
-      ..drawLine(horizontalStart, horizontalEnd, shadowPaint)
-      ..drawLine(verticalStart, verticalEnd, shadowPaint)
-      ..drawLine(horizontalStart, horizontalEnd, guidePaint)
-      ..drawLine(verticalStart, verticalEnd, guidePaint);
+    final lines = <(Offset, Offset)>[
+      if (showHorizontalCenter) (horizontalStart, horizontalEnd),
+      if (showVerticalCenter) (verticalStart, verticalEnd),
+      if (showWidthEdges) ...[
+        (frame.topLeft, frame.bottomLeft),
+        (frame.topRight, frame.bottomRight),
+      ],
+      if (showHeightEdges) ...[
+        (frame.topLeft, frame.topRight),
+        (frame.bottomLeft, frame.bottomRight),
+      ],
+    ];
+    for (final paint in [shadowPaint, guidePaint]) {
+      for (final (start, end) in lines) {
+        canvas.drawLine(start, end, paint);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _OrthogonalAlignmentGuidePainter oldDelegate) {
-    return oldDelegate.frame != frame;
+  bool shouldRepaint(covariant _PhotoAlignmentGuidePainter oldDelegate) {
+    return oldDelegate.frame != frame ||
+        oldDelegate.showHorizontalCenter != showHorizontalCenter ||
+        oldDelegate.showVerticalCenter != showVerticalCenter ||
+        oldDelegate.showWidthEdges != showWidthEdges ||
+        oldDelegate.showHeightEdges != showHeightEdges;
   }
 }
