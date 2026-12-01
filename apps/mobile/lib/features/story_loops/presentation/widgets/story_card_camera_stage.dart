@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../application/story_card_camera_selection.dart';
+import '../../application/story_card_camera_framing.dart';
 import '../../application/story_card_editor_session.dart';
 import '../../application/story_card_face_detector.dart';
 import '../../application/story_card_face_detector_factory.dart';
@@ -25,6 +26,7 @@ import 'story_card_camera_grid.dart';
 import 'story_card_camera_policy.dart';
 import 'story_card_camera_style_selector.dart';
 import 'story_card_editor_action_bar.dart';
+import 'story_card_editor_geometry.dart';
 import 'story_card_film_filtered_preview.dart';
 import 'story_card_type_picker.dart';
 
@@ -47,6 +49,8 @@ class StoryCardCameraStage extends StatefulWidget {
     this.draftCount = 0,
     this.onDraftsPressed,
     this.preferenceStore,
+    this.photoIndex = 0,
+    this.layoutVersion = storyCardCurrentLayoutVersion,
   });
 
   final VoidCallback onBack;
@@ -65,6 +69,8 @@ class StoryCardCameraStage extends StatefulWidget {
   final int draftCount;
   final VoidCallback? onDraftsPressed;
   final StoryCardCameraPreferenceStore? preferenceStore;
+  final int photoIndex;
+  final int layoutVersion;
 
   @override
   State<StoryCardCameraStage> createState() => _StoryCardCameraStageState();
@@ -102,6 +108,8 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   Offset _gestureDisplacement = Offset.zero;
   bool _gestureHadMultiplePointers = false;
   bool _isPinching = false;
+  StoryCardCameraFraming? _framing;
+  Rect? _previewRect;
 
   @override
   void initState() {
@@ -243,7 +251,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   }
 
   void _selectCardType(StoryCardType type) {
-    if (type == _cardType) {
+    if (_isCapturing || _isPickingImage || type == _cardType) {
       return;
     }
     setState(() => _cardType = type);
@@ -251,7 +259,10 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   }
 
   Future<void> _selectEffect(StoryCardCameraEffect effect) async {
-    if (_isEffectLoading || effect == _effect) {
+    if (_isCapturing ||
+        _isPickingImage ||
+        _isEffectLoading ||
+        effect == _effect) {
       return;
     }
     if (effect == StoryCardCameraEffect.none) {
@@ -377,6 +388,9 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   }
 
   void _selectFilmLook(StoryCardFilmLook look) {
+    if (_isCapturing || _isPickingImage) {
+      return;
+    }
     final nextFilm = _film.copyWith(look: look);
     if (nextFilm == _film) {
       return;
@@ -486,12 +500,24 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       (details.localPosition.dx / viewport.width).clamp(0.0, 1.0).toDouble(),
       (details.localPosition.dy / viewport.height).clamp(0.0, 1.0).toDouble(),
     );
+    final previewRect = _previewRect ?? (Offset.zero & viewport);
+    if (!previewRect.contains(details.localPosition)) {
+      return;
+    }
+    final cameraPoint = Offset(
+      ((details.localPosition.dx - previewRect.left) / previewRect.width)
+          .clamp(0.0, 1.0)
+          .toDouble(),
+      ((details.localPosition.dy - previewRect.top) / previewRect.height)
+          .clamp(0.0, 1.0)
+          .toDouble(),
+    );
     setState(() {
       _focusPoint = normalizedPoint;
       _exposureOffset = _camera.exposureOffset;
     });
     _restartFocusTimer();
-    unawaited(_camera.setFocusAndExposurePoint(normalizedPoint));
+    unawaited(_camera.setFocusAndExposurePoint(cameraPoint));
   }
 
   void _handleExposureChanged(double offset) {
@@ -536,6 +562,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     });
     try {
       final characterSide = _trackedFace?.characterSide;
+      final framing = _framing;
       final mirrorHorizontally =
           controller.description.lensDirection == CameraLensDirection.front;
       await _stopFaceTracking();
@@ -545,6 +572,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
           image,
           characterSide: characterSide,
           mirrorHorizontally: mirrorHorizontally,
+          framing: framing,
         ),
       );
     } on StoryCardFaceNotFoundException {
@@ -612,6 +640,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     XFile image, {
     StoryCardCharacterSide? characterSide,
     bool mirrorHorizontally = false,
+    StoryCardCameraFraming? framing,
   }) async {
     final imageBytes = await image.readAsBytes();
     StoryCardCharacterComposition? composition;
@@ -637,191 +666,219 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       cardType: _cardType,
       characterComposition: composition,
       mirrorHorizontally: mirrorHorizontally,
+      framing: framing,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = _camera.controller;
-    final guideAspectRatio =
-        widget.guideAspectRatio ??
-        (widget.showEditorTools
-            ? StoryCardLayout.fromSize(
-                type: _cardType,
-                size: _cardType.previewSize,
-              ).photoAspectRatio(0)
-            : null);
-    return ColoredBox(
-      color: Colors.black,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (controller != null && controller.value.isInitialized)
-            _CoveringCameraPreview(
-              controller: controller,
-              film: _film,
-              character: _character,
-              trackedFace: _trackedFace,
-              onPointerDown: (_) => _camera.addPointer(),
-              onPointerUp: (_) => _camera.removePointer(),
-              onPointerCancel: (_) => _camera.removePointer(),
-              onScaleStart: _handleScaleStart,
-              onScaleUpdate: _handleScaleUpdate,
-              onScaleEnd: _handleScaleEnd,
-              onTapUp: _handlePreviewTap,
-            )
-          else
-            _CameraUnavailable(error: _captureError ?? _camera.error),
-          if (guideAspectRatio case final aspectRatio?)
-            _StoryCardCameraCropGuide(
-              aspectRatio: aspectRatio,
-              isGridEnabled: _isGridEnabled,
-            ),
-          if (_focusPoint case final focusPoint?)
-            StoryCardCameraFocusOverlay(
-              normalizedPoint: focusPoint,
-              exposureOffset: _exposureOffset,
-              minimumExposureOffset: _camera.minimumExposureOffset,
-              maximumExposureOffset: _camera.maximumExposureOffset,
-              onExposureChanged: _handleExposureChanged,
-              onExposureChangeStarted: _handleExposureChangeStarted,
-              onExposureChangeEnded: _restartFocusTimer,
-            ),
-          SafeArea(
-            child: Stack(
-              children: [
-                Align(
-                  alignment: Alignment.topLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        key: const ValueKey('story-card-camera-close'),
-                        tooltip: '나가기',
-                        onPressed: widget.onBack,
-                        color: Colors.white,
-                        icon: const Icon(Icons.close, size: 30),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final geometry = StoryCardEditorGeometry.fromScreen(
+          screenSize: constraints.biggest,
+          safeAreaInsets: MediaQuery.paddingOf(context),
+          cardType: _cardType,
+          layoutVersion: widget.layoutVersion,
+        );
+        Rect? guideRect =
+            widget.showEditorTools || widget.guideAspectRatio != null
+            ? geometry.photoRects[widget.photoIndex]
+            : null;
+        final aspectRatio = widget.guideAspectRatio;
+        if (guideRect != null && aspectRatio != null) {
+          guideRect = StoryCardEditorGeometry.fitCanvasRect(
+            guideRect.size,
+            aspectRatio,
+          ).shift(guideRect.topLeft);
+        }
+        if (guideRect?.isEmpty ?? false) {
+          guideRect = null;
+        }
+        return ColoredBox(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (controller != null && controller.value.isInitialized)
+                _CoveringCameraPreview(
+                  controller: controller,
+                  film: _film,
+                  character: _character,
+                  trackedFace: _trackedFace,
+                  photoFrame: guideRect,
+                  onFramingChanged: (framing, rect) {
+                    _framing = framing;
+                    _previewRect = rect;
+                  },
+                  onPointerDown: (_) => _camera.addPointer(),
+                  onPointerUp: (_) => _camera.removePointer(),
+                  onPointerCancel: (_) => _camera.removePointer(),
+                  onScaleStart: _handleScaleStart,
+                  onScaleUpdate: _handleScaleUpdate,
+                  onScaleEnd: _handleScaleEnd,
+                  onTapUp: _handlePreviewTap,
+                )
+              else
+                _CameraUnavailable(error: _captureError ?? _camera.error),
+              if (guideRect case final Rect frame)
+                _StoryCardCameraCropGuide(
+                  frame: frame,
+                  isGridEnabled: _isGridEnabled,
+                ),
+              if (_focusPoint case final focusPoint?)
+                StoryCardCameraFocusOverlay(
+                  normalizedPoint: focusPoint,
+                  exposureOffset: _exposureOffset,
+                  minimumExposureOffset: _camera.minimumExposureOffset,
+                  maximumExposureOffset: _camera.maximumExposureOffset,
+                  onExposureChanged: _handleExposureChanged,
+                  onExposureChangeStarted: _handleExposureChangeStarted,
+                  onExposureChangeEnded: _restartFocusTimer,
+                ),
+              SafeArea(
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: const ValueKey('story-card-camera-close'),
+                            tooltip: '나가기',
+                            onPressed: widget.onBack,
+                            color: Colors.white,
+                            icon: const Icon(Icons.close, size: 30),
+                          ),
+                          if (widget.onDraftsPressed case final onPressed?)
+                            _CameraDraftsButton(
+                              count: widget.draftCount,
+                              onPressed: onPressed,
+                            ),
+                        ],
                       ),
-                      if (widget.onDraftsPressed case final onPressed?)
-                        _CameraDraftsButton(
-                          count: widget.draftCount,
-                          onPressed: onPressed,
+                    ),
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: const ValueKey(
+                              'story-card-camera-grid-toggle',
+                            ),
+                            tooltip: _isGridEnabled ? '격자 끄기' : '격자 켜기',
+                            isSelected: _isGridEnabled,
+                            onPressed:
+                                _isLoadingGridPreference ||
+                                    _isSavingGridPreference
+                                ? null
+                                : _toggleGrid,
+                            color: _isGridEnabled ? Colors.amber : Colors.white,
+                            icon: const Icon(Icons.grid_3x3, size: 26),
+                          ),
+                          IconButton(
+                            key: const ValueKey('story-card-camera-flash'),
+                            tooltip: _flashTooltip(_camera.flashMode),
+                            onPressed: _camera.canChangeFlash
+                                ? _cycleFlash
+                                : null,
+                            color: Colors.white,
+                            disabledColor: const Color(0x66FFFFFF),
+                            icon: Icon(_flashIcon(_camera.flashMode), size: 28),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.showEditorTools)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: StoryCardEditorActionBar(
+                            interactionMode: StoryCardEditorTool.none,
+                            cardType: _cardType,
+                            onAddTextPressed: widget.onTextSelected,
+                            onDrawingModePressed: widget.onDrawingSelected,
+                            onFilmPressed: _toggleStyleSelector,
+                            onCardTypePressed: _toggleCardTypeSelector,
+                            isFilmSelected:
+                                _isStyleSelectorVisible ||
+                                _film.look != StoryCardFilmLook.original ||
+                                _effect != StoryCardCameraEffect.none,
+                            isCardTypeSelected: _isCardTypeSelectorVisible,
+                          ),
                         ),
-                    ],
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.topRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        key: const ValueKey('story-card-camera-grid-toggle'),
-                        tooltip: _isGridEnabled ? '격자 끄기' : '격자 켜기',
-                        isSelected: _isGridEnabled,
-                        onPressed:
-                            _isLoadingGridPreference || _isSavingGridPreference
-                            ? null
-                            : _toggleGrid,
-                        color: _isGridEnabled ? Colors.amber : Colors.white,
-                        icon: const Icon(Icons.grid_3x3, size: 26),
                       ),
-                      IconButton(
-                        key: const ValueKey('story-card-camera-flash'),
-                        tooltip: _flashTooltip(_camera.flashMode),
-                        onPressed: _camera.canChangeFlash ? _cycleFlash : null,
-                        color: Colors.white,
-                        disabledColor: const Color(0x66FFFFFF),
-                        icon: Icon(_flashIcon(_camera.flashMode), size: 28),
-                      ),
-                    ],
-                  ),
-                ),
-                if (widget.showEditorTools)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: StoryCardEditorActionBar(
-                        interactionMode: StoryCardEditorTool.none,
-                        cardType: _cardType,
-                        onAddTextPressed: widget.onTextSelected,
-                        onDrawingModePressed: widget.onDrawingSelected,
-                        onFilmPressed: _toggleStyleSelector,
-                        onCardTypePressed: _toggleCardTypeSelector,
-                        isFilmSelected:
-                            _isStyleSelectorVisible ||
-                            _film.look != StoryCardFilmLook.original ||
-                            _effect != StoryCardCameraEffect.none,
-                        isCardTypeSelected: _isCardTypeSelectorVisible,
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _CameraBottomControls(
+                        canCapture:
+                            controller != null &&
+                            controller.value.isInitialized &&
+                            !_isCapturing,
+                        isCapturing: _isCapturing,
+                        isPickingImage: _isPickingImage,
+                        canSwitchCamera:
+                            _camera.alternateCamera != null ||
+                            _camera.isSwitching,
+                        isSwitchingCamera: _camera.isSwitching,
+                        onGalleryPressed: widget.showGalleryButton
+                            ? _pickFromGallery
+                            : null,
+                        onCapturePressed: _capturePhoto,
+                        onSwitchCameraPressed: _switchCamera,
                       ),
                     ),
-                  ),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _CameraBottomControls(
-                    canCapture:
-                        controller != null &&
-                        controller.value.isInitialized &&
-                        !_isCapturing,
-                    isCapturing: _isCapturing,
-                    isPickingImage: _isPickingImage,
-                    canSwitchCamera:
-                        _camera.alternateCamera != null || _camera.isSwitching,
-                    isSwitchingCamera: _camera.isSwitching,
-                    onGalleryPressed: widget.showGalleryButton
-                        ? _pickFromGallery
-                        : null,
-                    onCapturePressed: _capturePhoto,
-                    onSwitchCameraPressed: _switchCamera,
-                  ),
-                ),
-                if (widget.showEditorTools && _isStyleSelectorVisible)
-                  Positioned(
-                    key: const ValueKey('story-card-camera-film-selector'),
-                    left: 12,
-                    right: 12,
-                    bottom: 128,
-                    child: StoryCardCameraStyleSelector(
-                      selectedFilmLook: _film.look,
-                      selectedEffect: _effect,
-                      isEffectLoading: _isEffectLoading,
-                      onFilmLookChanged: _selectFilmLook,
-                      onEffectChanged: (effect) =>
-                          unawaited(_selectEffect(effect)),
-                    ),
-                  ),
-                if (widget.showEditorTools && _isCardTypeSelectorVisible)
-                  Positioned(
-                    key: const ValueKey('story-card-camera-type-selector'),
-                    left: 12,
-                    right: 12,
-                    bottom: 128,
-                    child: StoryCardTypePicker(
-                      selectedType: _cardType,
-                      onSelected: _selectCardType,
-                      keyPrefix: 'story-card-camera-type',
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOut,
-                  opacity: _isFilmAnnouncementVisible ? 1 : 0,
-                  child: _announcedFilmLook == null
-                      ? const SizedBox.shrink()
-                      : _FilmLookAnnouncement(look: _announcedFilmLook!),
+                    if (widget.showEditorTools && _isStyleSelectorVisible)
+                      Positioned(
+                        key: const ValueKey('story-card-camera-film-selector'),
+                        left: 12,
+                        right: 12,
+                        bottom: 128,
+                        child: StoryCardCameraStyleSelector(
+                          selectedFilmLook: _film.look,
+                          selectedEffect: _effect,
+                          isEffectLoading: _isEffectLoading,
+                          onFilmLookChanged: _selectFilmLook,
+                          onEffectChanged: (effect) =>
+                              unawaited(_selectEffect(effect)),
+                        ),
+                      ),
+                    if (widget.showEditorTools && _isCardTypeSelectorVisible)
+                      Positioned(
+                        key: const ValueKey('story-card-camera-type-selector'),
+                        left: 12,
+                        right: 12,
+                        bottom: 128,
+                        child: StoryCardTypePicker(
+                          selectedType: _cardType,
+                          onSelected: _selectCardType,
+                          keyPrefix: 'story-card-camera-type',
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOut,
+                      opacity: _isFilmAnnouncementVisible ? 1 : 0,
+                      child: _announcedFilmLook == null
+                          ? const SizedBox.shrink()
+                          : _FilmLookAnnouncement(look: _announcedFilmLook!),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -884,50 +941,34 @@ class _CameraDraftsButton extends StatelessWidget {
 
 class _StoryCardCameraCropGuide extends StatelessWidget {
   const _StoryCardCameraCropGuide({
-    required this.aspectRatio,
+    required this.frame,
     required this.isGridEnabled,
   });
 
-  final double aspectRatio;
+  final Rect frame;
   final bool isGridEnabled;
 
   @override
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: IgnorePointer(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = constraints.biggest;
-            final maxWidth = size.width * 0.86;
-            final maxHeight = size.height * 0.58;
-            final width = math.min(maxWidth, maxHeight * aspectRatio);
-            final height = width / aspectRatio;
-            final frame = Rect.fromCenter(
-              center: size.center(Offset.zero),
-              width: width,
-              height: height,
-            );
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _CameraCropMaskPainter(frame: frame),
-                  ),
-                ),
-                Positioned.fromRect(
-                  rect: frame,
-                  child: SizedBox(
-                    key: const ValueKey('story-card-camera-crop-guide'),
-                    child: isGridEnabled
-                        ? const StoryCardCameraGrid(
-                            key: ValueKey('story-card-camera-grid'),
-                          )
-                        : null,
-                  ),
-                ),
-              ],
-            );
-          },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _CameraCropMaskPainter(frame: frame)),
+            ),
+            Positioned.fromRect(
+              rect: frame,
+              child: SizedBox(
+                key: const ValueKey('story-card-camera-crop-guide'),
+                child: isGridEnabled
+                    ? const StoryCardCameraGrid(
+                        key: ValueKey('story-card-camera-grid'),
+                      )
+                    : null,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1116,6 +1157,8 @@ class _CoveringCameraPreview extends StatelessWidget {
     required this.onScaleUpdate,
     required this.onScaleEnd,
     required this.onTapUp,
+    required this.photoFrame,
+    required this.onFramingChanged,
   });
 
   final CameraController controller;
@@ -1129,14 +1172,12 @@ class _CoveringCameraPreview extends StatelessWidget {
   final GestureScaleUpdateCallback onScaleUpdate;
   final GestureScaleEndCallback onScaleEnd;
   final void Function(TapUpDetails details, Size viewport) onTapUp;
+  final Rect? photoFrame;
+  final void Function(StoryCardCameraFraming framing, Rect previewRect)
+  onFramingChanged;
 
   @override
   Widget build(BuildContext context) {
-    final previewSize = controller.value.previewSize;
-    if (previewSize == null) {
-      return const SizedBox.expand();
-    }
-
     return Listener(
       key: const ValueKey('story-card-camera-preview'),
       behavior: HitTestBehavior.opaque,
@@ -1145,36 +1186,63 @@ class _CoveringCameraPreview extends StatelessWidget {
       onPointerCancel: onPointerCancel,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => onTapUp(details, constraints.biggest),
-            onScaleStart: onScaleStart,
-            onScaleUpdate: onScaleUpdate,
-            onScaleEnd: onScaleEnd,
-            child: ClipRect(
-              child: StoryCardFilmFilteredPreview(
-                film: film,
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: previewSize.height,
-                    height: previewSize.width,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CameraPreview(controller),
-                        if (character case final character?)
-                          if (trackedFace case final trackedFace?)
-                            StoryCardCameraCharacterOverlay(
-                              face: trackedFace,
-                              character: character,
-                            ),
-                      ],
-                    ),
+          return ValueListenableBuilder<CameraValue>(
+            valueListenable: controller,
+            builder: (context, value, child) {
+              final rawSize = value.previewSize;
+              if (rawSize == null || rawSize.isEmpty) {
+                return const SizedBox.expand();
+              }
+              final orientation =
+                  value.previewPauseOrientation ??
+                  value.lockedCaptureOrientation ??
+                  value.deviceOrientation;
+              final isLandscape =
+                  orientation == DeviceOrientation.landscapeLeft ||
+                  orientation == DeviceOrientation.landscapeRight;
+              final previewSize = isLandscape
+                  ? rawSize
+                  : Size(rawSize.height, rawSize.width);
+              final frame = photoFrame ?? (Offset.zero & constraints.biggest);
+              final framing = StoryCardCameraFraming(
+                previewSize: previewSize,
+                frameSize: frame.size,
+              );
+              final previewRect = framing.previewRect.shift(frame.topLeft);
+              onFramingChanged(framing, previewRect);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) => onTapUp(details, constraints.biggest),
+                onScaleStart: onScaleStart,
+                onScaleUpdate: onScaleUpdate,
+                onScaleEnd: onScaleEnd,
+                child: ClipRect(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fromRect(
+                        rect: previewRect,
+                        child: StoryCardFilmFilteredPreview(
+                          film: film,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CameraPreview(controller),
+                              if (character case final character?)
+                                if (trackedFace case final trackedFace?)
+                                  StoryCardCameraCharacterOverlay(
+                                    face: trackedFace,
+                                    character: character,
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         },
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/story_card_film_look.dart';
 import '../data/story_card_type.dart';
 import 'story_card_face_effect.dart';
+import 'story_card_camera_framing.dart';
 
 @immutable
 class StoryCardCameraSelection {
@@ -12,6 +13,7 @@ class StoryCardCameraSelection {
     required this.cardType,
     this.characterComposition,
     this.mirrorHorizontally = false,
+    this.framing,
   });
 
   final Uint8List imageBytes;
@@ -19,4 +21,5 @@ class StoryCardCameraSelection {
   final StoryCardType cardType;
   final StoryCardCharacterComposition? characterComposition;
   final bool mirrorHorizontally;
+  final StoryCardCameraFraming? framing;
 }

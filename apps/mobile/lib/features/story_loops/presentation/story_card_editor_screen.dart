@@ -206,6 +206,8 @@ class _StoryCardEditorContentState
       showEditorTools: targetIndex == null,
       showGalleryButton: targetIndex == null,
       guideAspectRatio: guideAspectRatio,
+      photoIndex: targetIndex ?? 0,
+      layoutVersion: _draft.scene.layoutVersion,
       draftCount: _localDrafts.length,
       onDraftsPressed: targetIndex == null
           ? () => unawaited(_showLocalDrafts())
@@ -1136,6 +1138,21 @@ class _StoryCardEditorContentState
       }
 
       final targetIndex = _cameraTargetPhotoIndex;
+      final StoryCardBackgroundTransform transform;
+      try {
+        transform =
+            selection.framing?.imageTransformFor(
+              Size(
+                backgroundImage.width.toDouble(),
+                backgroundImage.height.toDouble(),
+              ),
+            ) ??
+            const StoryCardBackgroundTransform.initial();
+      } catch (_) {
+        backgroundImage.dispose();
+        rethrow;
+      }
+      _viewportController.reset();
       if (targetIndex != null) {
         final nextImages = [..._backgroundImages];
         final replacedImage = nextImages[targetIndex];
@@ -1144,6 +1161,7 @@ class _StoryCardEditorContentState
           _backgroundImages = nextImages;
           _session = _session
               .setPhoto(targetIndex, normalizedImageBytes)
+              .setPhotoTransform(targetIndex, transform)
               .setPhotoFilm(targetIndex, selection.film)
               .returnToDecorator();
           _selectedPhotoIndex = targetIndex;
@@ -1161,7 +1179,8 @@ class _StoryCardEditorContentState
           _cameraFilm = selection.film;
           _session = _session
               .changeCardType(selection.cardType)
-              .enterPhotoDecorator(normalizedImageBytes, film: selection.film);
+              .enterPhotoDecorator(normalizedImageBytes, film: selection.film)
+              .setPhotoTransform(0, transform);
           _selectedPhotoIndex = 0;
           _selectedEmptyPhotoIndex = null;
         });

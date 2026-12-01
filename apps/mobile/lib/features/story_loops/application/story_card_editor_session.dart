@@ -93,6 +93,7 @@ class StoryCardEditorSession {
       draft: StoryCardDraft(
         scene: StoryCardScene.empty(
           cardType: draft.scene.cardType,
+          layoutVersion: draft.scene.layoutVersion,
         ).copyWith(film: film),
         backgroundImageBytes: imageBytes,
       ),
