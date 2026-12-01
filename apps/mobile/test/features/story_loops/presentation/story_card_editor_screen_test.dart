@@ -62,19 +62,18 @@ void main() {
             viewportSize: stage.size,
             frameRect: frame.shift(-stage.topLeft),
           );
-          camera.onImageSelected(
-            StoryCardCameraSelection(
-              imageBytes: Uint8List.fromList(
-                image.encodePng(image.Image(width: 300, height: 400)),
+          await tester.runAsync(() async {
+            await camera.onImageSelected(
+              StoryCardCameraSelection(
+                imageBytes: Uint8List.fromList(
+                  image.encodePng(image.Image(width: 300, height: 400)),
+                ),
+                film: const StoryCardFilmState.original(),
+                cardType: cardType,
+                framing: framing,
               ),
-              film: const StoryCardFilmState.original(),
-              cardType: cardType,
-              framing: framing,
-            ),
-          );
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 80)),
-          );
+            );
+          });
           await tester.pumpAndSettle();
 
           final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
@@ -154,17 +153,16 @@ void main() {
             viewportSize: stage.size,
             frameRect: frame.shift(-stage.topLeft),
           );
-          camera.onImageSelected(
-            StoryCardCameraSelection(
-              imageBytes: bytes,
-              film: const StoryCardFilmState.original(),
-              cardType: type,
-              framing: framing,
-            ),
-          );
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 80)),
-          );
+          await tester.runAsync(() async {
+            await camera.onImageSelected(
+              StoryCardCameraSelection(
+                imageBytes: bytes,
+                film: const StoryCardFilmState.original(),
+                cardType: type,
+                framing: framing,
+              ),
+            );
+          });
           await tester.pumpAndSettle();
 
           final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
