@@ -785,11 +785,10 @@ class _HomeStoryEntry extends StatelessWidget {
       deferClothespins: true,
       leftCardBuilder: myStack == null
           ? canAddCard
-                ? (context, cardWidth) =>
-                      _HomeStoryAddButton(
-                        onPressed: onAddCard,
-                        hangingSlotWidth: cardWidth,
-                      )
+                ? (context, cardWidth) => _HomeStoryAddButton(
+                    onPressed: onAddCard,
+                    hangingSlotWidth: cardWidth,
+                  )
                 : null
           : (context, cardWidth) => _HomeStoryCardStackThumbnail(
               stack: myStack,
