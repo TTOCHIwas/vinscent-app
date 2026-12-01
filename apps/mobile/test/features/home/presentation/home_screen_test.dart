@@ -241,6 +241,16 @@ void main() {
       expect(find.byKey(_storyClotheslineKey), findsOneWidget);
       expect(find.byKey(_storyAddButtonKey), findsOneWidget);
       expect(find.byKey(_storyAddForegroundKey), findsOneWidget);
+      final addPin = find.byKey(const Key('home-story-add-clothespin'));
+      expect(addPin, findsOneWidget);
+      expect(
+        tester.getCenter(addPin).dx,
+        closeTo(tester.getCenter(find.byKey(_storyAddButtonKey)).dx, 0.1),
+      );
+      expect(
+        tester.getBottomRight(addPin).dy,
+        greaterThan(tester.getTopLeft(find.byKey(_storyAddButtonKey)).dy),
+      );
       expect(
         tester.getSize(find.byKey(_storyAddButtonKey)),
         const Size.square(56),
