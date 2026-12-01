@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
+    as picker;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
 import 'package:vinscent/features/story_loops/application/story_card_face_detector.dart';
@@ -70,6 +72,31 @@ void main() {
     await tester.tap(capture);
     await tester.pumpAndSettle();
     expect(selections, 2);
+  });
+
+  testWidgets('갤러리 사진 처리 중에는 셔터로 다른 사진을 끼워 넣지 않는다', (tester) async {
+    final originalPicker = picker.ImagePickerPlatform.instance;
+    picker.ImagePickerPlatform.instance = _FakeImagePickerPlatform();
+    addTearDown(() => picker.ImagePickerPlatform.instance = originalPicker);
+    final processing = Completer<void>();
+    var selections = 0;
+    await tester.pumpWidget(
+      _subject(
+        onImageSelected: (_) {
+          selections++;
+          return processing.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-gallery')));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-capture')));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(selections, 1);
+    processing.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('촬영 프레임은 기존 화면 중앙과 폭 86퍼센트 높이 58퍼센트 제한을 유지한다', (tester) async {
@@ -851,6 +878,17 @@ class _FakeCameraPlatform extends CameraPlatform {
   Future<XFile> takePicture(int cameraId) async => XFile.fromData(
     Uint8List.fromList(image.encodeJpg(image.Image(width: 80, height: 40))),
     name: 'capture.jpg',
+  );
+}
+
+class _FakeImagePickerPlatform extends picker.ImagePickerPlatform {
+  @override
+  Future<picker.XFile?> getImageFromSource({
+    required picker.ImageSource source,
+    picker.ImagePickerOptions options = const picker.ImagePickerOptions(),
+  }) async => picker.XFile.fromData(
+    image.encodeJpg(image.Image(width: 80, height: 40)),
+    name: 'gallery.jpg',
   );
 }
 

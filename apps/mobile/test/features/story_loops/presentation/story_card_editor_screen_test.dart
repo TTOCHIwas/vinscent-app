@@ -261,6 +261,88 @@ void main() {
     );
   });
 
+  testWidgets('추가 사진 처리 중 취소하면 늦은 결과가 기존 네컷과 글을 덮지 않는다', (tester) async {
+    final bytes = image.encodePng(image.Image(width: 80, height: 120));
+    final scene = StoryCardScene.empty(cardType: StoryCardType.fourCutGrid)
+        .copyWith(
+          textLayers: [
+            const StoryCardTextLayer(
+              id: 'kept-text',
+              text: '기존 문구',
+              x: 0.5,
+              y: 0.5,
+              color: Colors.black,
+            ),
+          ],
+        );
+    await _pumpEditor(
+      tester,
+      draft: StoryCardDraft(
+        scene: scene,
+        backgroundImageBytes: bytes,
+        existingRevision: 1,
+      ),
+    );
+    tester
+        .widget<StoryCardPhotoSlotControls>(
+          find.byType(StoryCardPhotoSlotControls),
+        )
+        .onCameraPressed(3);
+    await tester.pumpAndSettle();
+    final camera = tester.widget<StoryCardCameraStage>(
+      find.byType(StoryCardCameraStage),
+    );
+
+    await tester.runAsync(() async {
+      final pending = camera.onImageSelected(
+        StoryCardCameraSelection(
+          imageBytes: image.encodePng(image.Image(width: 300, height: 400)),
+          film: const StoryCardFilmState.original(),
+          cardType: StoryCardType.fourCutGrid,
+        ),
+      );
+      camera.onBack();
+      await pending;
+    });
+    await tester.pumpAndSettle();
+
+    final canvas = tester.widget<StoryCardEditorCanvas>(
+      find.byType(StoryCardEditorCanvas),
+    );
+    expect(canvas.scene.toJsonString(), scene.toJsonString());
+    expect(canvas.backgroundImages[0]?.width, 80);
+    expect(canvas.backgroundImages[3], isNull);
+  });
+
+  testWidgets('사진 처리 중 텍스트 편집으로 전환하면 늦은 사진 결과를 무시한다', (tester) async {
+    await _pumpEditor(
+      tester,
+      draft: StoryCardDraft(scene: StoryCardScene.empty()),
+    );
+    final camera = tester.widget<StoryCardCameraStage>(
+      find.byType(StoryCardCameraStage),
+    );
+
+    await tester.runAsync(() async {
+      final pending = camera.onImageSelected(
+        StoryCardCameraSelection(
+          imageBytes: image.encodePng(image.Image(width: 300, height: 400)),
+          film: const StoryCardFilmState.original(),
+          cardType: StoryCardType.fullBleed,
+        ),
+      );
+      camera.onTextSelected();
+      await pending;
+    });
+    await tester.pumpAndSettle();
+
+    final canvas = tester.widget<StoryCardEditorCanvas>(
+      find.byType(StoryCardEditorCanvas),
+    );
+    expect(canvas.backgroundImages.every((image) => image == null), isTrue);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   for (final confirm in [false, true]) {
     testWidgets('discard dialog preserves saved card with confirm=$confirm', (
       tester,
