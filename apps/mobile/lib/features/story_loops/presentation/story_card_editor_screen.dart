@@ -1121,6 +1121,7 @@ class _StoryCardEditorContentState
           .normalize(
             selection.imageBytes,
             characterComposition: selection.characterComposition,
+            mirrorHorizontally: selection.mirrorHorizontally,
           );
       if (!mounted) {
         return;

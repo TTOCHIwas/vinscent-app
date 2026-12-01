@@ -20,6 +20,7 @@ class StoryCardFaceEffectCapture {
     required Uint8List imageBytes,
     required StoryCardCharacterAsset character,
     StoryCardCharacterSide? characterSide,
+    bool mirrorHorizontally = false,
   }) async {
     final decoded = image.decodeImage(imageBytes);
     if (decoded == null) {
@@ -30,7 +31,10 @@ class StoryCardFaceEffectCapture {
       path: imagePath,
       uprightSize: Size(upright.width.toDouble(), upright.height.toDouble()),
     );
-    final detectedFace = StoryCardFaceObservation.primary(observations);
+    final primaryFace = StoryCardFaceObservation.primary(observations);
+    final detectedFace = mirrorHorizontally
+        ? primaryFace?.mirroredHorizontally()
+        : primaryFace;
     final face = detectedFace == null || characterSide == null
         ? detectedFace
         : detectedFace.withCharacterSide(characterSide);

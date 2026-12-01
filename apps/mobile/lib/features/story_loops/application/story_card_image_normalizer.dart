@@ -19,6 +19,7 @@ class StoryCardImageNormalizer {
   Future<Uint8List> normalize(
     Uint8List source, {
     StoryCardCharacterComposition? characterComposition,
+    bool mirrorHorizontally = false,
   }) async {
     final image.Image? decoded;
     try {
@@ -36,6 +37,10 @@ class StoryCardImageNormalizer {
       normalized = normalized.width >= normalized.height
           ? image.copyResize(normalized, width: _maximumDimension)
           : image.copyResize(normalized, height: _maximumDimension);
+    }
+
+    if (mirrorHorizontally) {
+      normalized = image.flipHorizontal(normalized);
     }
 
     if (characterComposition != null) {

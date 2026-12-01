@@ -536,10 +536,16 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     });
     try {
       final characterSide = _trackedFace?.characterSide;
+      final mirrorHorizontally =
+          controller.description.lensDirection == CameraLensDirection.front;
       await _stopFaceTracking();
       final image = await controller.takePicture();
       widget.onImageSelected(
-        await _prepareSelection(image, characterSide: characterSide),
+        await _prepareSelection(
+          image,
+          characterSide: characterSide,
+          mirrorHorizontally: mirrorHorizontally,
+        ),
       );
     } on StoryCardFaceNotFoundException {
       if (mounted) {
@@ -605,6 +611,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   Future<StoryCardCameraSelection> _prepareSelection(
     XFile image, {
     StoryCardCharacterSide? characterSide,
+    bool mirrorHorizontally = false,
   }) async {
     final imageBytes = await image.readAsBytes();
     StoryCardCharacterComposition? composition;
@@ -620,6 +627,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
             imageBytes: imageBytes,
             character: character,
             characterSide: characterSide,
+            mirrorHorizontally: mirrorHorizontally,
           );
     }
 
@@ -628,6 +636,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       film: _film,
       cardType: _cardType,
       characterComposition: composition,
+      mirrorHorizontally: mirrorHorizontally,
     );
   }
 

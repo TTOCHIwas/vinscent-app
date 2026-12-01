@@ -11,10 +11,12 @@ class StoryCardCameraSelection {
     required this.film,
     required this.cardType,
     this.characterComposition,
+    this.mirrorHorizontally = false,
   });
 
   final Uint8List imageBytes;
   final StoryCardFilmState film;
   final StoryCardType cardType;
   final StoryCardCharacterComposition? characterComposition;
+  final bool mirrorHorizontally;
 }
