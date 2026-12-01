@@ -11,7 +11,7 @@ import 'package:vinscent/features/story_loops/application/story_card_image_norma
 void main() {
   const normalizer = StoryCardImageNormalizer();
 
-  test('편집용 사진을 2048로 줄이지 않고 원래 픽셀 크기를 보존한다', () async {
+  test('큰 사진은 긴 변 2048로 제한해 저장 크기를 조절한다', () async {
     final source = image.Image(width: 2400, height: 1200);
 
     final result = await normalizer.normalize(
@@ -20,15 +20,15 @@ void main() {
     final decoded = image.decodeImage(result);
 
     expect(decoded, isNotNull);
-    expect(decoded!.width, 2400);
-    expect(decoded.height, 1200);
+    expect(decoded!.width, 2048);
+    expect(decoded.height, 1024);
     expect(result[0], 0xFF);
     expect(result[1], 0xD8);
   });
 
-  test('4K JPEG는 방향과 합성 보정이 없으면 재압축하지 않는다', () async {
+  test('1080p JPEG는 방향과 합성 보정이 없으면 재압축하지 않는다', () async {
     final source = image.encodeJpg(
-      image.Image(width: 3840, height: 2160),
+      image.Image(width: 1920, height: 1080),
       quality: 97,
     );
 
@@ -36,23 +36,23 @@ void main() {
 
     expect(result, orderedEquals(source));
     final decoded = image.decodeJpg(result)!;
-    expect((decoded.width, decoded.height), (3840, 2160));
+    expect((decoded.width, decoded.height), (1920, 1080));
   });
 
-  test('4K 사진의 EXIF 방향을 보정해도 해상도는 보존한다', () async {
-    final source = image.Image(width: 3840, height: 2160);
+  test('1080p 사진의 EXIF 방향을 보정해도 해상도는 보존한다', () async {
+    final source = image.Image(width: 1920, height: 1080);
     source.exif.imageIfd.orientation = 6;
 
     final result = image.decodeJpg(
       await normalizer.normalize(image.encodeJpg(source)),
     )!;
 
-    expect((result.width, result.height), (2160, 3840));
+    expect((result.width, result.height), (1080, 1920));
     expect(result.exif.imageIfd.hasOrientation, isFalse);
   });
 
-  test('4096보다 큰 사진은 가는 선을 누락하지 않고 평균 보간해 축소한다', () async {
-    final source = image.Image(width: 8192, height: 32);
+  test('2048보다 큰 사진은 가는 선을 누락하지 않고 평균 보간해 축소한다', () async {
+    final source = image.Image(width: 4096, height: 32);
     for (final pixel in source) {
       final gray = pixel.x.isEven ? 0 : 255;
       pixel.setRgb(gray, gray, gray);
@@ -62,11 +62,11 @@ void main() {
       await normalizer.normalize(image.encodePng(source)),
     )!;
 
-    expect((result.width, result.height), (4096, 16));
-    expect(result.getPixel(2048, 8).r, closeTo(127, 2));
+    expect((result.width, result.height), (2048, 16));
+    expect(result.getPixel(1024, 8).r, closeTo(127, 2));
   });
 
-  test('새로 인코딩하는 사진도 미세한 명암 정보를 보존한다', () async {
+  test('새 JPEG는 품질 95보다 작게 저장하면서 미세 명암 손실을 제한한다', () async {
     final random = math.Random(42);
     final source = image.Image(width: 256, height: 256);
     for (final pixel in source) {
@@ -74,19 +74,22 @@ void main() {
       pixel.setRgb(gray, gray, gray);
     }
 
-    final result = image.decodeJpg(
-      await normalizer.normalize(image.encodePng(source)),
-    )!;
+    final encoded = await normalizer.normalize(image.encodePng(source));
+    final result = image.decodeJpg(encoded)!;
     var error = 0.0;
     for (final pixel in source) {
       error += (pixel.r - result.getPixel(pixel.x, pixel.y).r).abs();
     }
 
-    expect(error / (source.width * source.height), lessThan(2));
+    expect(
+      encoded.length,
+      lessThan(image.encodeJpg(source, quality: 95).length * 0.9),
+    );
+    expect(error / (source.width * source.height), lessThan(3.5));
   });
 
   test('용량 초과 사진은 픽셀 크기를 줄이기 전에 압축률을 조절한다', () async {
-    final source = _noiseImage(2048, 1152);
+    final source = _noiseImage(2048, 1536);
     final bytes = image.encodeJpg(source, quality: 95);
     expect(bytes.length, greaterThan(5 * 1024 * 1024));
 
@@ -94,17 +97,17 @@ void main() {
     final decoded = image.decodeJpg(result)!;
 
     expect(result.length, lessThanOrEqualTo(5 * 1024 * 1024));
-    expect((decoded.width, decoded.height), (2048, 1152));
+    expect((decoded.width, decoded.height), (2048, 1536));
   });
 
   test('압축률 조절로도 용량을 넘으면 비율을 유지하며 5MB 안으로 축소한다', () async {
-    final source = _noiseImage(2560, 1920);
+    final source = _noiseImage(2048, 2048);
     final result = await normalizer.normalize(image.encodePng(source));
     final decoded = image.decodeJpg(result)!;
 
     expect(result.length, lessThanOrEqualTo(5 * 1024 * 1024));
     expect(decoded.width, lessThan(source.width));
-    expect(decoded.width / decoded.height, closeTo(4 / 3, 0.002));
+    expect(decoded.width / decoded.height, 1);
   });
 
   test('사진 정규화 중에도 UI 이벤트 루프를 처리한다', () async {

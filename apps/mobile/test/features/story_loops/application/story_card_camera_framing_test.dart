@@ -3,8 +3,42 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_framing.dart';
 import 'package:vinscent/features/story_loops/application/story_card_film_shader.dart';
+import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 
 void main() {
+  for (final type in StoryCardType.values) {
+    test('${type.name} 1080p 촬영은 S24 비율에서 완성 사진 칸의 90퍼센트 이상 픽셀을 남긴다', () {
+      final outputSize = type.previewSize;
+      final photoRect = StoryCardLayout.fromSize(
+        type: type,
+        size: outputSize,
+      ).photoRects.first;
+      const viewport = Size(1080, 2340);
+      final framing = StoryCardCameraFraming(
+        previewSize: const Size(1080, 1920),
+        viewportSize: viewport,
+        frameRect: StoryCardCameraFraming.guideRectFor(
+          viewportSize: viewport,
+          aspectRatio: photoRect.width / photoRect.height,
+        ),
+      );
+      final mapping = StoryCardFilmImageMapping.cover(
+        imageSize: const Size(1080, 1920),
+        destination: photoRect,
+        transform: framing.imageTransformFor(const Size(1080, 1920)),
+      );
+
+      expect(
+        1080 * mapping.uvScale.dx,
+        greaterThanOrEqualTo(photoRect.width * 0.9),
+      );
+      expect(
+        1920 * mapping.uvScale.dy,
+        greaterThanOrEqualTo(photoRect.height * 0.9),
+      );
+    });
+  }
+
   test('기존 전체 화면 미리보기를 유지하고 가이드 안의 영역만 카드로 옮긴다', () {
     const framing = StoryCardCameraFraming(
       previewSize: Size(900, 1600),

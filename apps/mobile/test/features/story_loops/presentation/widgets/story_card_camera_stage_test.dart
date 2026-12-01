@@ -36,15 +36,15 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
-  testWidgets('전면과 후면 모두 16대9 2160p급으로 촬영을 요청한다', (tester) async {
+  testWidgets('전면과 후면 모두 16대9 1080p급으로 촬영을 요청한다', (tester) async {
     await tester.pumpWidget(_subject());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('story-card-camera-switch')));
     await tester.pumpAndSettle();
 
     expect(cameraPlatform.requestedResolutions, [
-      ResolutionPreset.ultraHigh,
-      ResolutionPreset.ultraHigh,
+      ResolutionPreset.veryHigh,
+      ResolutionPreset.veryHigh,
     ]);
   });
 
