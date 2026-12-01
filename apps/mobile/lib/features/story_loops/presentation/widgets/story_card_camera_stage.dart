@@ -14,12 +14,14 @@ import '../../application/story_card_face_detector_factory.dart';
 import '../../application/story_card_face_effect.dart';
 import '../../application/story_card_face_effect_capture.dart';
 import '../../data/story_card_camera_effect.dart';
+import '../../data/story_card_camera_preference_store.dart';
 import '../../data/story_card_film_look.dart';
 import '../../data/story_card_type.dart';
 import 'story_card_camera_character_overlay.dart';
 import 'story_card_camera_controller.dart';
 import 'story_card_camera_face_tracker.dart';
 import 'story_card_camera_focus_overlay.dart';
+import 'story_card_camera_grid.dart';
 import 'story_card_camera_policy.dart';
 import 'story_card_camera_style_selector.dart';
 import 'story_card_editor_action_bar.dart';
@@ -44,6 +46,7 @@ class StoryCardCameraStage extends StatefulWidget {
     this.guideAspectRatio,
     this.draftCount = 0,
     this.onDraftsPressed,
+    this.preferenceStore,
   });
 
   final VoidCallback onBack;
@@ -61,6 +64,7 @@ class StoryCardCameraStage extends StatefulWidget {
   final double? guideAspectRatio;
   final int draftCount;
   final VoidCallback? onDraftsPressed;
+  final StoryCardCameraPreferenceStore? preferenceStore;
 
   @override
   State<StoryCardCameraStage> createState() => _StoryCardCameraStageState();
@@ -71,6 +75,10 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   final _imagePicker = ImagePicker();
 
   late final StoryCardCameraController _camera;
+  late final StoryCardCameraPreferenceStore _preferenceStore;
+  bool _isGridEnabled = false;
+  bool _isLoadingGridPreference = true;
+  bool _isSavingGridPreference = false;
   Object? _captureError;
   bool _isCapturing = false;
   bool _isPickingImage = false;
@@ -102,9 +110,53 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
         ? widget.initialFilm
         : widget.initialFilm.copyWith(seed: StoryCardFilmSeed.now());
     _cardType = widget.initialCardType;
+    _preferenceStore =
+        widget.preferenceStore ??
+        SharedPreferencesStoryCardCameraPreferenceStore();
+    unawaited(_loadGridPreference());
     _camera = StoryCardCameraController()..addListener(_handleCameraChanged);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_camera.initialize());
+  }
+
+  Future<void> _loadGridPreference() async {
+    try {
+      final enabled = await _preferenceStore.readGridEnabled();
+      if (mounted) {
+        setState(() => _isGridEnabled = enabled);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showSnackBar('격자 설정을 불러오지 못했어요.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingGridPreference = false);
+      }
+    }
+  }
+
+  Future<void> _toggleGrid() async {
+    if (_isLoadingGridPreference || _isSavingGridPreference) {
+      return;
+    }
+    final previous = _isGridEnabled;
+    setState(() {
+      _isGridEnabled = !previous;
+      _isSavingGridPreference = true;
+    });
+    try {
+      await _preferenceStore.writeGridEnabled(!previous);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isGridEnabled = previous);
+        _showSnackBar('격자 설정을 저장하지 못했어요.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSavingGridPreference = false);
+      }
+    }
   }
 
   @override
@@ -612,7 +664,10 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
           else
             _CameraUnavailable(error: _captureError ?? _camera.error),
           if (guideAspectRatio case final aspectRatio?)
-            _StoryCardCameraCropGuide(aspectRatio: aspectRatio),
+            _StoryCardCameraCropGuide(
+              aspectRatio: aspectRatio,
+              isGridEnabled: _isGridEnabled,
+            ),
           if (_focusPoint case final focusPoint?)
             StoryCardCameraFocusOverlay(
               normalizedPoint: focusPoint,
@@ -648,13 +703,29 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
                 ),
                 Align(
                   alignment: Alignment.topRight,
-                  child: IconButton(
-                    key: const ValueKey('story-card-camera-flash'),
-                    tooltip: _flashTooltip(_camera.flashMode),
-                    onPressed: _camera.canChangeFlash ? _cycleFlash : null,
-                    color: Colors.white,
-                    disabledColor: const Color(0x66FFFFFF),
-                    icon: Icon(_flashIcon(_camera.flashMode), size: 28),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('story-card-camera-grid-toggle'),
+                        tooltip: _isGridEnabled ? '격자 끄기' : '격자 켜기',
+                        isSelected: _isGridEnabled,
+                        onPressed:
+                            _isLoadingGridPreference || _isSavingGridPreference
+                            ? null
+                            : _toggleGrid,
+                        color: _isGridEnabled ? Colors.amber : Colors.white,
+                        icon: const Icon(Icons.grid_3x3, size: 26),
+                      ),
+                      IconButton(
+                        key: const ValueKey('story-card-camera-flash'),
+                        tooltip: _flashTooltip(_camera.flashMode),
+                        onPressed: _camera.canChangeFlash ? _cycleFlash : null,
+                        color: Colors.white,
+                        disabledColor: const Color(0x66FFFFFF),
+                        icon: Icon(_flashIcon(_camera.flashMode), size: 28),
+                      ),
+                    ],
                   ),
                 ),
                 if (widget.showEditorTools)
@@ -803,9 +874,13 @@ class _CameraDraftsButton extends StatelessWidget {
 }
 
 class _StoryCardCameraCropGuide extends StatelessWidget {
-  const _StoryCardCameraCropGuide({required this.aspectRatio});
+  const _StoryCardCameraCropGuide({
+    required this.aspectRatio,
+    required this.isGridEnabled,
+  });
 
   final double aspectRatio;
+  final bool isGridEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -834,6 +909,11 @@ class _StoryCardCameraCropGuide extends StatelessWidget {
                   rect: frame,
                   child: SizedBox(
                     key: const ValueKey('story-card-camera-crop-guide'),
+                    child: isGridEnabled
+                        ? const StoryCardCameraGrid(
+                            key: ValueKey('story-card-camera-grid'),
+                          )
+                        : null,
                   ),
                 ),
               ],
