@@ -53,7 +53,7 @@ class StoryCardCameraStage extends StatefulWidget {
   });
 
   final VoidCallback onBack;
-  final ValueChanged<StoryCardCameraSelection> onImageSelected;
+  final FutureOr<void> Function(StoryCardCameraSelection) onImageSelected;
   final VoidCallback onTextSelected;
   final VoidCallback onDrawingSelected;
   final StoryCardFilmState initialFilm;
@@ -566,7 +566,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
           controller.description.lensDirection == CameraLensDirection.front;
       await _stopFaceTracking();
       final image = await controller.takePicture();
-      widget.onImageSelected(
+      await widget.onImageSelected(
         await _prepareSelection(
           image,
           characterSide: characterSide,
@@ -613,7 +613,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
         maxHeight: 2048,
       );
       if (image != null) {
-        widget.onImageSelected(await _prepareSelection(image));
+        await widget.onImageSelected(await _prepareSelection(image));
       }
     } on StoryCardFaceNotFoundException {
       if (mounted) {

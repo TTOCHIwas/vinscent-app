@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as image;
 
 import 'story_card_face_effect.dart';
@@ -10,7 +11,7 @@ class StoryCardImageNormalizer {
     this.characterCompositor = const StoryCardCharacterCompositor(),
   });
 
-  static const _maximumDimension = 2048;
+  static const _maximumDimension = 4096;
   static const _minimumResizeDimension = 960;
   static const _maximumEncodedBytes = 5 * 1024 * 1024;
 
@@ -20,7 +21,20 @@ class StoryCardImageNormalizer {
     Uint8List source, {
     StoryCardCharacterComposition? characterComposition,
     bool mirrorHorizontally = false,
-  }) async {
+  }) => compute(_normalize, (
+    source: source,
+    characterComposition: characterComposition,
+    mirrorHorizontally: mirrorHorizontally,
+    characterCompositor: characterCompositor,
+  ), debugLabel: 'story-card-image-normalization');
+
+  static Uint8List _normalize(_NormalizationRequest request) {
+    final (
+      :source,
+      :characterComposition,
+      :mirrorHorizontally,
+      :characterCompositor,
+    ) = request;
     final image.Image? decoded;
     try {
       decoded = image.decodeImage(source);
@@ -31,12 +45,37 @@ class StoryCardImageNormalizer {
       throw const FormatException('Unsupported image format.');
     }
 
-    var normalized = image.bakeOrientation(decoded);
+    final needsOrientation =
+        decoded.exif.imageIfd.hasOrientation &&
+        decoded.exif.imageIfd.orientation != 1;
+    if (source.length <= _maximumEncodedBytes &&
+        source.length >= 2 &&
+        source[0] == 0xFF &&
+        source[1] == 0xD8 &&
+        decoded.width <= _maximumDimension &&
+        decoded.height <= _maximumDimension &&
+        !needsOrientation &&
+        !mirrorHorizontally &&
+        characterComposition == null) {
+      return source;
+    }
+
+    var normalized = needsOrientation
+        ? image.bakeOrientation(decoded)
+        : decoded;
     if (normalized.width > _maximumDimension ||
         normalized.height > _maximumDimension) {
       normalized = normalized.width >= normalized.height
-          ? image.copyResize(normalized, width: _maximumDimension)
-          : image.copyResize(normalized, height: _maximumDimension);
+          ? image.copyResize(
+              normalized,
+              width: _maximumDimension,
+              interpolation: image.Interpolation.average,
+            )
+          : image.copyResize(
+              normalized,
+              height: _maximumDimension,
+              interpolation: image.Interpolation.average,
+            );
     }
 
     if (mirrorHorizontally) {
@@ -60,7 +99,10 @@ class StoryCardImageNormalizer {
       );
     }
 
-    var encoded = Uint8List.fromList(image.encodeJpg(normalized, quality: 88));
+    var encoded = image.encodeJpg(normalized, quality: 95);
+    if (encoded.length > _maximumEncodedBytes) {
+      encoded = image.encodeJpg(normalized, quality: 90);
+    }
     while (encoded.length > _maximumEncodedBytes &&
         normalized.width > _minimumResizeDimension &&
         normalized.height > _minimumResizeDimension) {
@@ -68,8 +110,9 @@ class StoryCardImageNormalizer {
         normalized,
         width: (normalized.width * 0.8).round(),
         height: (normalized.height * 0.8).round(),
+        interpolation: image.Interpolation.average,
       );
-      encoded = Uint8List.fromList(image.encodeJpg(normalized, quality: 82));
+      encoded = image.encodeJpg(normalized, quality: 90);
     }
 
     if (encoded.length > _maximumEncodedBytes) {
@@ -79,3 +122,10 @@ class StoryCardImageNormalizer {
     return encoded;
   }
 }
+
+typedef _NormalizationRequest = ({
+  Uint8List source,
+  StoryCardCharacterComposition? characterComposition,
+  bool mirrorHorizontally,
+  StoryCardCharacterCompositor characterCompositor,
+});
