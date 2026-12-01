@@ -185,6 +185,7 @@ class _StoryCardEditorContentState
   }
 
   Widget _buildCameraStage() {
+    final cameraSession = _session;
     final targetIndex = _cameraTargetPhotoIndex;
     final guideAspectRatio = targetIndex == null
         ? null
@@ -195,7 +196,8 @@ class _StoryCardEditorContentState
           ).photoAspectRatio(targetIndex);
     return StoryCardCameraStage(
       onBack: _handleBack,
-      onImageSelected: _useBackgroundImage,
+      onImageSelected: (selection) =>
+          _useBackgroundImage(selection, cameraSession),
       initialFilm: _cameraFilm,
       onFilmChanged: (film) => _cameraFilm = film,
       initialCardType: _draft.scene.cardType,
@@ -1116,13 +1118,18 @@ class _StoryCardEditorContentState
     _showCardTypeOnboarding();
   }
 
-  Future<void> _useBackgroundImage(StoryCardCameraSelection selection) async {
-    if (_isSaving || _isSavingLocalDraft) {
+  Future<void> _useBackgroundImage(
+    StoryCardCameraSelection selection,
+    StoryCardEditorSession selectionSession,
+  ) async {
+    if (_isSaving ||
+        _isSavingLocalDraft ||
+        !mounted ||
+        !identical(_session, selectionSession)) {
       return;
     }
 
     final generation = ++_imageSelectionGeneration;
-    final selectionSession = _session;
     final targetIndex = _cameraTargetPhotoIndex;
     bool isCurrentSelection() =>
         mounted &&

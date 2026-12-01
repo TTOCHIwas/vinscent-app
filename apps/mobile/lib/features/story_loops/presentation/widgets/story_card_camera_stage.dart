@@ -566,15 +566,23 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       final mirrorHorizontally =
           controller.description.lensDirection == CameraLensDirection.front;
       await _stopFaceTracking();
+      if (!mounted) {
+        return;
+      }
       final image = await controller.takePicture();
-      await widget.onImageSelected(
-        await _prepareSelection(
-          image,
-          characterSide: characterSide,
-          mirrorHorizontally: mirrorHorizontally,
-          framing: framing,
-        ),
+      if (!mounted) {
+        return;
+      }
+      final selection = await _prepareSelection(
+        image,
+        characterSide: characterSide,
+        mirrorHorizontally: mirrorHorizontally,
+        framing: framing,
       );
+      if (!mounted || selection == null) {
+        return;
+      }
+      await widget.onImageSelected(selection);
     } on StoryCardFaceNotFoundException {
       if (mounted) {
         _showSnackBar('얼굴을 찾지 못했어요. 얼굴이 보이게 다시 찍어 주세요.');
@@ -607,15 +615,23 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     });
     try {
       await _stopFaceTracking();
+      if (!mounted) {
+        return;
+      }
       final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 90,
         maxWidth: 2048,
         maxHeight: 2048,
       );
-      if (image != null) {
-        await widget.onImageSelected(await _prepareSelection(image));
+      if (!mounted || image == null) {
+        return;
       }
+      final selection = await _prepareSelection(image);
+      if (!mounted || selection == null) {
+        return;
+      }
+      await widget.onImageSelected(selection);
     } on StoryCardFaceNotFoundException {
       if (mounted) {
         _showSnackBar('사진에서 얼굴을 찾지 못했어요.');
@@ -636,13 +652,16 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     }
   }
 
-  Future<StoryCardCameraSelection> _prepareSelection(
+  Future<StoryCardCameraSelection?> _prepareSelection(
     XFile image, {
     StoryCardCharacterSide? characterSide,
     bool mirrorHorizontally = false,
     StoryCardCameraFraming? framing,
   }) async {
     final imageBytes = await image.readAsBytes();
+    if (!mounted) {
+      return null;
+    }
     StoryCardCharacterComposition? composition;
     if (_effect == StoryCardCameraEffect.coupleCharacter) {
       final character = _character;

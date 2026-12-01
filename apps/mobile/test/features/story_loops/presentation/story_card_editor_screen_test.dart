@@ -354,6 +354,7 @@ void main() {
         existingRevision: 1,
       ),
     );
+    await _waitForDecodedPhoto(tester, 0);
     tester
         .widget<StoryCardPhotoSlotControls>(
           find.byType(StoryCardPhotoSlotControls),
@@ -1732,6 +1733,22 @@ Future<void> _pumpEditor(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> _waitForDecodedPhoto(WidgetTester tester, int index) async {
+  for (var attempt = 0; attempt < 100; attempt++) {
+    final canvas = tester.widget<StoryCardEditorCanvas>(
+      find.byType(StoryCardEditorCanvas),
+    );
+    if (canvas.backgroundImages[index] != null) {
+      return;
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  fail('사진 디코딩이 완료되지 않았습니다.');
 }
 
 Future<void> _openTextInput(WidgetTester tester) async {
