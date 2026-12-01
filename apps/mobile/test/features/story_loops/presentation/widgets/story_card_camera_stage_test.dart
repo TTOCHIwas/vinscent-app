@@ -99,6 +99,43 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final fromGallery in [false, true]) {
+    testWidgets('${fromGallery ? '갤러리' : '촬영'} 파일 준비 중 화면을 닫으면 결과를 전달하지 않는다', (
+      tester,
+    ) async {
+      final file = _DelayedReadXFile();
+      if (fromGallery) {
+        final originalPicker = picker.ImagePickerPlatform.instance;
+        picker.ImagePickerPlatform.instance = _FakeImagePickerPlatform(
+          file: file,
+        );
+        addTearDown(() => picker.ImagePickerPlatform.instance = originalPicker);
+      } else {
+        cameraPlatform.captureFile = file;
+      }
+      final selections = <StoryCardCameraSelection>[];
+      await tester.pumpWidget(_subject(onImageSelected: selections.add));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          ValueKey(
+            fromGallery
+                ? 'story-card-camera-gallery'
+                : 'story-card-camera-capture',
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(file.started, isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      file.result.complete(image.encodeJpg(image.Image(width: 80, height: 40)));
+      await tester.pumpAndSettle();
+
+      expect(selections, isEmpty);
+    });
+  }
+
   testWidgets('촬영 프레임은 기존 화면 중앙과 폭 86퍼센트 높이 58퍼센트 제한을 유지한다', (tester) async {
     await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
     await tester.pumpAndSettle();
@@ -728,6 +765,7 @@ class _FakeCameraPlatform extends CameraPlatform {
 
   final createdCameras = <CameraDescription>[];
   final requestedResolutions = <ResolutionPreset?>[];
+  XFile? captureFile;
   final disposedCameraIds = <int>[];
   final zoomLevels = <double>[];
   final flashModes = <FlashMode>[];
@@ -875,21 +913,42 @@ class _FakeCameraPlatform extends CameraPlatform {
   }
 
   @override
-  Future<XFile> takePicture(int cameraId) async => XFile.fromData(
-    Uint8List.fromList(image.encodeJpg(image.Image(width: 80, height: 40))),
-    name: 'capture.jpg',
-  );
+  Future<XFile> takePicture(int cameraId) async =>
+      captureFile ??
+      XFile.fromData(
+        Uint8List.fromList(image.encodeJpg(image.Image(width: 80, height: 40))),
+        name: 'capture.jpg',
+      );
 }
 
 class _FakeImagePickerPlatform extends picker.ImagePickerPlatform {
+  _FakeImagePickerPlatform({this.file});
+
+  final picker.XFile? file;
+
   @override
   Future<picker.XFile?> getImageFromSource({
     required picker.ImageSource source,
     picker.ImagePickerOptions options = const picker.ImagePickerOptions(),
-  }) async => picker.XFile.fromData(
-    image.encodeJpg(image.Image(width: 80, height: 40)),
-    name: 'gallery.jpg',
-  );
+  }) async =>
+      file ??
+      picker.XFile.fromData(
+        image.encodeJpg(image.Image(width: 80, height: 40)),
+        name: 'gallery.jpg',
+      );
+}
+
+class _DelayedReadXFile extends XFile {
+  _DelayedReadXFile() : super('capture.jpg');
+
+  final result = Completer<Uint8List>();
+  bool started = false;
+
+  @override
+  Future<Uint8List> readAsBytes() {
+    started = true;
+    return result.future;
+  }
 }
 
 class _MemoryCameraPreferences implements StoryCardCameraPreferenceStore {

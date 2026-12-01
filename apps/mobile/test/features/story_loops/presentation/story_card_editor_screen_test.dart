@@ -343,6 +343,47 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  testWidgets('취소한 카메라가 뒤늦게 사진을 전달해도 기존 카드를 보존한다', (tester) async {
+    final bytes = image.encodePng(image.Image(width: 80, height: 120));
+    final scene = StoryCardScene.empty(cardType: StoryCardType.fourCutStrip);
+    await _pumpEditor(
+      tester,
+      draft: StoryCardDraft(
+        scene: scene,
+        backgroundImageBytes: bytes,
+        existingRevision: 1,
+      ),
+    );
+    tester
+        .widget<StoryCardPhotoSlotControls>(
+          find.byType(StoryCardPhotoSlotControls),
+        )
+        .onCameraPressed(3);
+    await tester.pumpAndSettle();
+    final camera = tester.widget<StoryCardCameraStage>(
+      find.byType(StoryCardCameraStage),
+    );
+
+    camera.onBack();
+    await tester.runAsync(() async {
+      await camera.onImageSelected(
+        StoryCardCameraSelection(
+          imageBytes: image.encodePng(image.Image(width: 300, height: 400)),
+          film: const StoryCardFilmState.original(),
+          cardType: StoryCardType.fourCutStrip,
+        ),
+      );
+    });
+    await tester.pumpAndSettle();
+
+    final canvas = tester.widget<StoryCardEditorCanvas>(
+      find.byType(StoryCardEditorCanvas),
+    );
+    expect(canvas.scene.toJsonString(), scene.toJsonString());
+    expect(canvas.backgroundImages[0]?.width, 80);
+    expect(canvas.backgroundImages[3], isNull);
+  });
+
   for (final confirm in [false, true]) {
     testWidgets('discard dialog preserves saved card with confirm=$confirm', (
       tester,
