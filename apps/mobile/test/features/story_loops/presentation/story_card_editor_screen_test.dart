@@ -24,64 +24,176 @@ import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_screen.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_drawing_controls.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_editor_canvas.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_interactive_viewport.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_photo_adjustment_screen.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_photo_slot_controls.dart';
 import '../../../support/color_picker_test_helpers.dart';
 
 void main() {
   for (final cardType in StoryCardType.values) {
-    testWidgets('${cardType.name} 촬영 프레임과 촬영 후 카드 사진 칸의 위치와 크기가 같다', (
-      tester,
-    ) async {
-      await _pumpEditor(
-        tester,
-        draft: StoryCardDraft(scene: StoryCardScene.empty(cardType: cardType)),
-      );
-      final frame = tester.getRect(
-        find.byKey(const ValueKey('story-card-camera-crop-guide')),
-      );
-      final camera = tester.widget<StoryCardCameraStage>(
-        find.byType(StoryCardCameraStage),
-      );
-      camera.onImageSelected(
-        StoryCardCameraSelection(
-          imageBytes: Uint8List.fromList(
-            image.encodePng(image.Image(width: 300, height: 400)),
-          ),
-          film: const StoryCardFilmState.original(),
-          cardType: cardType,
-          framing: StoryCardCameraFraming(
+    for (final version in [
+      storyCardLegacyLayoutVersion,
+      storyCardCurrentLayoutVersion,
+    ]) {
+      testWidgets(
+        '${cardType.name} v$version 촬영 프레임과 촬영 후 카드 사진 칸의 위치와 크기가 같다',
+        (tester) async {
+          await _pumpEditor(
+            tester,
+            draft: StoryCardDraft(
+              scene: StoryCardScene.empty(
+                cardType: cardType,
+                layoutVersion: version,
+              ),
+            ),
+          );
+          final frame = tester.getRect(
+            find.byKey(const ValueKey('story-card-camera-crop-guide')),
+          );
+          final camera = tester.widget<StoryCardCameraStage>(
+            find.byType(StoryCardCameraStage),
+          );
+          camera.onImageSelected(
+            StoryCardCameraSelection(
+              imageBytes: Uint8List.fromList(
+                image.encodePng(image.Image(width: 300, height: 400)),
+              ),
+              film: const StoryCardFilmState.original(),
+              cardType: cardType,
+              framing: StoryCardCameraFraming(
+                previewSize: const Size(90, 160),
+                frameSize: frame.size,
+              ),
+            ),
+          );
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 80)),
+          );
+          await tester.pumpAndSettle();
+
+          final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
+          final layout = StoryCardLayout.fromSize(
+            type: cardType,
+            size: tester.getSize(canvas),
+            layoutVersion: version,
+          );
+          final photoRect = layout.photoRects.first.shift(
+            tester.getTopLeft(canvas),
+          );
+          expect(photoRect.left, closeTo(frame.left, 0.001));
+          expect(photoRect.top, closeTo(frame.top, 0.001));
+          expect(photoRect.width, closeTo(frame.width, 0.001));
+          expect(photoRect.height, closeTo(frame.height, 0.001));
+          final expected = StoryCardCameraFraming(
             previewSize: const Size(90, 160),
             frameSize: frame.size,
-          ),
-        ),
+          ).imageTransformFor(const Size(300, 400));
+          expect(
+            _backgroundTransform(tester).scale,
+            closeTo(expected.scale, 0.000001),
+          );
+        },
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 80)),
-      );
-      await tester.pumpAndSettle();
+    }
+  }
 
-      final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
-      final layout = StoryCardLayout.fromSize(
-        type: cardType,
-        size: tester.getSize(canvas),
+  for (final type in [StoryCardType.fourCutGrid, StoryCardType.fourCutStrip]) {
+    for (final version in [
+      storyCardLegacyLayoutVersion,
+      storyCardCurrentLayoutVersion,
+    ]) {
+      testWidgets(
+        '${type.name} v$version 다른 사진 칸 촬영은 기존 사진을 보존하고 해당 칸 구도를 유지한다',
+        (tester) async {
+          const previousTransform = StoryCardBackgroundTransform(
+            scale: 1.5,
+            offsetX: 0.1,
+            offsetY: -0.1,
+          );
+          final bytes = Uint8List.fromList(
+            image.encodePng(image.Image(width: 300, height: 400)),
+          );
+          await _pumpEditor(
+            tester,
+            draft: StoryCardDraft(
+              scene: StoryCardScene.empty(
+                cardType: type,
+                layoutVersion: version,
+              ).withPhotoTransform(0, previousTransform),
+              backgroundImageBytes: bytes,
+              existingRevision: 1,
+            ),
+          );
+          final viewport = tester.widget<StoryCardInteractiveViewport>(
+            find.byType(StoryCardInteractiveViewport),
+          );
+          viewport.controller.beginGesture(const Offset(200, 300));
+          viewport.controller.updateGesture(
+            focalPoint: const Offset(200, 300),
+            scale: 2,
+          );
+          viewport.controller.endGesture();
+          await tester.pump();
+          tester
+              .widget<StoryCardPhotoSlotControls>(
+                find.byType(StoryCardPhotoSlotControls),
+              )
+              .onCameraPressed(3);
+          await tester.pumpAndSettle();
+          final frame = tester.getRect(
+            find.byKey(const ValueKey('story-card-camera-crop-guide')),
+          );
+          final camera = tester.widget<StoryCardCameraStage>(
+            find.byType(StoryCardCameraStage),
+          );
+          expect(camera.photoIndex, 3);
+          expect(camera.layoutVersion, version);
+          camera.onImageSelected(
+            StoryCardCameraSelection(
+              imageBytes: bytes,
+              film: const StoryCardFilmState.original(),
+              cardType: type,
+              framing: StoryCardCameraFraming(
+                previewSize: const Size(90, 160),
+                frameSize: frame.size,
+              ),
+            ),
+          );
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 80)),
+          );
+          await tester.pumpAndSettle();
+
+          final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
+          final photo = StoryCardLayout.fromSize(
+            type: type,
+            size: tester.getSize(canvas),
+            layoutVersion: version,
+          ).photoRects[3].shift(tester.getTopLeft(canvas));
+          expect(photo.left, closeTo(frame.left, 0.001));
+          expect(photo.top, closeTo(frame.top, 0.001));
+          expect(photo.width, closeTo(frame.width, 0.001));
+          expect(photo.height, closeTo(frame.height, 0.001));
+          final scene = tester
+              .widget<StoryCardEditorCanvas>(find.byType(StoryCardEditorCanvas))
+              .scene;
+          expect(scene.photoTransforms[0].scale, previousTransform.scale);
+          expect(scene.photoTransforms[0].offsetX, previousTransform.offsetX);
+          expect(
+            scene.photoTransforms[3].scale,
+            closeTo(
+              StoryCardCameraFraming(
+                previewSize: const Size(90, 160),
+                frameSize: frame.size,
+              ).imageTransformFor(const Size(300, 400)).scale,
+              0.000001,
+            ),
+          );
+          expect(viewport.controller.scale, 1);
+        },
       );
-      final photoRect = layout.photoRects.first.shift(
-        tester.getTopLeft(canvas),
-      );
-      expect(photoRect.left, closeTo(frame.left, 0.001));
-      expect(photoRect.top, closeTo(frame.top, 0.001));
-      expect(photoRect.width, closeTo(frame.width, 0.001));
-      expect(photoRect.height, closeTo(frame.height, 0.001));
-      final expected = StoryCardCameraFraming(
-        previewSize: const Size(90, 160),
-        frameSize: frame.size,
-      ).imageTransformFor(const Size(300, 400));
-      expect(
-        _backgroundTransform(tester).scale,
-        closeTo(expected.scale, 0.000001),
-      );
-    });
+    }
   }
 
   testWidgets('신규 카드 버리기는 홈 대신 빈 카메라로 돌아가고 다음 뒤로가기는 홈으로 간다', (tester) async {

@@ -127,6 +127,20 @@ void main() {
     expect(selections, hasLength(2));
   });
 
+  testWidgets('폴라로이드 촬영 프레임 중앙을 누르면 영상 중앙에 초점을 맞춘다', (tester) async {
+    await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      ),
+    );
+    await tester.pump();
+
+    expect(cameraPlatform.focusPoints.single.x, closeTo(0.5, 0.00001));
+    expect(cameraPlatform.focusPoints.single.y, closeTo(0.5, 0.00001));
+  });
+
   testWidgets('두 손가락 핀치로 카메라 배율을 변경한다', (tester) async {
     await tester.pumpWidget(_subject());
     await tester.pumpAndSettle();
@@ -569,6 +583,7 @@ void main() {
 Widget _subject({
   StoryCardCameraPreferenceStore? preferenceStore,
   ValueChanged<StoryCardCameraSelection>? onImageSelected,
+  StoryCardType initialCardType = StoryCardType.fullBleed,
   ValueChanged<StoryCardFilmState>? onFilmChanged,
   ValueChanged<StoryCardType>? onCardTypeChanged,
   StoryCardFaceDetector? faceDetector,
@@ -584,7 +599,7 @@ Widget _subject({
         onImageSelected: onImageSelected ?? (_) {},
         preferenceStore: preferenceStore ?? _MemoryCameraPreferences(),
         onFilmChanged: onFilmChanged,
-        initialCardType: StoryCardType.fullBleed,
+        initialCardType: initialCardType,
         onCardTypeChanged: onCardTypeChanged,
         faceDetector: faceDetector,
         loadCharacterImage: loadCharacterImage,

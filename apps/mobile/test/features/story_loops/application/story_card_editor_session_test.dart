@@ -159,6 +159,23 @@ void main() {
     expect(session.draft.hasContent, isFalse);
   });
 
+  test('로컬 초안을 버리면 기준 초안에서도 사진을 비우고 이전 프레임 버전을 보존한다', () {
+    final draft = StoryCardDraft(
+      scene: StoryCardScene.empty(
+        cardType: StoryCardType.fourCutGrid,
+        layoutVersion: storyCardLegacyLayoutVersion,
+      ),
+      backgroundImageBytes: Uint8List.fromList([1, 2, 3]),
+    );
+    final session = StoryCardEditorSession.fromDraft(draft).discardChanges();
+
+    expect(session.stage, StoryCardEditorStage.camera);
+    expect(session.draft.hasDraftContent, isFalse);
+    expect(session.baselineDraft.hasDraftContent, isFalse);
+    expect(session.draft.scene.layoutVersion, storyCardLegacyLayoutVersion);
+    expect(session.draft.scene.cardType, StoryCardType.fourCutGrid);
+  });
+
   test('persisted card starts in decorating and restores its baseline', () {
     final savedDraft = StoryCardDraft(
       scene: StoryCardScene.empty(),
