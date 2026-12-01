@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -9,23 +11,112 @@ import 'package:vinscent/features/story_loops/application/story_card_image_norma
 void main() {
   const normalizer = StoryCardImageNormalizer();
 
-  test(
-    'normalizes a large image to JPEG within the maximum dimension',
-    () async {
-      final source = image.Image(width: 2400, height: 1200);
+  test('편집용 사진을 2048로 줄이지 않고 원래 픽셀 크기를 보존한다', () async {
+    final source = image.Image(width: 2400, height: 1200);
 
-      final result = await normalizer.normalize(
-        Uint8List.fromList(image.encodePng(source)),
-      );
-      final decoded = image.decodeImage(result);
+    final result = await normalizer.normalize(
+      Uint8List.fromList(image.encodePng(source)),
+    );
+    final decoded = image.decodeImage(result);
 
-      expect(decoded, isNotNull);
-      expect(decoded!.width, 2048);
-      expect(decoded.height, 1024);
-      expect(result[0], 0xFF);
-      expect(result[1], 0xD8);
-    },
-  );
+    expect(decoded, isNotNull);
+    expect(decoded!.width, 2400);
+    expect(decoded.height, 1200);
+    expect(result[0], 0xFF);
+    expect(result[1], 0xD8);
+  });
+
+  test('4K JPEG는 방향과 합성 보정이 없으면 재압축하지 않는다', () async {
+    final source = image.encodeJpg(
+      image.Image(width: 3840, height: 2160),
+      quality: 97,
+    );
+
+    final result = await normalizer.normalize(source);
+
+    expect(result, orderedEquals(source));
+    final decoded = image.decodeJpg(result)!;
+    expect((decoded.width, decoded.height), (3840, 2160));
+  });
+
+  test('4K 사진의 EXIF 방향을 보정해도 해상도는 보존한다', () async {
+    final source = image.Image(width: 3840, height: 2160);
+    source.exif.imageIfd.orientation = 6;
+
+    final result = image.decodeJpg(
+      await normalizer.normalize(image.encodeJpg(source)),
+    )!;
+
+    expect((result.width, result.height), (2160, 3840));
+    expect(result.exif.imageIfd.hasOrientation, isFalse);
+  });
+
+  test('4096보다 큰 사진은 가는 선을 누락하지 않고 평균 보간해 축소한다', () async {
+    final source = image.Image(width: 8192, height: 32);
+    for (final pixel in source) {
+      final gray = pixel.x.isEven ? 0 : 255;
+      pixel.setRgb(gray, gray, gray);
+    }
+
+    final result = image.decodeJpg(
+      await normalizer.normalize(image.encodePng(source)),
+    )!;
+
+    expect((result.width, result.height), (4096, 16));
+    expect(result.getPixel(2048, 8).r, closeTo(127, 2));
+  });
+
+  test('새로 인코딩하는 사진도 미세한 명암 정보를 보존한다', () async {
+    final random = math.Random(42);
+    final source = image.Image(width: 256, height: 256);
+    for (final pixel in source) {
+      final gray = random.nextInt(256);
+      pixel.setRgb(gray, gray, gray);
+    }
+
+    final result = image.decodeJpg(
+      await normalizer.normalize(image.encodePng(source)),
+    )!;
+    var error = 0.0;
+    for (final pixel in source) {
+      error += (pixel.r - result.getPixel(pixel.x, pixel.y).r).abs();
+    }
+
+    expect(error / (source.width * source.height), lessThan(2));
+  });
+
+  test('용량 초과 사진은 픽셀 크기를 줄이기 전에 압축률을 조절한다', () async {
+    final source = _noiseImage(2048, 1152);
+    final bytes = image.encodeJpg(source, quality: 95);
+    expect(bytes.length, greaterThan(5 * 1024 * 1024));
+
+    final result = await normalizer.normalize(bytes);
+    final decoded = image.decodeJpg(result)!;
+
+    expect(result.length, lessThanOrEqualTo(5 * 1024 * 1024));
+    expect((decoded.width, decoded.height), (2048, 1152));
+  });
+
+  test('압축률 조절로도 용량을 넘으면 비율을 유지하며 5MB 안으로 축소한다', () async {
+    final source = _noiseImage(2560, 1920);
+    final result = await normalizer.normalize(image.encodePng(source));
+    final decoded = image.decodeJpg(result)!;
+
+    expect(result.length, lessThanOrEqualTo(5 * 1024 * 1024));
+    expect(decoded.width, lessThan(source.width));
+    expect(decoded.width / decoded.height, closeTo(4 / 3, 0.002));
+  });
+
+  test('사진 정규화 중에도 UI 이벤트 루프를 처리한다', () async {
+    var handledEvent = false;
+    final source = image.encodePng(image.Image(width: 256, height: 256));
+    final pending = normalizer.normalize(source);
+    Timer.run(() => handledEvent = true);
+
+    await pending;
+
+    expect(handledEvent, isTrue);
+  });
 
   test('rejects bytes that are not a supported image', () async {
     expect(
@@ -173,4 +264,18 @@ void main() {
     );
     expect(containsCharacterColor, isFalse);
   });
+}
+
+image.Image _noiseImage(int width, int height) {
+  final random = math.Random(43);
+  final bytes = Uint8List(width * height * 3);
+  for (var i = 0; i < bytes.length; i++) {
+    bytes[i] = random.nextInt(256);
+  }
+  return image.Image.fromBytes(
+    width: width,
+    height: height,
+    bytes: bytes.buffer,
+    numChannels: 3,
+  );
 }

@@ -34,6 +34,44 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
+  testWidgets('전면과 후면 모두 16대9 2160p급으로 촬영을 요청한다', (tester) async {
+    await tester.pumpWidget(_subject());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-switch')));
+    await tester.pumpAndSettle();
+
+    expect(cameraPlatform.requestedResolutions, [
+      ResolutionPreset.ultraHigh,
+      ResolutionPreset.ultraHigh,
+    ]);
+  });
+
+  testWidgets('촬영 사진 처리가 끝날 때까지 중복 촬영을 막는다', (tester) async {
+    final processing = Completer<void>();
+    var selections = 0;
+    await tester.pumpWidget(
+      _subject(
+        onImageSelected: (_) {
+          selections++;
+          return processing.future;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final capture = find.byKey(const ValueKey('story-card-camera-capture'));
+    await tester.tap(capture);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(capture);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(selections, 1);
+    processing.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(capture);
+    await tester.pumpAndSettle();
+    expect(selections, 2);
+  });
+
   testWidgets('촬영 프레임은 기존 화면 중앙과 폭 86퍼센트 높이 58퍼센트 제한을 유지한다', (tester) async {
     await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
     await tester.pumpAndSettle();
@@ -618,7 +656,7 @@ void main() {
 
 Widget _subject({
   StoryCardCameraPreferenceStore? preferenceStore,
-  ValueChanged<StoryCardCameraSelection>? onImageSelected,
+  FutureOr<void> Function(StoryCardCameraSelection)? onImageSelected,
   StoryCardType initialCardType = StoryCardType.fullBleed,
   ValueChanged<StoryCardFilmState>? onFilmChanged,
   ValueChanged<StoryCardType>? onCardTypeChanged,
@@ -662,6 +700,7 @@ class _FakeCameraPlatform extends CameraPlatform {
   );
 
   final createdCameras = <CameraDescription>[];
+  final requestedResolutions = <ResolutionPreset?>[];
   final disposedCameraIds = <int>[];
   final zoomLevels = <double>[];
   final flashModes = <FlashMode>[];
@@ -719,6 +758,7 @@ class _FakeCameraPlatform extends CameraPlatform {
     bool enableAudio = false,
   }) async {
     createdCameras.add(cameraDescription);
+    requestedResolutions.add(resolutionPreset);
     return _nextCameraId++;
   }
 
