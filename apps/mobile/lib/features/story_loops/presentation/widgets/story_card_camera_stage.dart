@@ -26,7 +26,6 @@ import 'story_card_camera_grid.dart';
 import 'story_card_camera_policy.dart';
 import 'story_card_camera_style_selector.dart';
 import 'story_card_editor_action_bar.dart';
-import 'story_card_editor_geometry.dart';
 import 'story_card_film_filtered_preview.dart';
 import 'story_card_type_picker.dart';
 
@@ -675,23 +674,21 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     final controller = _camera.controller;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final geometry = StoryCardEditorGeometry.fromScreen(
-          screenSize: constraints.biggest,
-          safeAreaInsets: MediaQuery.paddingOf(context),
-          cardType: _cardType,
-          layoutVersion: widget.layoutVersion,
-        );
-        Rect? guideRect =
-            widget.showEditorTools || widget.guideAspectRatio != null
-            ? geometry.photoRects[widget.photoIndex]
-            : null;
-        final aspectRatio = widget.guideAspectRatio;
-        if (guideRect != null && aspectRatio != null) {
-          guideRect = StoryCardEditorGeometry.fitCanvasRect(
-            guideRect.size,
-            aspectRatio,
-          ).shift(guideRect.topLeft);
-        }
+        final guideAspectRatio =
+            widget.guideAspectRatio ??
+            (widget.showEditorTools
+                ? StoryCardLayout.fromSize(
+                    type: _cardType,
+                    size: _cardType.previewSizeFor(widget.layoutVersion),
+                    layoutVersion: widget.layoutVersion,
+                  ).photoAspectRatio(widget.photoIndex)
+                : null);
+        Rect? guideRect = guideAspectRatio == null
+            ? null
+            : StoryCardCameraFraming.guideRectFor(
+                viewportSize: constraints.biggest,
+                aspectRatio: guideAspectRatio,
+              );
         if (guideRect?.isEmpty ?? false) {
           guideRect = null;
         }
@@ -1206,9 +1203,10 @@ class _CoveringCameraPreview extends StatelessWidget {
               final frame = photoFrame ?? (Offset.zero & constraints.biggest);
               final framing = StoryCardCameraFraming(
                 previewSize: previewSize,
-                frameSize: frame.size,
+                viewportSize: constraints.biggest,
+                frameRect: frame,
               );
-              final previewRect = framing.previewRect.shift(frame.topLeft);
+              final previewRect = framing.previewRect;
               onFramingChanged(framing, previewRect);
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,

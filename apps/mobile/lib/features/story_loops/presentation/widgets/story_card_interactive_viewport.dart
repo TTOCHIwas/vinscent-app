@@ -2,9 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'story_card_editor_geometry.dart';
-
-export 'story_card_editor_geometry.dart' show storyCardEditorViewportInsets;
+const storyCardEditorViewportInsets = EdgeInsets.only(top: 68, bottom: 72);
 
 class StoryCardViewportController extends ChangeNotifier {
   StoryCardViewportController({this.maxScale = 4});
@@ -187,10 +185,11 @@ class _StoryCardInteractiveViewportState
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewportSize = constraints.biggest;
-        final contentSize = StoryCardEditorGeometry.fitCanvasRect(
+        final contentSize = applyBoxFit(
+          BoxFit.contain,
+          Size(widget.aspectRatio, 1),
           viewportSize,
-          widget.aspectRatio,
-        ).size;
+        ).destination;
         widget.controller.configure(
           viewportSize: viewportSize,
           contentSize: contentSize,
