@@ -786,7 +786,10 @@ class _HomeStoryEntry extends StatelessWidget {
       leftCardBuilder: myStack == null
           ? canAddCard
                 ? (context, cardWidth) =>
-                      _HomeStoryAddButton(onPressed: onAddCard)
+                      _HomeStoryAddButton(
+                        onPressed: onAddCard,
+                        hangingSlotWidth: cardWidth,
+                      )
                 : null
           : (context, cardWidth) => _HomeStoryCardStackThumbnail(
               stack: myStack,
@@ -813,6 +816,7 @@ class _HomeStoryAddButton extends StatelessWidget {
   const _HomeStoryAddButton({
     required this.onPressed,
     this.besideCardStack = false,
+    this.hangingSlotWidth,
   });
 
   static const besideCardStackSize = 44.0;
@@ -820,11 +824,15 @@ class _HomeStoryAddButton extends StatelessWidget {
 
   final VoidCallback? onPressed;
   final bool besideCardStack;
+  final double? hangingSlotWidth;
 
   @override
   Widget build(BuildContext context) {
     final size = besideCardStack ? besideCardStackSize : 56.0;
     final portalSize = besideCardStack ? besideCardStackHaloSize : size;
+    final attachment = besideCardStack
+        ? null
+        : HomeHangingCardAttachment.maybeOf(context);
     final button = IconButton(
       key: const Key('home-story-add-button'),
       onPressed: onPressed,
@@ -852,7 +860,20 @@ class _HomeStoryAddButton extends StatelessWidget {
               ),
               child: Padding(padding: const EdgeInsets.all(4), child: button),
             )
-          : button,
+          : Stack(
+              clipBehavior: Clip.none,
+              children: [
+                button,
+                if (attachment != null)
+                  attachment.pin(
+                    key: const Key('home-story-add-clothespin'),
+                    contentInset: Offset(
+                      ((hangingSlotWidth ?? size) - size) / 2,
+                      0,
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }
