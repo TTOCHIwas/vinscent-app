@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:camera/camera.dart' show CameraImage;
+import 'package:camera/camera.dart' show CameraImage, CameraPreview;
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +47,18 @@ void main() {
     expect(frame.center.dy, closeTo(stage.center.dy, 0.001));
     expect(frame.width, closeTo(side, 0.001));
     expect(frame.height, closeTo(side, 0.001));
+    final preview = tester.widget<CameraPreview>(find.byType(CameraPreview));
+    final rawSize = preview.controller.value.previewSize!;
+    final uprightSize = Size(rawSize.height, rawSize.width);
+    final scale = math.max(
+      stage.width / uprightSize.width,
+      stage.height / uprightSize.height,
+    );
+    final imageRect = tester.getRect(find.byType(CameraPreview));
+    expect(imageRect.center.dx, closeTo(stage.center.dx, 0.001));
+    expect(imageRect.center.dy, closeTo(stage.center.dy, 0.001));
+    expect(imageRect.width, closeTo(uprightSize.width * scale, 0.001));
+    expect(imageRect.height, closeTo(uprightSize.height * scale, 0.001));
   });
 
   testWidgets('촬영 격자는 기본으로 꺼지고 켜면 촬영 프레임 안에만 표시한다', (tester) async {
@@ -127,6 +139,15 @@ void main() {
 
     expect(selections.single.mirrorHorizontally, isFalse);
     expect(selections.single.framing, isNotNull);
+    final stageRect = tester.getRect(find.byType(StoryCardCameraStage));
+    final guideRect = tester.getRect(
+      find.byKey(const ValueKey('story-card-camera-crop-guide')),
+    );
+    expect(selections.single.framing!.viewportSize, stageRect.size);
+    expect(
+      selections.single.framing!.frameRect,
+      guideRect.shift(-stageRect.topLeft),
+    );
     expect(
       selections.single.framing!.frameSize,
       tester.getSize(
