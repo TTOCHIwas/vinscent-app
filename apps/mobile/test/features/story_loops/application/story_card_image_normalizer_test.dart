@@ -34,6 +34,94 @@ void main() {
     );
   });
 
+  test('셀카는 방향 보정 후 좌우를 반전해 미리보기 방향으로 저장한다', () async {
+    final source = image.Image(width: 80, height: 40);
+    image.fillRect(
+      source,
+      x1: 0,
+      y1: 0,
+      x2: 39,
+      y2: 39,
+      color: image.ColorRgb8(240, 20, 20),
+    );
+    image.fillRect(
+      source,
+      x1: 40,
+      y1: 0,
+      x2: 79,
+      y2: 39,
+      color: image.ColorRgb8(20, 20, 240),
+    );
+
+    final result = image.decodeJpg(
+      await normalizer.normalize(
+        Uint8List.fromList(image.encodePng(source)),
+        mirrorHorizontally: true,
+      ),
+    )!;
+
+    expect(result.getPixel(10, 20).b, greaterThan(200));
+    expect(result.getPixel(70, 20).r, greaterThan(200));
+  });
+
+  test('갤러리와 후면 사진은 입력 좌우 방향을 유지한다', () async {
+    final source = image.Image(width: 80, height: 40);
+    image.fillRect(
+      source,
+      x1: 0,
+      y1: 0,
+      x2: 39,
+      y2: 39,
+      color: image.ColorRgb8(240, 20, 20),
+    );
+    image.fillRect(
+      source,
+      x1: 40,
+      y1: 0,
+      x2: 79,
+      y2: 39,
+      color: image.ColorRgb8(20, 20, 240),
+    );
+    final result = image.decodeJpg(
+      await normalizer.normalize(Uint8List.fromList(image.encodePng(source))),
+    )!;
+
+    expect(result.getPixel(10, 20).r, greaterThan(200));
+    expect(result.getPixel(70, 20).b, greaterThan(200));
+  });
+
+  test('셀카 EXIF 회전을 먼저 적용하고 출력 좌표에서 반전한다', () async {
+    final source = image.Image(width: 80, height: 40);
+    image.fillRect(
+      source,
+      x1: 0,
+      y1: 0,
+      x2: 79,
+      y2: 19,
+      color: image.ColorRgb8(240, 20, 20),
+    );
+    image.fillRect(
+      source,
+      x1: 0,
+      y1: 20,
+      x2: 79,
+      y2: 39,
+      color: image.ColorRgb8(20, 20, 240),
+    );
+    source.exif.imageIfd.orientation = 6;
+
+    final result = image.decodeJpg(
+      await normalizer.normalize(
+        Uint8List.fromList(image.encodeJpg(source)),
+        mirrorHorizontally: true,
+      ),
+    )!;
+
+    expect((result.width, result.height), (40, 80));
+    expect(result.getPixel(5, 40).r, greaterThan(200));
+    expect(result.getPixel(35, 40).b, greaterThan(200));
+  });
+
   test('정규화 과정에서 선택한 커플 캐릭터를 한 번에 합성한다', () async {
     final source = image.Image(width: 120, height: 200);
     image.fill(source, color: image.ColorRgb8(255, 255, 255));

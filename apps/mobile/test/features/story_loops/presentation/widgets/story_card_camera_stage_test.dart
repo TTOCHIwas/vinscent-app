@@ -9,9 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
 import 'package:vinscent/features/story_loops/application/story_card_face_detector.dart';
 import 'package:vinscent/features/story_loops/application/story_card_face_effect.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
+import 'package:vinscent/features/story_loops/data/story_card_camera_preference_store.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_editor_action_bar.dart';
@@ -30,6 +32,92 @@ void main() {
   tearDown(() {
     cameraPlatform.close();
     CameraPlatform.instance = originalPlatform;
+  });
+
+  testWidgets('촬영 격자는 기본으로 꺼지고 켜면 촬영 프레임 안에만 표시한다', (tester) async {
+    final store = _MemoryCameraPreferences();
+    await tester.pumpWidget(_subject(preferenceStore: store));
+    await tester.pumpAndSettle();
+
+    final grid = find.byKey(const ValueKey('story-card-camera-grid'));
+    expect(grid, findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-camera-grid-toggle')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(store.enabled, isTrue);
+    expect(grid, findsOneWidget);
+    expect(
+      tester.getRect(grid),
+      tester.getRect(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-camera-grid-toggle')),
+    );
+    await tester.pumpAndSettle();
+    expect(grid, findsNothing);
+    expect(store.enabled, isFalse);
+  });
+
+  testWidgets('촬영 화면을 다시 열면 마지막 격자 선택을 복원한다', (tester) async {
+    final store = _MemoryCameraPreferences();
+    await tester.pumpWidget(_subject(preferenceStore: store));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-camera-grid-toggle')),
+    );
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      _subject(preferenceStore: store, guideAspectRatio: 1),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('story-card-camera-grid')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('story-card-camera-grid')))
+          .aspectRatio,
+      1,
+    );
+  });
+
+  testWidgets('격자 저장에 실패하면 이전 선택으로 복원하고 오류를 알린다', (tester) async {
+    final store = _MemoryCameraPreferences()..failWrites = true;
+    await tester.pumpWidget(_subject(preferenceStore: store));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-camera-grid-toggle')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('story-card-camera-grid')), findsNothing);
+    expect(find.text('격자 설정을 저장하지 못했어요.'), findsOneWidget);
+  });
+
+  testWidgets('전면 촬영만 미리보기와 같은 방향의 저장을 요청한다', (tester) async {
+    final selections = <StoryCardCameraSelection>[];
+    await tester.pumpWidget(_subject(onImageSelected: selections.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-capture')));
+    await tester.pumpAndSettle();
+
+    expect(selections.single.mirrorHorizontally, isFalse);
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-switch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-capture')));
+    await tester.pumpAndSettle();
+
+    expect(selections.last.mirrorHorizontally, isTrue);
+    expect(selections, hasLength(2));
   });
 
   testWidgets('두 손가락 핀치로 카메라 배율을 변경한다', (tester) async {
@@ -472,6 +560,8 @@ void main() {
 }
 
 Widget _subject({
+  StoryCardCameraPreferenceStore? preferenceStore,
+  ValueChanged<StoryCardCameraSelection>? onImageSelected,
   ValueChanged<StoryCardFilmState>? onFilmChanged,
   ValueChanged<StoryCardType>? onCardTypeChanged,
   StoryCardFaceDetector? faceDetector,
@@ -484,7 +574,8 @@ Widget _subject({
     home: Scaffold(
       body: StoryCardCameraStage(
         onBack: () {},
-        onImageSelected: (_) {},
+        onImageSelected: onImageSelected ?? (_) {},
+        preferenceStore: preferenceStore ?? _MemoryCameraPreferences(),
         onFilmChanged: onFilmChanged,
         initialCardType: StoryCardType.fullBleed,
         onCardTypeChanged: onCardTypeChanged,
@@ -656,6 +747,28 @@ class _FakeCameraPlatform extends CameraPlatform {
   @override
   Future<void> dispose(int cameraId) async {
     disposedCameraIds.add(cameraId);
+  }
+
+  @override
+  Future<XFile> takePicture(int cameraId) async => XFile.fromData(
+    Uint8List.fromList(image.encodeJpg(image.Image(width: 80, height: 40))),
+    name: 'capture.jpg',
+  );
+}
+
+class _MemoryCameraPreferences implements StoryCardCameraPreferenceStore {
+  bool enabled = false;
+  bool failWrites = false;
+
+  @override
+  Future<bool> readGridEnabled() async => enabled;
+
+  @override
+  Future<void> writeGridEnabled(bool value) async {
+    if (failWrites) {
+      throw StateError('write failed');
+    }
+    enabled = value;
   }
 }
 

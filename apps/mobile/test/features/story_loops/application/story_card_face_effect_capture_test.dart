@@ -7,6 +7,35 @@ import 'package:vinscent/features/story_loops/application/story_card_face_effect
 import 'package:vinscent/features/story_loops/application/story_card_face_effect_capture.dart';
 
 void main() {
+  test('셀카 합성 좌표를 반전하되 미리보기 캐릭터 부착 방향은 유지한다', () async {
+    final detector = _FakeFaceDetector(const [
+      StoryCardFaceObservation(
+        normalizedBounds: Rect.fromLTWH(0.1, 0.3, 0.2, 0.3),
+        rollRadians: 0.2,
+      ),
+    ]);
+    final asset = StoryCardCharacterAsset.fromBytes(
+      Uint8List.fromList(
+        image.encodePng(image.Image(width: 20, height: 20, numChannels: 4)),
+      ),
+    );
+
+    final result = await StoryCardFaceEffectCapture(detector: detector)
+        .detectComposition(
+          imagePath: 'selfie.jpg',
+          imageBytes: Uint8List.fromList(
+            image.encodeJpg(image.Image(width: 120, height: 200)),
+          ),
+          character: asset,
+          characterSide: StoryCardCharacterSide.right,
+          mirrorHorizontally: true,
+        );
+
+    expect(result.face.normalizedBounds.left, closeTo(0.7, 0.000001));
+    expect(result.face.rollRadians, -0.2);
+    expect(result.face.characterSide, StoryCardCharacterSide.right);
+  });
+
   test('촬영 파일에서 가장 큰 얼굴과 캐릭터를 저장용 합성 정보로 묶는다', () async {
     final detector = _FakeFaceDetector([
       const StoryCardFaceObservation(
