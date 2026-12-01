@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as image;
 import 'package:vinscent/core/drawing/widgets/app_color_sampler.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_style_controls.dart';
@@ -20,11 +21,86 @@ import 'package:vinscent/features/story_loops/data/story_card_scene.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_screen.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_drawing_controls.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_interactive_viewport.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_photo_adjustment_screen.dart';
 import '../../../support/color_picker_test_helpers.dart';
 
 void main() {
+  testWidgets('신규 카드 버리기는 홈 대신 빈 카메라로 돌아가고 다음 뒤로가기는 홈으로 간다', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/home/story',
+      routes: [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const Scaffold(body: Text('홈 화면')),
+          routes: [
+            GoRoute(
+              path: 'story',
+              builder: (_, _) => const StoryCardEditorScreen(),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storyCardEditorControllerProvider.overrideWith(
+            () => _TestStoryCardEditorController(
+              _photoDraftForType(StoryCardType.polaroid),
+            ),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const ValueKey('story-card-editor-canvas'))),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const ValueKey('story-card-editor-canvas'))),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const ValueKey('story-card-type-tool')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-editor-background-color-2')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('story-card-draft-exit-dialog')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('story-card-draft-exit-discard')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StoryCardCameraStage), findsOneWidget);
+    expect(find.text('홈 화면'), findsNothing);
+    expect(
+      tester
+          .widget<StoryCardCameraStage>(find.byType(StoryCardCameraStage))
+          .initialCardType,
+      StoryCardType.polaroid,
+    );
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('홈 화면'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('story-card-draft-exit-dialog')),
+      findsNothing,
+    );
+  });
+
   for (final confirm in [false, true]) {
     testWidgets('discard dialog preserves saved card with confirm=$confirm', (
       tester,

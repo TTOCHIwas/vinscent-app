@@ -141,6 +141,8 @@ void main() {
     expect(session.stage, StoryCardEditorStage.camera);
     expect(session.draft.hasContent, isFalse);
     expect(session.hasUnsavedChanges, isFalse);
+    expect(session.draft.scene.cardType, StoryCardType.polaroid);
+    expect(session.baselineDraft.hasDraftContent, isFalse);
   });
 
   test('clean new decorator can return to a fresh camera stage', () {
