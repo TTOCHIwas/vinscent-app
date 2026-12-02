@@ -70,9 +70,42 @@ void main() {
     try {
       shader.setFloat(2, 1);
       shader.setFloat(3, 1);
+      shader.setFloat(4, 24);
+      shader.setFloat(5, 1);
+      shader.setFloat(6, 1);
     } finally {
       shader.dispose();
     }
+  });
+
+  testWidgets('dark glass retains backdrop hue without whitening it', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final program = await ui.FragmentProgram.fromAsset(_asset);
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(
+        recorder,
+      ).drawPaint(ui.Paint()..color = const ui.Color(0xFF306F42));
+      final picture = recorder.endRecording();
+      final source = await picture.toImage(_width, _height);
+      try {
+        final pixels = await _render(
+          program,
+          source,
+          1,
+          dark: true,
+          radius: 20,
+        );
+        final center = ((_height ~/ 2) * _width + _width ~/ 2) * 4;
+        expect(pixels[center + 1], greaterThan(pixels[center] + 15));
+        expect(pixels[center + 1], lessThan(130));
+        expect(pixels[center + 3], 255);
+      } finally {
+        source.dispose();
+        picture.dispose();
+      }
+    });
   });
 
   testWidgets(
@@ -149,13 +182,18 @@ void main() {
 Future<Uint8List> _render(
   ui.FragmentProgram program,
   ui.Image source,
-  double strength,
-) async {
+  double strength, {
+  bool dark = false,
+  double radius = -1,
+}) async {
   final shader = program.fragmentShader()
     ..setFloat(0, _width.toDouble())
     ..setFloat(1, _height.toDouble())
     ..setFloat(2, 1)
     ..setFloat(3, strength)
+    ..setFloat(4, radius)
+    ..setFloat(5, dark ? 1 : 0)
+    ..setFloat(6, 0)
     ..setImageSampler(0, source);
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawRect(
