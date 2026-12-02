@@ -399,6 +399,8 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
         currentDate != oldDelegate.currentDate ||
         metrics.expandedExtent != oldDelegate.metrics.expandedExtent ||
         metrics.standardExtent != oldDelegate.metrics.standardExtent ||
+        metrics.expandedBottomClearance !=
+            oldDelegate.metrics.expandedBottomClearance ||
         detailHeaderExtent != oldDelegate.detailHeaderExtent ||
         calendarTransitionKey != oldDelegate.calendarTransitionKey ||
         calendarTransitionDirection !=

@@ -6,10 +6,17 @@ class CalendarMonthLayoutMetrics {
   const CalendarMonthLayoutMetrics._({
     required this.expandedExtent,
     required this.standardExtent,
+    required this.expandedBottomClearance,
   });
 
-  factory CalendarMonthLayoutMetrics.forViewport(double viewportExtent) {
-    final expandedExtent = math.max(viewportExtent, weeklyCalendarExtent);
+  factory CalendarMonthLayoutMetrics.forViewport(
+    double viewportExtent, {
+    double expandedBottomClearance = 0,
+  }) {
+    final minimumExpandedExtent = expandedBottomClearance > 0
+        ? _expandedFixedHeight + expandedBottomClearance + standardRowHeight * 6
+        : weeklyCalendarExtent;
+    final expandedExtent = math.max(viewportExtent, minimumExpandedExtent);
     final standardExtent = math.max(
       weeklyCalendarExtent,
       math.min(
@@ -20,6 +27,7 @@ class CalendarMonthLayoutMetrics {
     return CalendarMonthLayoutMetrics._(
       expandedExtent: expandedExtent,
       standardExtent: standardExtent,
+      expandedBottomClearance: expandedBottomClearance,
     );
   }
 
@@ -41,10 +49,14 @@ class CalendarMonthLayoutMetrics {
 
   final double expandedExtent;
   final double standardExtent;
+  final double expandedBottomClearance;
 
   double get weeklyExtent => weeklyCalendarExtent;
 
-  double get expandedRowHeight => (expandedExtent - _expandedFixedHeight) / 6;
+  double get expandedRowHeight => math.max(
+    0,
+    (expandedExtent - _expandedFixedHeight - expandedBottomClearance) / 6,
+  );
 
   double get standardScrollOffset => expandedExtent - standardExtent;
 

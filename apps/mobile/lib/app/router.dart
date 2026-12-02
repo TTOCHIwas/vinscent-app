@@ -14,6 +14,7 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/boot/presentation/boot_screen.dart';
 import '../features/calendar/presentation/couple_calendar_event_editor_screen.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
+import '../features/calendar/data/calendar_quick_event_input.dart';
 import '../features/characters/presentation/character_editor_screen.dart';
 import '../features/couple/application/couple_controller.dart';
 import '../features/couple/presentation/couple_entry_screen.dart';
@@ -238,6 +239,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       );
                       return CoupleCalendarEventEditorScreen.create(
                         initialDate: initialDate ?? DateTime.now(),
+                        quickInput: state.extra is CalendarQuickEventInput
+                            ? state.extra as CalendarQuickEventInput
+                            : null,
                       );
                     },
                   ),

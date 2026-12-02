@@ -16,8 +16,9 @@ import '../../couple/application/couple_controller.dart';
 import '../application/couple_calendar_event_editor_service.dart';
 import '../application/couple_calendar_event_realtime_controller.dart';
 import '../data/couple_calendar_event.dart';
-import '../data/couple_calendar_event_failure.dart';
+import '../data/calendar_quick_event_input.dart';
 import '../data/couple_calendar_event_repository.dart';
+import 'calendar_event_failure_message.dart';
 import 'widgets/calendar_event_date_picker_sheet.dart';
 import 'widgets/calendar_event_reminder_offset_sheet.dart';
 import 'widgets/couple_calendar_event_basic_form.dart';
@@ -27,15 +28,18 @@ class CoupleCalendarEventEditorScreen extends ConsumerStatefulWidget {
   const CoupleCalendarEventEditorScreen.create({
     super.key,
     required this.initialDate,
+    this.quickInput,
   }) : eventId = null;
 
   const CoupleCalendarEventEditorScreen.edit({
     super.key,
     required String this.eventId,
-  }) : initialDate = null;
+  }) : initialDate = null,
+       quickInput = null;
 
   final String? eventId;
   final DateTime? initialDate;
+  final CalendarQuickEventInput? quickInput;
 
   bool get isCreating => eventId == null;
 
@@ -70,7 +74,12 @@ class _CoupleCalendarEventEditorScreenState
     super.initState();
     _eventId = widget.eventId ?? const Uuid().v4();
     _selectedDate = calendarDateOnly(widget.initialDate ?? DateTime.now());
-    _titleController = TextEditingController()..addListener(_handleChanged);
+    _titleController = TextEditingController(text: widget.quickInput?.title)
+      ..addListener(_handleChanged);
+    if (widget.quickInput case final input?) {
+      _reminder = input.reminder;
+      _step = _CalendarEventEditorStep.extras;
+    }
     _memoController = TextEditingController()..addListener(_handleChanged);
     _drawingController = AppDrawingController()..addListener(_handleChanged);
     if (!widget.isCreating) {
@@ -193,9 +202,10 @@ class _CoupleCalendarEventEditorScreenState
               expectedRevision: _existingEvent?.revision,
               removeArtwork: false,
               reminder:
-                  _isReminderUnavailable(
-                    calendarDateOnly(couple.effectiveCurrentDate),
-                  )
+                  widget.quickInput == null &&
+                      _isReminderUnavailable(
+                        calendarDateOnly(couple.effectiveCurrentDate),
+                      )
                   ? const CoupleCalendarEventReminder.disabled()
                   : _reminder,
             ),
@@ -206,11 +216,11 @@ class _CoupleCalendarEventEditorScreenState
           .read(coupleCalendarEventRealtimeControllerProvider.notifier)
           .refreshReadModels();
       if (mounted) {
-        _close();
+        _close(saved: true);
       }
     } catch (error) {
       if (mounted) {
-        _showMessage(_saveFailureMessage(error));
+        _showMessage(calendarEventSaveFailureMessage(error));
       }
     } finally {
       if (mounted) {
@@ -234,8 +244,12 @@ class _CoupleCalendarEventEditorScreenState
     final isReminderUnavailable = _isReminderUnavailable(today);
 
     return PopScope(
-      canPop: _step == _CalendarEventEditorStep.basic,
+      canPop:
+          !_isSaving &&
+          (widget.quickInput != null ||
+              _step == _CalendarEventEditorStep.basic),
       onPopInvokedWithResult: (didPop, result) {
+        if (_isSaving) return;
         if (!didPop && _step == _CalendarEventEditorStep.extras) {
           _showBasicStep();
         }
@@ -344,6 +358,11 @@ class _CoupleCalendarEventEditorScreenState
   }
 
   void _handleBackPressed() {
+    if (_isSaving) return;
+    if (widget.quickInput != null) {
+      _close();
+      return;
+    }
     if (_step == _CalendarEventEditorStep.extras) {
       _showBasicStep();
       return;
@@ -419,9 +438,9 @@ class _CoupleCalendarEventEditorScreenState
     }
   }
 
-  void _close() {
+  void _close({bool saved = false}) {
     if (context.canPop()) {
-      context.pop();
+      context.pop(saved);
     } else {
       context.go('/calendar');
     }
@@ -436,28 +455,6 @@ class _CoupleCalendarEventEditorScreenState
   bool _isReminderUnavailable(DateTime currentDate) {
     return _repeatRule == CoupleCalendarEventRepeatRule.none &&
         _selectedDate.isBefore(currentDate);
-  }
-
-  String _saveFailureMessage(Object error) {
-    if (error is! CoupleCalendarEventRepositoryException) {
-      return '일정을 저장하지 못했어요';
-    }
-    return switch (error.reason) {
-      CoupleCalendarEventFailureReason.invalidTitle =>
-        '제목은 1자 이상 30자 이하로 입력해 주세요',
-      CoupleCalendarEventFailureReason.invalidMemo => '메모는 500자 이하로 입력해 주세요',
-      CoupleCalendarEventFailureReason.reminderInPast =>
-        '지난 일정에는 알림을 설정할 수 없어요',
-      CoupleCalendarEventFailureReason.beforeRelationshipStart =>
-        '처음 만난 날 이후의 날짜를 선택해 주세요',
-      CoupleCalendarEventFailureReason.conflict =>
-        '상대방이 일정을 먼저 수정했어요. 다시 열어 주세요',
-      CoupleCalendarEventFailureReason.artworkMissing ||
-      CoupleCalendarEventFailureReason.storage => '그림을 저장하지 못했어요',
-      CoupleCalendarEventFailureReason.requestTimeout =>
-        '요청 시간이 초과됐어요. 다시 시도해 주세요',
-      _ => '일정을 저장하지 못했어요',
-    };
   }
 }
 

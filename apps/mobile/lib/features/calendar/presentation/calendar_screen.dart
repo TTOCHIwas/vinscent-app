@@ -19,6 +19,8 @@ import '../../monthly_retrospective/application/monthly_retrospective_controller
 import '../../monthly_retrospective/application/monthly_retrospective_availability_provider.dart';
 import '../../monthly_retrospective/presentation/widgets/monthly_retrospective_action.dart';
 import '../../shell/presentation/widgets/shell_bottom_bar_visibility_notification.dart';
+import '../../shell/presentation/widgets/app_bottom_bar.dart';
+import '../application/calendar_date_has_content_provider.dart';
 import '../application/calendar_cell_preview_mode_controller.dart';
 import '../application/couple_default_calendar_event_resolver.dart';
 import '../application/couple_member_birthday_provider.dart';
@@ -36,6 +38,7 @@ import 'widgets/calendar_cell_preview_filter_button.dart';
 import 'widgets/calendar_detail_date_header.dart';
 import 'widgets/calendar_responsive_month.dart';
 import 'widgets/calendar_selected_day_detail.dart';
+import 'widgets/calendar_quick_event_composer.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key, this.initialDate});
@@ -57,7 +60,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _visibleMonth;
   DateTime? _selectedDate;
   CalendarMonthLayoutMetrics? _layoutMetrics;
-  CalendarViewportState _viewportState = CalendarViewportState.standard;
+  final _viewportStateNotifier = ValueNotifier(CalendarViewportState.standard);
+  CalendarViewportState get _viewportState => _viewportStateNotifier.value;
+  set _viewportState(CalendarViewportState state) =>
+      _viewportStateNotifier.value = state;
+  int _dateSelectionGeneration = 0;
   _CalendarGestureSession? _activeGesture;
   bool _didSetInitialScrollPosition = false;
   bool _isMetricAdjustmentScheduled = false;
@@ -118,6 +125,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _viewportStateNotifier.dispose();
     super.dispose();
   }
 
@@ -136,6 +144,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ref.watch(publicHolidayMonthProvider(_visibleMonth)).asData?.value ??
         const <DateTime, PublicHoliday>{};
     final bottomNavigationClearance = MediaQuery.paddingOf(context).bottom;
+    final composerBottomGap = AppBottomBar.bottomGapFor(
+      platform: Theme.of(context).platform,
+      bottomInset: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? 0
+          : MediaQuery.viewPaddingOf(context).bottom,
+    );
 
     return couple.when(
       loading: () => const _CenteredLoader(),
@@ -227,6 +241,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 builder: (context, constraints) {
                   final metrics = CalendarMonthLayoutMetrics.forViewport(
                     constraints.maxHeight,
+                    expandedBottomClearance: couple.canEditSharedData
+                        ? CalendarQuickEventComposer.heightFor(context) +
+                              composerBottomGap +
+                              8
+                        : 0,
                   );
                   final detailHeaderExtent =
                       CalendarDetailDateHeader.resolveExtent(
@@ -353,7 +372,32 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           key: const Key('calendar-initial-reveal'),
           duration: calendarInitialRevealDuration,
           curve: calendarContentRevealCurve,
-          child: content,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              content,
+              if (couple.canEditSharedData && selectedDate != null)
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: composerBottomGap,
+                  child: ValueListenableBuilder<CalendarViewportState>(
+                    valueListenable: _viewportStateNotifier,
+                    child: CalendarQuickEventComposer(
+                      selectedDate: selectedDate,
+                    ),
+                    builder: (context, state, child) => Visibility(
+                      visible: state == CalendarViewportState.expanded,
+                      maintainState: true,
+                      child: ExcludeFocus(
+                        excluding: state != CalendarViewportState.expanded,
+                        child: child!,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -372,11 +416,51 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _handleDatePressed(DateTime date) {
     if (!_isCurrentRoute) return;
     final selectedDate = calendarDateOnly(date);
+    final selectionGeneration = ++_dateSelectionGeneration;
+    final wasExpanded = _viewportState == CalendarViewportState.expanded;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _selectedDate = selectedDate;
     });
     _replaceCalendarRoute(selectedDate);
-    unawaited(_openSelectedDateDetail());
+    if (wasExpanded) {
+      unawaited(
+        _openExpandedDateIfHasContent(selectedDate, selectionGeneration),
+      );
+    } else {
+      unawaited(_openSelectedDateDetail());
+    }
+  }
+
+  Future<void> _openExpandedDateIfHasContent(
+    DateTime date,
+    int selectionGeneration,
+  ) async {
+    final gestureGeneration = _gestureGeneration;
+    final provider = calendarDateHasContentProvider(date);
+    final subscription = ref.listenManual(provider, (_, _) {});
+    bool isCurrentSelection() =>
+        mounted &&
+        _isCurrentRoute &&
+        selectionGeneration == _dateSelectionGeneration &&
+        gestureGeneration == _gestureGeneration &&
+        _selectedDate == date &&
+        _viewportState == CalendarViewportState.expanded;
+    try {
+      final hasContent = await ref.read(provider.future);
+      if (!mounted) return;
+      if (hasContent && isCurrentSelection()) {
+        await _openSelectedDateDetail();
+      }
+    } catch (_) {
+      if (mounted && isCurrentSelection()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('기록과 일정을 확인하지 못했어요. 날짜를 다시 눌러 주세요')),
+        );
+      }
+    } finally {
+      subscription.close();
+    }
   }
 
   Future<void> _openSelectedDateDetail() async {
