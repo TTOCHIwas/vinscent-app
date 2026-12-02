@@ -53,6 +53,61 @@ MonthlyRetrospective _retrospective({
 });
 
 void main() {
+  testWidgets('keeps an empty selected date expanded with quick event input', (
+    tester,
+  ) async {
+    final router = await pumpCalendar(
+      tester,
+      repository: FakeStoryLoopReadRepository(),
+    );
+    final scroll = find.byKey(const Key('calendar-scroll-view'));
+    await tester.drag(scroll, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('9').first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(0, 0.5));
+    expect(router.routeInformationProvider.value.uri.queryParameters['date'], '2026-05-09');
+    expect(find.byKey(const Key('calendar-quick-event-input')).hitTestable(), findsOneWidget);
+  });
+
+  for (final mode in CalendarCellPreviewMode.values) {
+    testWidgets('opens a date with records while expanded in ${mode.name}', (
+      tester,
+    ) async {
+      await pumpCalendar(
+        tester,
+        repository: FakeStoryLoopReadRepository(details: {DateTime(2026, 5, 5): completedDetail}),
+        previewMode: mode,
+      );
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5').first);
+      await tester.pumpAndSettle();
+      final metrics = CalendarMonthLayoutMetrics.forViewport(tester.getSize(scroll).height);
+      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(metrics.weeklyScrollOffset, 0.5));
+      expect(find.byKey(const Key('calendar-quick-event-input')).hitTestable(), findsNothing);
+    });
+
+    testWidgets('opens a date with an event while expanded in ${mode.name}', (
+      tester,
+    ) async {
+      await pumpCalendar(
+        tester,
+        repository: FakeStoryLoopReadRepository(),
+        previewMode: mode,
+        calendarEvents: [calendarEvent(id: 'event', title: '산책', date: DateTime(2026, 5, 9))],
+      );
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9').first);
+      await tester.pumpAndSettle();
+      final metrics = CalendarMonthLayoutMetrics.forViewport(tester.getSize(scroll).height);
+      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(metrics.weeklyScrollOffset, 0.5));
+    });
+  }
+
   for (final width in [320.0, 390.0]) {
     testWidgets(
       'keeps month centered at $width with and without recap action',
