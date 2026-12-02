@@ -1076,7 +1076,6 @@ class _HomeStoryCardStackThumbnailState
             width: previewWidth,
             cardType: card.cardType,
             layoutVersion: card.layoutVersion,
-            cornerRadius: 0,
             showShadow: false,
             onTap: widget.onTap,
             semanticsLabel:
@@ -1108,6 +1107,11 @@ class _HomeStoryCardStackThumbnailState
                         height: previewWidth / card.canvasAspectRatio,
                         decoration: const BoxDecoration(
                           color: AppColors.white,
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(
+                              StoryCardPreviewSurface.defaultCornerRadius,
+                            ),
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Color(0x1F000000),
@@ -1124,6 +1128,9 @@ class _HomeStoryCardStackThumbnailState
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
                     border: Border.all(color: AppColors.settingsDivider),
+                    borderRadius: BorderRadius.circular(
+                      StoryCardPreviewSurface.defaultCornerRadius,
+                    ),
                   ),
                   child: surface,
                 ),

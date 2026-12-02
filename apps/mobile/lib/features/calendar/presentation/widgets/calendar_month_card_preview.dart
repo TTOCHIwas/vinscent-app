@@ -168,7 +168,9 @@ class _MonthStorySurface extends StatelessWidget {
             surfaceBuilder: (context, image) => DecoratedBox(
               decoration: const BoxDecoration(
                 color: AppColors.white,
-                borderRadius: BorderRadius.zero,
+                borderRadius: BorderRadius.all(
+                  Radius.circular(StoryCardPreviewSurface.defaultCornerRadius),
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Color(0x28000000),
@@ -178,7 +180,9 @@ class _MonthStorySurface extends StatelessWidget {
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(2.4),
+                borderRadius: BorderRadius.circular(
+                  StoryCardPreviewSurface.defaultCornerRadius,
+                ),
                 child: image,
               ),
             ),

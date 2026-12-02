@@ -1862,7 +1862,7 @@ void main() {
     },
   );
 
-  testWidgets('여러 장의 홈 카드는 각진 비정형 더미로 표시한다', (tester) async {
+  testWidgets('여러 장의 홈 카드는 작은 라운드를 적용한 비정형 더미로 표시한다', (tester) async {
     await _pumpHome(
       tester,
       couple: _activeCouple,
@@ -1935,10 +1935,15 @@ void main() {
     );
     expect(frontBorderDecoration.boxShadow, isNull);
     expect((imageFrame.decoration as BoxDecoration).boxShadow, isNull);
-    expect(clip.borderRadius, BorderRadius.zero);
+    expect(
+      clip.borderRadius,
+      BorderRadius.circular(StoryCardPreviewSurface.defaultCornerRadius),
+    );
+    expect(frontBorderDecoration.borderRadius, clip.borderRadius);
     expect(backLayer.transform.storage[1], isNegative);
     expect(furthestBackLayer.transform.storage[1], isPositive);
     expect(backLayerDecoration.color, AppColors.white);
+    expect(backLayerDecoration.borderRadius, clip.borderRadius);
     expect(backLayerDecoration.border, isNull);
     expect(backLayerDecoration.boxShadow, isNotEmpty);
   });

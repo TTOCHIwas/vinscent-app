@@ -16,7 +16,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.surfaceKey,
     this.onTap,
     this.semanticsLabel,
-    this.cornerRadius = 1,
+    this.cornerRadius = defaultCornerRadius,
     this.showShadow = true,
     this.aspectRatioOverride,
     this.isLoading = false,
@@ -49,6 +49,8 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final bool gaplessPlayback;
   final bool animateReveal;
   final VoidCallback? onImageReady;
+
+  static const defaultCornerRadius = 0.8;
 
   static const shadows = [
     BoxShadow(color: Color(0x12000000), blurRadius: 8, offset: Offset(0, 4)),
