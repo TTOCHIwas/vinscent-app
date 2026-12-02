@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
@@ -7,15 +8,10 @@ Future<Color?> showAppHsvColorPickerSheet({
   required BuildContext context,
   required Color initialColor,
 }) {
-  return showModalBottomSheet<Color>(
+  return showAppGlassBottomSheet<Color>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) => AppHsvColorPickerSheet(initialColor: initialColor),
   );
 }

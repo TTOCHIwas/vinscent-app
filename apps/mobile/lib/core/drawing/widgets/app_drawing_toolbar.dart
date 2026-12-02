@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../presentation/widgets/app_glass_surface.dart';
+import '../../presentation/widgets/app_glass_icon_button.dart';
 
 import '../../assets/app_icons.dart';
 import '../../presentation/widgets/app_svg_icon.dart';
-import '../../theme/app_colors.dart';
 import '../app_drawing.dart';
 
 class AppDrawingToolbar extends StatelessWidget {
@@ -71,63 +72,63 @@ class AppDrawingToolbar extends StatelessWidget {
         onPressed: !isReadOnly && canUndo ? onUndoPressed : null,
       ),
     ];
-    return Material(
-      key: ValueKey('$keyPrefix-toolbar'),
-      color:
-          backgroundColor ??
-          (brightness == Brightness.light
-              ? AppColors.background
-              : const Color(0x33000000)),
-      child: SizedBox(
-        key: ValueKey('$keyPrefix-top-controls'),
-        height: height,
-        width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              ?leading,
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final gap =
-                        ((constraints.maxWidth - tools.length * 48) /
-                                (tools.length - 1))
-                            .clamp(0.0, 6.0);
-                    final row = Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < tools.length; i++) ...[
-                          if (i > 0) SizedBox(width: gap),
-                          tools[i],
+    return AppGlassSurface(
+      brightness: brightness,
+      cornerRadius: 28,
+      child: Material(
+        key: ValueKey('$keyPrefix-toolbar'),
+        color: Colors.transparent,
+        child: SizedBox(
+          key: ValueKey('$keyPrefix-top-controls'),
+          height: height,
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                ?leading,
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final gap =
+                          ((constraints.maxWidth - tools.length * 48) /
+                                  (tools.length - 1))
+                              .clamp(0.0, 6.0);
+                      final row = Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < tools.length; i++) ...[
+                            if (i > 0) SizedBox(width: gap),
+                            tools[i],
+                          ],
                         ],
-                      ],
-                    );
-                    return Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: constraints.maxWidth < tools.length * 48
-                          ? SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: row,
-                            )
-                          : row,
-                    );
-                  },
+                      );
+                      return Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: constraints.maxWidth < tools.length * 48
+                            ? SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: row,
+                              )
+                            : row,
+                      );
+                    },
+                  ),
                 ),
-              ),
-              if (onClearPressed != null) ...[
-                const SizedBox(width: 24),
-                AppDrawingToolButton(
-                  brightness: brightness,
-                  showContrastShadow: showContrastShadow,
-                  buttonKey: ValueKey('$keyPrefix-clear'),
-                  tooltip: '전체 삭제',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: !isReadOnly && canClear ? onClearPressed : null,
-                ),
+                if (onClearPressed != null) ...[
+                  const SizedBox(width: 24),
+                  AppDrawingToolButton(
+                    brightness: brightness,
+                    showContrastShadow: showContrastShadow,
+                    buttonKey: ValueKey('$keyPrefix-clear'),
+                    tooltip: '전체 삭제',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: !isReadOnly && canClear ? onClearPressed : null,
+                  ),
+                ],
+                ?trailing,
               ],
-              ?trailing,
-            ],
+            ),
           ),
         ),
       ),
@@ -157,7 +158,6 @@ class AppDrawingToolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isLight = brightness == Brightness.light;
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -173,35 +173,13 @@ class AppDrawingToolButton extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: 48,
-        child: IconButton(
-          key: buttonKey,
+        child: AppGlassIconButton(
+          buttonKey: buttonKey,
           tooltip: tooltip,
           onPressed: onPressed,
           icon: icon,
-          color: isLight
-              ? AppColors.textPrimary
-              : isSelected
-              ? Colors.black
-              : Colors.white,
-          disabledColor: isLight
-              ? AppColors.actionDisabledContent
-              : Colors.white38,
-          style: IconButton.styleFrom(
-            shape: const CircleBorder(),
-            backgroundColor: isLight
-                ? isSelected
-                      ? AppColors.formSurface
-                      : Colors.transparent
-                : isSelected
-                ? Colors.white
-                : const Color(0x52000000),
-            disabledBackgroundColor: isLight
-                ? Colors.transparent
-                : const Color(0x33000000),
-            side: isLight
-                ? BorderSide.none
-                : BorderSide(color: isSelected ? Colors.white : Colors.white38),
-          ),
+          brightness: brightness,
+          selected: isSelected,
         ),
       ),
     );

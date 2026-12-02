@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -10,14 +11,9 @@ Future<CalendarEventAction?> showCalendarEventActionSheet({
   required String eventId,
   bool showReport = false,
 }) {
-  return showModalBottomSheet<CalendarEventAction>(
+  return showAppGlassBottomSheet<CalendarEventAction>(
     context: context,
     useRootNavigator: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) =>
         CalendarEventActionSheet(eventId: eventId, showReport: showReport),
   );

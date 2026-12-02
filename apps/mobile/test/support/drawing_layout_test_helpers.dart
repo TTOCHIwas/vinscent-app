@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_width_slider.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_style_controls.dart';
 import 'package:vinscent/core/presentation/widgets/app_page_header.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 
 void expectSharedDrawingLayout(
@@ -48,7 +49,14 @@ void expectSharedDrawingLayout(
         )
         .first,
   );
-  expect(surface.color, AppColors.background);
+  expect(surface.color, Colors.transparent);
+  expect(
+    find.descendant(
+      of: find.byType(AppDrawingStyleControls),
+      matching: find.byType(AppGlassSurface),
+    ),
+    findsOneWidget,
+  );
   expect(width.height, 48);
   expect(canvasRect.width, closeTo(canvasRect.height, .001));
   expect(slider.canvasExtent, closeTo(canvasRect.width, .001));

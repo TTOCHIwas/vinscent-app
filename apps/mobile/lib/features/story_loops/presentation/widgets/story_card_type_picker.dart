@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/app_glass_selection.dart';
+import '../../../../core/theme/app_colors.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_type.dart';
@@ -78,7 +80,9 @@ class _StoryCardTypeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = isSelected ? Colors.white : const Color(0xA6FFFFFF);
+    final labelColor = isSelected
+        ? AppColors.brandAction
+        : const Color(0xD9FFFFFF);
     return Semantics(
       button: true,
       selected: isSelected,
@@ -86,25 +90,28 @@ class _StoryCardTypeButton extends StatelessWidget {
       child: InkResponse(
         onTap: onPressed,
         radius: 34,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            StoryCardTypeIcon(type: type, size: 25, color: Colors.white),
-            const SizedBox(height: 5),
-            Text(
-              type.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.fade,
-              softWrap: false,
-              style: TextStyle(
-                color: labelColor,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                height: AppTypography.bodyLineHeight,
-                letterSpacing: 0,
+        child: AppGlassSelection(
+          selected: isSelected,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              StoryCardTypeIcon(type: type, size: 25, color: Colors.white),
+              const SizedBox(height: 5),
+              Text(
+                type.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+                style: TextStyle(
+                  color: labelColor,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  height: AppTypography.bodyLineHeight,
+                  letterSpacing: 0,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ class MonthlyRetrospectiveScreenState
     final discard =
         await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppGlassAlertDialog(
             title: const Text('작성 중인 답변이 있어요'),
             content: const Text('저장하지 않고 월간 회고를 닫을까요?'),
             actions: [

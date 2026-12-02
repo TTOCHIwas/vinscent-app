@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -14,12 +15,11 @@ Future<DateTime?> showAppDatePickerSheet({
   required DateTime minDate,
   required DateTime maxDate,
 }) {
-  return showModalBottomSheet<DateTime>(
+  return showAppGlassBottomSheet<DateTime>(
     context: context,
     useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (context) => AppDatePickerSheet(
       title: title,
       initialDate: initialDate,
@@ -71,7 +71,7 @@ class _AppDatePickerSheetState extends State<AppDatePickerSheet> {
 
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.background,
+        color: Colors.transparent,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(

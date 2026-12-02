@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/app_glass_icon_button.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -1150,22 +1151,15 @@ class _CameraAuxiliaryButton extends StatelessWidget {
         label: tooltip,
         child: SizedBox.square(
           dimension: 54,
-          child: Material(
-            color: isEnabled
-                ? const Color(0x52000000)
-                : const Color(0x26000000),
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onPressed,
-              child: Center(
-                child: AnimatedOpacity(
-                  opacity: isEnabled ? 1 : 0.45,
-                  duration: const Duration(milliseconds: 160),
-                  child: child,
-                ),
-              ),
+          child: AppGlassIconButton(
+            tooltip: tooltip,
+            onPressed: onPressed,
+            icon: AnimatedOpacity(
+              opacity: isEnabled ? 1 : 0.45,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              child: child,
             ),
           ),
         ),

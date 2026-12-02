@@ -344,7 +344,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('create-slot'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsNothing,
+    );
   });
 
   testWidgets('a read-only library exposes artwork viewing only', (

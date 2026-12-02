@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/app_glass_selection.dart';
+import '../../../../core/theme/app_colors.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_film_look.dart';
@@ -61,28 +63,35 @@ class _FilmLookButton extends StatelessWidget {
       child: InkResponse(
         onTap: onPressed,
         radius: 30,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: isSelected ? 16 : 4,
-              height: 2,
-              color: isSelected ? Colors.white : Colors.transparent,
-            ),
-            const SizedBox(height: 7),
-            Text(
-              look.label,
-              maxLines: 1,
-              style: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                height: AppTypography.bodyLineHeight,
-                letterSpacing: 0,
+        child: AppGlassSelection(
+          selected: isSelected,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 140),
+                width: isSelected ? 16 : 4,
+                height: 2,
+                color: isSelected ? AppColors.brandAction : Colors.transparent,
               ),
-            ),
-          ],
+              const SizedBox(height: 7),
+              Text(
+                look.label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: isSelected
+                      ? AppColors.brandAction
+                      : const Color(0xD9FFFFFF),
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  height: AppTypography.bodyLineHeight,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

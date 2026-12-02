@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/presentation/widgets/app_glass_surface.dart';
+import '../../../../core/presentation/widgets/app_glass_selection.dart';
+import '../../../../core/theme/app_colors.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_camera_effect.dart';
@@ -36,11 +39,9 @@ class _StoryCardCameraStyleSelectorState
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xB3000000),
-            borderRadius: BorderRadius.circular(6),
-          ),
+        child: AppGlassSurface(
+          brightness: Brightness.dark,
+          cornerRadius: 28,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -143,7 +144,9 @@ class _StyleTabButton extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.white : const Color(0x8FFFFFFF),
+              color: isSelected
+                  ? AppColors.brandAction
+                  : const Color(0xCFFFFFFF),
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               height: AppTypography.bodyLineHeight,
@@ -179,37 +182,44 @@ class _StyleChoiceButton extends StatelessWidget {
       child: InkResponse(
         onTap: onPressed,
         radius: 30,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: isSelected ? 16 : 4,
-              height: 2,
-              color: isSelected ? Colors.white : Colors.transparent,
-            ),
-            const SizedBox(height: 7),
-            if (isLoading)
-              const SizedBox.square(
-                dimension: 15,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 1.5,
-                ),
-              )
-            else
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  height: AppTypography.bodyLineHeight,
-                  letterSpacing: 0,
-                ),
+        child: AppGlassSelection(
+          selected: isSelected,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 140),
+                width: isSelected ? 16 : 4,
+                height: 2,
+                color: isSelected ? AppColors.brandAction : Colors.transparent,
               ),
-          ],
+              const SizedBox(height: 7),
+              if (isLoading)
+                const SizedBox.square(
+                  dimension: 15,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 1.5,
+                  ),
+                )
+              else
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppColors.brandAction
+                        : const Color(0xD9FFFFFF),
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    height: AppTypography.bodyLineHeight,
+                    letterSpacing: 0,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

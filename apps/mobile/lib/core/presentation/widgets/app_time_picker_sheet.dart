@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -10,12 +11,11 @@ Future<TimeOfDay?> showAppTimePickerSheet({
   required String title,
   required TimeOfDay initialTime,
 }) {
-  return showModalBottomSheet<TimeOfDay>(
+  return showAppGlassBottomSheet<TimeOfDay>(
     context: context,
     useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (context) =>
         AppTimePickerSheet(title: title, initialTime: initialTime),
   );
@@ -48,7 +48,7 @@ class _AppTimePickerSheetState extends State<AppTimePickerSheet> {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.background,
+        color: Colors.transparent,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(

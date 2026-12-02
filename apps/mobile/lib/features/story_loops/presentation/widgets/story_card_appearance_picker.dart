@@ -28,12 +28,12 @@ class StoryCardAppearancePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StoryCardPickerSurface(
-      surfaceKey: const ValueKey('story-card-appearance-picker-surface'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        StoryCardPickerSurface(
+          surfaceKey: const ValueKey('story-card-appearance-picker-surface'),
+          child: SizedBox(
             height: 68,
             child: StoryCardTypeOptions(
               selectedType: selectedType,
@@ -41,12 +41,11 @@ class StoryCardAppearancePicker extends StatelessWidget {
               keyPrefix: typeKeyPrefix,
             ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: storyCardPickerDividerColor,
-          ),
-          SizedBox(
+        ),
+        const SizedBox(height: 8),
+        StoryCardPickerSurface(
+          surfaceKey: const ValueKey('story-card-background-picker-surface'),
+          child: SizedBox(
             height: 60,
             child: _StoryCardBackgroundOptions(
               selectedColor: selectedBackgroundColor,
@@ -55,8 +54,8 @@ class StoryCardAppearancePicker extends StatelessWidget {
               keyPrefix: backgroundKeyPrefix,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -17,14 +18,9 @@ Future<RecordingSlotAction?> showRecordingSlotActionSheet({
   required bool showReport,
   required bool showDelete,
 }) {
-  return showModalBottomSheet<RecordingSlotAction>(
+  return showAppGlassBottomSheet<RecordingSlotAction>(
     context: context,
     useRootNavigator: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) => RecordingSlotActionSheet(
       slotId: slotId,
       artworkAction: artworkAction,

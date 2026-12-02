@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -1261,15 +1262,11 @@ class _StoryCardEditorContentState
     if (!mounted) {
       return;
     }
-    final selected = await showModalBottomSheet<StoryCardLocalDraftSummary>(
+    final selected = await showAppGlassBottomSheet<StoryCardLocalDraftSummary>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.72,
-      ),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (sheetContext) => StoryCardLocalDraftSheet(
         drafts: _localDrafts,

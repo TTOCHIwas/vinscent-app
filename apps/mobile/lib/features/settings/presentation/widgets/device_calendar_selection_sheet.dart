@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -8,14 +9,9 @@ Future<DeviceCalendarDescriptor?> showDeviceCalendarSelectionSheet({
   required BuildContext context,
   required List<DeviceCalendarDescriptor> calendars,
 }) {
-  return showModalBottomSheet<DeviceCalendarDescriptor>(
+  return showAppGlassBottomSheet<DeviceCalendarDescriptor>(
     context: context,
     useRootNavigator: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) => SafeArea(
       top: false,
       child: Padding(

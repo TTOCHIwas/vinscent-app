@@ -42,7 +42,10 @@ void main() {
       await tester.tap(find.text('열기'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((widget) => widget is AlertDialog),
+        findsOneWidget,
+      );
       expect(find.text('항목을 삭제할까요?'), findsOneWidget);
       expect(find.text('삭제하면 복구할 수 없어요.'), findsOneWidget);
       expect(rootObserver.pushedRoutes.last, isA<DialogRoute<dynamic>>());
@@ -97,7 +100,10 @@ void main() {
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
     expect(result, isFalse);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsNothing,
+    );
   });
 
   for (final destructive in [true, false]) {
@@ -180,7 +186,10 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await _openConfirmation(tester, textScale: layout.scale);
 
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((widget) => widget is AlertDialog),
+        findsOneWidget,
+      );
       final surface = tester.getRect(
         find
             .descendant(
@@ -218,7 +227,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.byWidgetPredicate((widget) => widget is AlertDialog),
+        findsNothing,
+      );
     });
   }
 
@@ -311,7 +323,10 @@ void main() {
       message: List.filled(12, '삭제한 데이터는 복구할 수 없어요.').join('\n'),
       onResult: (value) => result = value,
     );
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsOneWidget,
+    );
     expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('app-confirmation-confirm')));

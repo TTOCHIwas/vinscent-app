@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
+import '../../../../core/presentation/widgets/app_glass_icon_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/widgets/home_hanging_story_cards.dart';
 import '../../../safety/data/safety_report.dart';
@@ -176,11 +177,10 @@ class _StoryCardStackOverlayState
                 Positioned(
                   top: 0,
                   left: 0,
-                  child: IconButton(
-                    key: const Key('story-card-stack-close'),
+                  child: AppGlassIconButton(
+                    buttonKey: const Key('story-card-stack-close'),
                     tooltip: '카드 상세 닫기',
                     onPressed: () => Navigator.of(context).pop(),
-                    color: AppColors.textInverse,
                     icon: const Icon(Icons.close_rounded, size: 28),
                   ),
                 ),
@@ -209,13 +209,13 @@ class _StoryCardStackOverlayState
                       opacity: currentItem.canFeature ? 1 : 0,
                       child: IgnorePointer(
                         ignoring: !currentItem.canFeature || _isMutating,
-                        child: IconButton(
-                          key: const Key('story-card-stack-feature'),
+                        child: AppGlassIconButton(
+                          buttonKey: const Key('story-card-stack-feature'),
+                          selected: currentItem.isFeatured,
                           tooltip: currentItem.isFeatured
                               ? '오늘의 사진으로 선택됨'
                               : '오늘의 사진으로 선택',
                           onPressed: () => _feature(currentItem),
-                          color: AppColors.textInverse,
                           icon: Icon(
                             currentItem.isFeatured
                                 ? Icons.star_rounded
@@ -230,18 +230,14 @@ class _StoryCardStackOverlayState
                   Positioned(
                     right: 0,
                     top: 0,
-                    child: IconButton(
-                      key: const Key('story-card-stack-menu'),
+                    child: AppGlassIconButton(
+                      buttonKey: const Key('story-card-stack-menu'),
                       tooltip: '카드 메뉴',
                       onPressed: _isMutating
                           ? null
                           : () => unawaited(
                               _openActions(currentItem, items!.length),
                             ),
-                      color: AppColors.textInverse,
-                      disabledColor: AppColors.textInverse.withValues(
-                        alpha: 0.4,
-                      ),
                       icon: const Icon(Icons.more_vert_rounded, size: 28),
                     ),
                   ),

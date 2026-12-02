@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
@@ -38,7 +39,7 @@ class StoryCardDraftExitDialog extends StatelessWidget {
           _maximumWidth,
         );
 
-        return AlertDialog(
+        return AppGlassAlertDialog(
           key: const ValueKey('story-card-draft-exit-dialog'),
           backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,

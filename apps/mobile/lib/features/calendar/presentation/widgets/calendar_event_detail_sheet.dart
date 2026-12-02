@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
@@ -10,15 +11,10 @@ Future<void> showCalendarEventDetailSheet({
   required BuildContext context,
   required CoupleCalendarEvent event,
 }) async {
-  await showModalBottomSheet<void>(
+  await showAppGlassBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) => CalendarEventDetailSheet(event: event),
   );
 }

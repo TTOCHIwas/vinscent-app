@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as image;
 import 'package:vinscent/core/drawing/widgets/app_color_sampler.dart';
@@ -402,7 +403,10 @@ void main() {
       await tester.tap(find.byTooltip('뒤로가기'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((widget) => widget is AlertDialog),
+        findsOneWidget,
+      );
       expect(find.text('수정 내용을 버릴까요?'), findsOneWidget);
       expect(find.text('저장하지 않은 변경 내용이 사라져요.'), findsOneWidget);
       expect(find.text('버리기'), findsOneWidget);
@@ -412,7 +416,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.byWidgetPredicate((widget) => widget is AlertDialog),
+        findsNothing,
+      );
       expect(find.byType(StoryCardEditorScreen), findsOneWidget);
       expect(_captionFromPainter(tester), 'center');
     });
@@ -946,7 +953,10 @@ void main() {
 
     await _openTextInput(tester);
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsNothing,
+    );
     expect(
       find.byKey(const ValueKey('story-card-text-input-overlay')),
       findsOneWidget,
@@ -1047,7 +1057,10 @@ void main() {
       find.byKey(const ValueKey('story-card-editor-canvas')),
       findsOneWidget,
     );
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsNothing,
+    );
   });
 
   testWidgets('does not edit an existing text layer on tap', (tester) async {
@@ -1056,7 +1069,10 @@ void main() {
     await tester.tap(find.text('pinch target'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is AlertDialog),
+      findsNothing,
+    );
     expect(
       find.byKey(const ValueKey('story-card-text-input-overlay')),
       findsNothing,
@@ -1108,7 +1124,9 @@ void main() {
     final pen = tester.widget<IconButton>(
       find.byKey(const ValueKey('story-card-drawing-pen')),
     );
-    expect(pen.style?.backgroundColor?.resolve({}), Colors.white);
+    expect(pen.color, AppColors.brandAction);
+    expect(pen.style?.backgroundColor?.resolve({}),
+        AppColors.brandAction.withValues(alpha: 0.16));
     await tester.tap(doneFinder);
     await tester.pump();
     expect(find.byType(StoryCardDrawingControls), findsNothing);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/features/story_loops/data/story_card_appearance.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
@@ -127,11 +128,20 @@ void main() {
     final surface = tester.widget<DecoratedBox>(
       find.byKey(const ValueKey('story-card-appearance-picker-surface')),
     );
-    expect(
-      (surface.decoration as BoxDecoration).color,
-      storyCardPickerSurfaceColor,
+    expect((surface.decoration as BoxDecoration).color, Colors.transparent);
+    final glass = tester.widgetList<AppGlassSurface>(
+      find.byType(AppGlassSurface),
     );
-    expect(storyCardPickerSurfaceColor.a, greaterThanOrEqualTo(0.7));
+    expect(glass, hasLength(2));
+    expect(
+      glass.every(
+        (surface) =>
+            surface.brightness == Brightness.dark &&
+            surface.cornerRadius == storyCardPickerCornerRadius,
+      ),
+      isTrue,
+    );
+    expect(find.byType(BackdropFilter), findsNWidgets(2));
     expect(
       find.byKey(const ValueKey('appearance-background-custom')),
       findsOneWidget,

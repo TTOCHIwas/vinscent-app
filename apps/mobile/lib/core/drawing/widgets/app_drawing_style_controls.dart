@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../../theme/app_colors.dart';
+import '../../presentation/widgets/app_glass_surface.dart';
 
 import 'app_color_palette.dart';
 import 'app_drawing_width_slider.dart';
@@ -39,46 +38,47 @@ class AppDrawingStyleControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      key: ValueKey('$keyPrefix-style-controls-surface'),
-      color:
-          backgroundColor ??
-          (brightness == Brightness.light
-              ? AppColors.background
-              : const Color(0xCC000000)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            key: ValueKey('$keyPrefix-width-control'),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: AppDrawingWidthSlider(
-              previewClearance: previewClearance,
-              brightness: brightness,
-              canvasExtent: canvasExtent,
-              value: selectedStrokeWidth,
-              onChanged: onStrokeWidthChanged,
-              showContrastShadow: showContrastShadow,
-            ),
-          ),
-          SizedBox(
-            key: ValueKey('$keyPrefix-color-palette'),
-            width: double.infinity,
-            height: 72,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: AppColorPalette(
+    return AppGlassSurface(
+      clipChild: false,
+      brightness: brightness,
+      cornerRadius: 28,
+      child: ColoredBox(
+        key: ValueKey('$keyPrefix-style-controls-surface'),
+        color: Colors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              key: ValueKey('$keyPrefix-width-control'),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AppDrawingWidthSlider(
+                previewClearance: previewClearance,
                 brightness: brightness,
-                keyPrefix: keyPrefix,
-                selectedColor: selectedColor,
-                showSelection: showColorSelection,
-                onColorChanged: onColorChanged,
-                onPickColor: onPickColor,
+                canvasExtent: canvasExtent,
+                value: selectedStrokeWidth,
+                onChanged: onStrokeWidthChanged,
                 showContrastShadow: showContrastShadow,
               ),
             ),
-          ),
-        ],
+            SizedBox(
+              key: ValueKey('$keyPrefix-color-palette'),
+              width: double.infinity,
+              height: 72,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: AppColorPalette(
+                  brightness: brightness,
+                  keyPrefix: keyPrefix,
+                  selectedColor: selectedColor,
+                  showSelection: showColorSelection,
+                  onColorChanged: onColorChanged,
+                  onPickColor: onPickColor,
+                  showContrastShadow: showContrastShadow,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,15 +16,10 @@ Future<bool> showSafetyReportSheet({
   required BuildContext context,
   required SafetyReportTarget target,
 }) async {
-  final result = await showModalBottomSheet<bool>(
+  final result = await showAppGlassBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) => SafetyReportSheet(target: target),
   );
 

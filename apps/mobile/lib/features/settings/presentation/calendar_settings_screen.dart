@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -247,7 +248,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       context: context,
       useRootNavigator: true,
       barrierDismissible: true,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppGlassAlertDialog(
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

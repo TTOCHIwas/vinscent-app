@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
@@ -65,7 +66,7 @@ class AppConfirmationDialog extends StatelessWidget {
         );
         final message = this.message;
 
-        return AlertDialog(
+        return AppGlassAlertDialog(
           key: const Key('app-confirmation-dialog'),
           backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,

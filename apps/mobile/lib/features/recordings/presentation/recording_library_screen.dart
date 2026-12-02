@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -496,7 +497,7 @@ class _RecordingLibraryScreenState
     final result = await showDialog<String>(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return AppGlassAlertDialog(
           title: const Text('슬롯 제목'),
           content: Form(
             key: formKey,

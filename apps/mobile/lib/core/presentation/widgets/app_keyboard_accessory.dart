@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_glass_surface.dart';
 
 import '../../theme/app_colors.dart';
 import 'app_action_tone.dart';
@@ -95,8 +96,9 @@ class AppKeyboardAccessoryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.background,
+    return AppGlassSurface(
+      cornerRadius: 20,
+      isPanel: true,
       child: SafeArea(
         top: false,
         bottom: false,

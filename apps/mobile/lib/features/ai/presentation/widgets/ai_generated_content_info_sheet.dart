@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
@@ -8,14 +9,9 @@ Future<void> showAiGeneratedContentInfoSheet({
   required BuildContext context,
   VoidCallback? onReportPressed,
 }) async {
-  final shouldReport = await showModalBottomSheet<bool>(
+  final shouldReport = await showAppGlassBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
-    clipBehavior: Clip.antiAlias,
     builder: (context) =>
         AiGeneratedContentInfoSheet(canReport: onReportPressed != null),
   );

@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/date/app_date_policy.dart';
@@ -13,12 +14,11 @@ Future<DateTime?> showCalendarEventDatePickerSheet({
   required DateTime minDate,
   required DateTime maxDate,
 }) {
-  return showModalBottomSheet<DateTime>(
+  return showAppGlassBottomSheet<DateTime>(
     context: context,
     useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
     builder: (context) => CalendarEventDatePickerSheet(
       initialDate: initialDate,
       minDate: minDate,
@@ -70,7 +70,7 @@ class _CalendarEventDatePickerSheetState
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: AppColors.background,
+        color: Colors.transparent,
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       child: SafeArea(

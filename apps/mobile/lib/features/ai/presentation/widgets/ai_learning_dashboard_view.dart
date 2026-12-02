@@ -1,3 +1,4 @@
+import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -331,14 +332,10 @@ class _StatusLine extends StatelessWidget {
 }
 
 Future<void> _showConsentSheet(BuildContext context, WidgetRef ref) async {
-  final shouldGrant = await showModalBottomSheet<bool>(
+  final shouldGrant = await showAppGlassBottomSheet<bool>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    backgroundColor: AppColors.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
     builder: (context) {
       return SafeArea(
         top: false,
