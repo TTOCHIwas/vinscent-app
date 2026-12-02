@@ -24,6 +24,7 @@ import '../data/story_card_film_look.dart';
 import '../data/story_card_scene.dart';
 import '../data/story_card_type.dart';
 import '../data/story_loop_write_failure.dart';
+import '../story_loop_debug_log.dart';
 import 'widgets/story_card_camera_stage.dart';
 import 'widgets/story_card_appearance_picker.dart';
 import 'widgets/story_card_draft_exit_dialog.dart';
@@ -1130,6 +1131,7 @@ class _StoryCardEditorContentState
     }
 
     final generation = ++_imageSelectionGeneration;
+    final processingTimer = Stopwatch()..start();
     final targetIndex = _cameraTargetPhotoIndex;
     bool isCurrentSelection() =>
         mounted &&
@@ -1143,6 +1145,7 @@ class _StoryCardEditorContentState
             characterComposition: selection.characterComposition,
             mirrorHorizontally: selection.mirrorHorizontally,
           );
+      final normalizeMs = processingTimer.elapsedMilliseconds;
       if (!isCurrentSelection()) {
         return;
       }
@@ -1152,6 +1155,9 @@ class _StoryCardEditorContentState
         backgroundImage.dispose();
         return;
       }
+      final decodeMs = processingTimer.elapsedMilliseconds - normalizeMs;
+      final imageWidth = backgroundImage.width;
+      final imageHeight = backgroundImage.height;
 
       final StoryCardBackgroundTransform transform;
       try {
@@ -1202,6 +1208,19 @@ class _StoryCardEditorContentState
         _disposeImages(previousImages);
         _showCardTypeOnboarding();
       }
+      final appliedSession = _session;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            generation == _imageSelectionGeneration &&
+            identical(_session, appliedSession)) {
+          debugStoryLoopLog(
+            'Photo editor first frame: normalizeMs=$normalizeMs, '
+            'decodeMs=$decodeMs, totalMs=${processingTimer.elapsedMilliseconds}, '
+            'image=${imageWidth}x$imageHeight, '
+            'bytes=${normalizedImageBytes.length}',
+          );
+        }
+      });
       if (selection.film.look != StoryCardFilmLook.original) {
         unawaited(_prepareFilmProgram());
       }

@@ -18,6 +18,7 @@ import '../../data/story_card_camera_effect.dart';
 import '../../data/story_card_camera_preference_store.dart';
 import '../../data/story_card_film_look.dart';
 import '../../data/story_card_type.dart';
+import '../../story_loop_debug_log.dart';
 import 'story_card_camera_character_overlay.dart';
 import 'story_card_camera_controller.dart';
 import 'story_card_camera_face_tracker.dart';
@@ -560,6 +561,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     setState(() {
       _isCapturing = true;
     });
+    final processingTimer = Stopwatch()..start();
     try {
       final characterSide = _trackedFace?.characterSide;
       final framing = _framing;
@@ -569,10 +571,12 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       if (!mounted) {
         return;
       }
+      final cameraReadyMs = processingTimer.elapsedMilliseconds;
       final image = await controller.takePicture();
       if (!mounted) {
         return;
       }
+      final shutterMs = processingTimer.elapsedMilliseconds - cameraReadyMs;
       final selection = await _prepareSelection(
         image,
         characterSide: characterSide,
@@ -582,7 +586,13 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
       if (!mounted || selection == null) {
         return;
       }
+      final preparedMs = processingTimer.elapsedMilliseconds;
       await widget.onImageSelected(selection);
+      debugStoryLoopLog(
+        'Camera photo handled: readyMs=$cameraReadyMs, shutterMs=$shutterMs, '
+        'prepareMs=${preparedMs - cameraReadyMs - shutterMs}, '
+        'applyMs=${processingTimer.elapsedMilliseconds - preparedMs}',
+      );
     } on StoryCardFaceNotFoundException {
       if (mounted) {
         _showSnackBar('얼굴을 찾지 못했어요. 얼굴이 보이게 다시 찍어 주세요.');
