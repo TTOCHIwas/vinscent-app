@@ -11,7 +11,7 @@ class StoryCardImageNormalizer {
     this.characterCompositor = const StoryCardCharacterCompositor(),
   });
 
-  static const _maximumDimension = 4096;
+  static const _maximumDimension = 2048;
   static const _minimumResizeDimension = 960;
   static const _maximumEncodedBytes = 5 * 1024 * 1024;
 
@@ -99,9 +99,9 @@ class StoryCardImageNormalizer {
       );
     }
 
-    var encoded = image.encodeJpg(normalized, quality: 95);
+    var encoded = image.encodeJpg(normalized, quality: 90);
     if (encoded.length > _maximumEncodedBytes) {
-      encoded = image.encodeJpg(normalized, quality: 90);
+      encoded = image.encodeJpg(normalized, quality: 85);
     }
     while (encoded.length > _maximumEncodedBytes &&
         normalized.width > _minimumResizeDimension &&
@@ -112,7 +112,7 @@ class StoryCardImageNormalizer {
         height: (normalized.height * 0.8).round(),
         interpolation: image.Interpolation.average,
       );
-      encoded = image.encodeJpg(normalized, quality: 90);
+      encoded = image.encodeJpg(normalized, quality: 85);
     }
 
     if (encoded.length > _maximumEncodedBytes) {

@@ -112,7 +112,7 @@ class StoryCardCameraController extends ChangeNotifier {
       );
       nextController = CameraController(
         description,
-        ResolutionPreset.ultraHigh,
+        ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
             ? ImageFormatGroup.nv21
