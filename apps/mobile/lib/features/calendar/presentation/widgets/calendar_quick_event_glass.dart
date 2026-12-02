@@ -62,8 +62,9 @@ class _CalendarQuickEventGlassState extends State<CalendarQuickEventGlass> {
         rethrow;
       }
     } catch (error) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('Calendar input refraction unavailable: $error');
+      }
     }
   }
 
