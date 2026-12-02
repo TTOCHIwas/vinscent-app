@@ -8,6 +8,7 @@ import 'package:vinscent/app/app.dart';
 import 'package:vinscent/core/assets/app_icons.dart';
 import 'package:vinscent/core/date/today_controller.dart';
 import 'package:vinscent/core/presentation/widgets/app_svg_icon.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/presentation/widgets/app_page_header.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/core/theme/app_typography.dart';
@@ -422,7 +423,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(AppColors.shellBottomBarGlass, const Color(0x8CFFFFFF));
+      expect(
+        find.descendant(
+          of: find.byType(AppBottomBar),
+          matching: find.byType(AppGlassSurface),
+        ),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.home_rounded), findsOneWidget);
       expect(find.byIcon(Icons.calendar_today_rounded), findsOneWidget);
       expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);

@@ -1,9 +1,8 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/presentation/widgets/app_glass_surface.dart';
 import 'shell_tab.dart';
 
 class AppBottomBar extends StatelessWidget {
@@ -19,7 +18,6 @@ class AppBottomBar extends StatelessWidget {
     this.showAiAttention = false,
   });
 
-  static const _surfaceRadius = 100.0;
   static const _baseBottomGap = 18.0;
 
   final double height;
@@ -69,75 +67,50 @@ class AppBottomBar extends StatelessWidget {
       width: double.infinity,
       child: Padding(
         padding: EdgeInsets.fromLTRB(18, 8, 18, bottomGap),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_surfaceRadius),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shellBottomBarShadow,
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_surfaceRadius),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.shellBottomBarGlass,
-                  borderRadius: BorderRadius.circular(_surfaceRadius),
-                  border: Border.all(color: AppColors.shellBottomBarBorder),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      Expanded(
-                        child: ShellTab(
-                          label: '\ud648',
-                          icon: Icons.home_rounded,
-                          isSelected: currentLocation.startsWith('/home'),
-                          showAttentionIndicator: showHomeAttention,
-                          attentionIndicatorKey: const Key(
-                            'shell-tab-home-attention',
-                          ),
-                          onPressed: onHomePressed,
-                        ),
-                      ),
-                      Expanded(
-                        child: ShellTab(
-                          label: '\ub2ec\ub825',
-                          icon: Icons.calendar_today_rounded,
-                          isSelected: currentLocation.startsWith('/calendar'),
-                          showAttentionIndicator: showCalendarAttention,
-                          attentionIndicatorKey: const Key(
-                            'shell-tab-calendar-attention',
-                          ),
-                          onPressed: onCalendarPressed,
-                        ),
-                      ),
-                      Expanded(
-                        child: ShellTab(
-                          label: 'AI',
-                          icon: Icons.auto_awesome_rounded,
-                          isSelected:
-                              currentLocation.startsWith('/ai') ||
-                              currentLocation == '/monthly' ||
-                              currentLocation.startsWith('/monthly/'),
-                          showAttentionIndicator: showAiAttention,
-                          attentionIndicatorKey: const Key(
-                            'shell-tab-ai-attention',
-                          ),
-                          onPressed: onAiPressed,
-                        ),
-                      ),
-                    ],
+        child: AppGlassSurface(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Expanded(
+                  child: ShellTab(
+                    label: '\ud648',
+                    icon: Icons.home_rounded,
+                    isSelected: currentLocation.startsWith('/home'),
+                    showAttentionIndicator: showHomeAttention,
+                    attentionIndicatorKey: const Key(
+                      'shell-tab-home-attention',
+                    ),
+                    onPressed: onHomePressed,
                   ),
                 ),
-              ),
+                Expanded(
+                  child: ShellTab(
+                    label: '\ub2ec\ub825',
+                    icon: Icons.calendar_today_rounded,
+                    isSelected: currentLocation.startsWith('/calendar'),
+                    showAttentionIndicator: showCalendarAttention,
+                    attentionIndicatorKey: const Key(
+                      'shell-tab-calendar-attention',
+                    ),
+                    onPressed: onCalendarPressed,
+                  ),
+                ),
+                Expanded(
+                  child: ShellTab(
+                    label: 'AI',
+                    icon: Icons.auto_awesome_rounded,
+                    isSelected:
+                        currentLocation.startsWith('/ai') ||
+                        currentLocation == '/monthly' ||
+                        currentLocation.startsWith('/monthly/'),
+                    showAttentionIndicator: showAiAttention,
+                    attentionIndicatorKey: const Key('shell-tab-ai-attention'),
+                    onPressed: onAiPressed,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -34,10 +34,6 @@ abstract final class AppColors {
   static const wireframeBorder = Color(0xFFB1B1B1);
   static const wireframeIcon = Color(0xFF6C6C6C);
   static const wireframePlaceholder = Color(0xFFBFBFBF);
-  static const shellBottomBarGlass = Color(0x8CFFFFFF);
-  static const shellBottomBarBorder = Color(0xE6FFFFFF);
-  static const shellBottomBarShadow = Color(0x24000000);
-  static const shellBottomBarPressed = Color(0x14171717);
   static const shellBottomBarIconIdle = Color(0xFFBFBFBF);
   static const shellBottomBarIconSelected = Color(0xFF000000);
 
