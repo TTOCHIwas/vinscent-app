@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +18,7 @@ import '../../data/calendar_quick_event_input.dart';
 import '../../data/couple_calendar_event.dart';
 import '../../data/couple_calendar_event_repository_contract.dart';
 import '../calendar_event_failure_message.dart';
+import 'calendar_quick_event_glass.dart';
 
 class CalendarQuickEventComposer extends ConsumerStatefulWidget {
   const CalendarQuickEventComposer({super.key, required this.selectedDate});
@@ -124,7 +124,7 @@ class _CalendarQuickEventComposerState
     final canEdit =
         ref.watch(coupleControllerProvider).asData?.value?.canEditSharedData ??
         false;
-    return _QuickEventGlassSurface(
+    return CalendarQuickEventGlass(
       key: const Key('calendar-quick-event-composer'),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -147,7 +147,7 @@ class _CalendarQuickEventComposerState
                     inputFormatters: [LengthLimitingTextInputFormatter(80)],
                     decoration: const InputDecoration(
                       hintText: '오전 7시 조깅',
-                      hintStyle: TextStyle(color: AppColors.textMuted),
+                      hintStyle: TextStyle(color: Color(0xFF555B63)),
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -198,67 +198,7 @@ class _CalendarQuickEventComposerState
   }
 }
 
-class _QuickEventGlassSurface extends StatelessWidget {
-  const _QuickEventGlassSurface({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final highContrast = MediaQuery.highContrastOf(context);
-    const radius = BorderRadius.all(Radius.circular(100));
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x12171B24),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          enabled: !highContrast,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: highContrast ? AppColors.white : null,
-              gradient: highContrast
-                  ? null
-                  : const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xEFFFFFFF),
-                        Color(0xB8FFFFFF),
-                        Color(0xD4EEF1F5),
-                      ],
-                      stops: [0, 0.5, 1],
-                    ),
-              borderRadius: radius,
-              border: Border.all(
-                color: highContrast
-                    ? AppColors.textMuted
-                    : const Color(0xE6FFFFFF),
-              ),
-            ),
-            child: Material(color: Colors.transparent, child: child),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickEventActionButton extends StatelessWidget {
+class _QuickEventActionButton extends StatefulWidget {
   const _QuickEventActionButton({
     required this.buttonKey,
     required this.tooltip,
@@ -276,53 +216,106 @@ class _QuickEventActionButton extends StatelessWidget {
   final bool isBusy;
 
   @override
+  State<_QuickEventActionButton> createState() =>
+      _QuickEventActionButtonState();
+}
+
+class _QuickEventActionButtonState extends State<_QuickEventActionButton> {
+  final _states = WidgetStatesController();
+
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final highlighted = isPrimary && (onPressed != null || isBusy);
+    final highlighted =
+        widget.isPrimary && (widget.onPressed != null || widget.isBusy);
     final color = highlighted
-        ? AppColors.white
-        : onPressed == null
+        ? const Color(0xFFAD392B)
+        : widget.onPressed == null
         ? AppColors.actionDisabledContent
         : AppColors.textMuted;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
     return IconButton(
-      key: buttonKey,
-      tooltip: tooltip,
-      onPressed: onPressed,
+      key: widget.buttonKey,
+      tooltip: widget.tooltip,
+      onPressed: widget.onPressed,
+      statesController: _states,
       style: IconButton.styleFrom(
         fixedSize: const Size.square(48),
         padding: const EdgeInsets.all(4),
         shape: const CircleBorder(),
         foregroundColor: color,
         disabledForegroundColor: AppColors.actionDisabledContent,
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: Colors.transparent,
       ),
-      icon: Ink(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isPrimary && !highlighted ? const Color(0x0D171717) : null,
-          gradient: highlighted
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.brandAction.withValues(alpha: 0.92),
-                    AppColors.brandPressed.withValues(alpha: 0.96),
-                  ],
-                )
-              : null,
-        ),
-        child: SizedBox.square(
-          dimension: 40,
-          child: Center(
-            child: isBusy
-                ? SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: color,
-                    ),
-                  )
-                : Icon(icon, size: 22, color: color),
-          ),
-        ),
+      icon: ValueListenableBuilder<Set<WidgetState>>(
+        valueListenable: _states,
+        builder: (context, states, _) {
+          final pressed = states.contains(WidgetState.pressed);
+          final focused =
+              states.contains(WidgetState.focused) ||
+              states.contains(WidgetState.hovered);
+          return AnimatedScale(
+            scale: pressed && duration != Duration.zero ? 0.94 : 1,
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: AnimatedContainer(
+              duration: duration,
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: highlighted
+                    ? null
+                    : Color(
+                        pressed || focused
+                            ? 0x18171717
+                            : widget.isPrimary
+                            ? 0x07171717
+                            : 0x00171717,
+                      ),
+                gradient: highlighted
+                    ? RadialGradient(
+                        center: const Alignment(-0.5, -0.65),
+                        radius: 1.2,
+                        colors: [
+                          Color(pressed || focused ? 0xE6FFFFFF : 0xA6FFFFFF),
+                          AppColors.brandAction.withValues(
+                            alpha: pressed || focused ? 0.28 : 0.17,
+                          ),
+                          AppColors.brandAction.withValues(alpha: 0.06),
+                        ],
+                        stops: const [0, 0.52, 1],
+                      )
+                    : null,
+                border: Border.all(
+                  color: highlighted
+                      ? const Color(0x80FFFFFF)
+                      : Colors.transparent,
+                  width: 0.7,
+                ),
+              ),
+              child: Center(
+                child: widget.isBusy
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: color,
+                        ),
+                      )
+                    : Icon(widget.icon, size: 22, color: color),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
