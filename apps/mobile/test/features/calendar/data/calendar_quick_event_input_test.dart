@@ -29,8 +29,14 @@ void main() {
   }
 
   for (final text in [
-    '', '   ', '오전 7시', '25시 산책', '오전 13시 산책',
-    '19:60 산책', '7시 8시 산책', '가' * 31,
+    '',
+    '   ',
+    '오전 7시',
+    '25시 산책',
+    '오전 13시 산책',
+    '19:60 산책',
+    '7시 8시 산책',
+    '가' * 31,
   ]) {
     test('rejects invalid input: $text', () {
       expect(() => CalendarQuickEventInput.parse(text), throwsFormatException);
@@ -39,11 +45,17 @@ void main() {
 
   test('keeps numbers unrelated to a time in the title', () {
     expect(CalendarQuickEventInput.parse('100일 기념').title, '100일 기념');
-    expect(CalendarQuickEventInput.parse('제7시리즈 보기').reminder.isEnabled, isFalse);
+    expect(
+      CalendarQuickEventInput.parse('제7시리즈 보기').reminder.isEnabled,
+      isFalse,
+    );
   });
 
   test('validates title length after removing the time', () {
     expect(CalendarQuickEventInput.parse('오전 7시 ${'가' * 30}').title, '가' * 30);
-    expect(CalendarQuickEventInput.parse('👨‍👩‍👧‍👦' * 30).title, '👨‍👩‍👧‍👦' * 30);
+    expect(
+      CalendarQuickEventInput.parse('👨‍👩‍👧‍👦' * 30).title,
+      '👨‍👩‍👧‍👦' * 30,
+    );
   });
 }

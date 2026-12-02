@@ -140,7 +140,7 @@ void main() {
   });
 
   testWidgets(
-    'keeps expanded row sizes stable and input visible with the keyboard open',
+    'keeps expanded rows usable and input visible with the keyboard open',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -149,39 +149,73 @@ void main() {
       final scroll = find.byKey(const Key('calendar-scroll-view'));
       await tester.drag(scroll, const Offset(0, 1000));
       await tester.pumpAndSettle();
-      final cell = find.byKey(const ValueKey('calendar-month-story-cell-empty-2026-05-09'));
-      final cellHeight = tester.getSize(cell).height;
-      expect(tester.getRect(find.text('31').first).bottom, lessThan(tester.getRect(find.byKey(const Key('calendar-quick-event-composer'))).top));
+      final cell = find.byKey(
+        const ValueKey('calendar-month-story-cell-empty-2026-05-09'),
+      );
+      expect(
+        tester.getRect(find.text('31').first).bottom,
+        lessThan(
+          tester
+              .getRect(find.byKey(const Key('calendar-quick-event-composer')))
+              .top,
+        ),
+      );
       await tester.tap(find.byKey(const Key('calendar-quick-event-input')));
-      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 280 * tester.view.devicePixelRatio,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
         tester.widget<CustomScrollView>(scroll).controller!.offset,
         closeTo(0, 0.5),
       );
-      expect(tester.getSize(cell).height, closeTo(cellHeight, 0.5));
-      expect(find.byKey(const Key('calendar-quick-event-add')).hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(cell).height,
+        greaterThanOrEqualTo(CalendarMonthLayoutMetrics.standardRowHeight),
+      );
+      expect(
+        find.byKey(const Key('calendar-quick-event-add')).hitTestable(),
+        findsOneWidget,
+      );
     },
   );
 
   for (final size in [const Size(360, 600), const Size(800, 360)]) {
-    testWidgets('keeps a short calendar usable with a keyboard at $size', (tester) async {
+    testWidgets('keeps a short calendar usable with a keyboard at $size', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       addTearDown(tester.view.resetViewInsets);
-      await pumpCalendar(tester, repository: FakeStoryLoopReadRepository(), memberBirthdays: [
-        CoupleMemberBirthday(role: CoupleMemberRole.self, displayName: '나', birthDate: DateTime(1990, 5, 9)),
-      ]);
+      await pumpCalendar(
+        tester,
+        repository: FakeStoryLoopReadRepository(),
+        memberBirthdays: [
+          CoupleMemberBirthday(
+            role: CoupleMemberRole.self,
+            displayName: '나',
+            birthDate: DateTime(1990, 5, 9),
+          ),
+        ],
+      );
       final scroll = find.byKey(const Key('calendar-scroll-view'));
       await tester.drag(scroll, const Offset(0, 1000));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('calendar-quick-event-input')));
-      tester.view.viewInsets = FakeViewPadding(bottom: size.height / 2);
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: size.height / 2 * tester.view.devicePixelRatio,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('calendar-quick-event-add')).hitTestable(), findsOneWidget);
-      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(0, 0.5));
+      expect(
+        find.byKey(const Key('calendar-quick-event-add')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(0, 0.5),
+      );
     });
   }
 

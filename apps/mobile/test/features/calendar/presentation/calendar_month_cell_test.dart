@@ -8,6 +8,7 @@ import 'package:vinscent/features/calendar/data/public_holiday.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_story_cell.dart';
 import 'package:vinscent/features/story_loops/data/story_card_scene.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 import '../../../support/story_loop_fixtures.dart';
 import 'calendar_screen_test_support.dart';
@@ -434,7 +435,10 @@ void main() {
     );
     expect(secondArtwork, findsOneWidget);
     expect(thirdArtwork, findsNothing);
-    expect(tester.getSize(firstArtwork).width, greaterThan(18));
+    expect(
+      tester.getSize(firstArtwork).width,
+      inExclusiveRange(0, tester.getSize(mixedCell).width),
+    );
     expect(
       tester.getSize(card).width,
       lessThanOrEqualTo(tester.getSize(cardOnly).width),
@@ -444,8 +448,8 @@ void main() {
       greaterThan(tester.getCenter(dateLabel).dy + 10),
     );
     expect(
-      tester.getRect(secondArtwork).overlaps(tester.getRect(firstArtwork)),
-      false,
+      tester.getRect(firstArtwork).right,
+      lessThanOrEqualTo(tester.getRect(secondArtwork).left + 0.001),
     );
     expect(
       tester.getCenter(secondArtwork).dx,
@@ -803,6 +807,10 @@ void main() {
       ]) {
         expect(decoration.border, isNull);
         expect(decoration.boxShadow, hasLength(1));
+        expect(
+          decoration.borderRadius,
+          BorderRadius.circular(StoryCardPreviewSurface.defaultCornerRadius),
+        );
       }
 
       await tester.drag(

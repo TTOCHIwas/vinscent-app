@@ -3,8 +3,14 @@ import 'package:vinscent/features/calendar/presentation/calendar_month_layout_me
 
 void main() {
   test('keeps expanded rows usable when the composer has a short viewport', () {
-    final metrics = CalendarMonthLayoutMetrics.forViewport(180, expandedBottomClearance: 82);
-    expect(metrics.expandedRowHeight, greaterThanOrEqualTo(CalendarMonthLayoutMetrics.standardRowHeight));
+    final metrics = CalendarMonthLayoutMetrics.forViewport(
+      180,
+      expandedBottomClearance: 82,
+    );
+    expect(
+      metrics.expandedRowHeight,
+      greaterThanOrEqualTo(CalendarMonthLayoutMetrics.standardRowHeight),
+    );
   });
 
   test('reserves expanded composer space without changing snap positions', () {

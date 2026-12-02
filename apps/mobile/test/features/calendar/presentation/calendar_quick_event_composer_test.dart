@@ -105,9 +105,13 @@ void main() {
     );
   });
 
-  testWidgets('blocks header and system back while a drawn event is saving', (tester) async {
+  testWidgets('blocks header and system back while a drawn event is saving', (
+    tester,
+  ) async {
     final completion = Completer<void>();
-    addTearDown(() { if (!completion.isCompleted) completion.complete(); });
+    addTearDown(() {
+      if (!completion.isCompleted) completion.complete();
+    });
     final repository = _Repository()..gate = completion.future;
     await _pump(tester, repository);
     await tester.enterText(find.byKey(_input), '산책');
@@ -128,7 +132,10 @@ void main() {
     completion.complete();
     await tester.pumpAndSettle();
     expect(repository.requests, hasLength(1));
-    expect(tester.widget<TextField>(find.byKey(_input)).controller!.text, isEmpty);
+    expect(
+      tester.widget<TextField>(find.byKey(_input)).controller!.text,
+      isEmpty,
+    );
   });
 
   testWidgets('opens drawing directly and cancels without saving the draft', (
