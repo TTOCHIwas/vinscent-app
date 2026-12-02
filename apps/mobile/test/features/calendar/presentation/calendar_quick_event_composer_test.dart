@@ -19,6 +19,33 @@ const _add = Key('calendar-quick-event-add');
 const _draw = Key('calendar-quick-event-draw');
 
 void main() {
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'a cancelled press preserves the draft with reduced motion=$reducedMotion',
+      (tester) async {
+        final repository = _Repository();
+        await _pump(tester, repository, reducedMotion: reducedMotion);
+        await tester.enterText(find.byKey(_input), '산책');
+        await tester.pump();
+        final press = await tester.startGesture(
+          tester.getCenter(find.byKey(_add)),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(repository.requests, isEmpty);
+        await press.cancel();
+        await tester.pumpAndSettle();
+        expect(repository.requests, isEmpty);
+        expect(
+          tester.widget<TextField>(find.byKey(_input)).controller!.text,
+          '산책',
+        );
+        await tester.tap(find.byKey(_add));
+        await tester.pumpAndSettle();
+        expect(repository.requests, hasLength(1));
+      },
+    );
+  }
+
   for (final withReminder in [false, true]) {
     testWidgets('registers a quick event with reminder=$withReminder', (
       tester,
@@ -234,6 +261,7 @@ Future<void> _pump(
   _Repository repository, {
   ValueNotifier<bool>? canEdit,
   double textScale = 1,
+  bool reducedMotion = false,
 }) async {
   final router = GoRouter(
     initialLocation: '/calendar',
@@ -285,9 +313,10 @@ Future<void> _pump(
       child: MaterialApp.router(
         routerConfig: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducedMotion,
+          ),
           child: child!,
         ),
       ),

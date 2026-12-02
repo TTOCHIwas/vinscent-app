@@ -1,13 +1,67 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/features/calendar/presentation/widgets/calendar_quick_event_glass.dart';
 
-const _asset = 'shaders/calendar_quick_event_glass.frag';
+const _asset = CalendarQuickEventGlass.shaderAsset;
 const _width = 160;
 const _height = 56;
 
 void main() {
+  testWidgets('high contrast keeps the surface opaque over colored content', (
+    tester,
+  ) async {
+    final boundaryKey = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: Center(
+            child: RepaintBoundary(
+              key: boundaryKey,
+              child: const ColoredBox(
+                color: Colors.blue,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 160,
+                    height: 56,
+                    child: CalendarQuickEventGlass(child: SizedBox.expand()),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final boundary =
+          boundaryKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      try {
+        final pixels = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
+        final offset =
+            ((image.height ~/ 2) * image.width + image.width ~/ 2) * 4;
+        expect(
+          pixels!.buffer
+              .asUint8List(pixels.offsetInBytes, pixels.lengthInBytes)
+              .sublist(offset, offset + 4),
+          [255, 255, 255, 255],
+        );
+      } finally {
+        image.dispose();
+      }
+    });
+  });
+
   testWidgets('glass shader compiles with filter input and optical uniforms', (
     tester,
   ) async {
