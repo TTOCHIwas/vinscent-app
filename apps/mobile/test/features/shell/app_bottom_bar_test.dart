@@ -1,9 +1,118 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 import 'package:vinscent/features/shell/presentation/widgets/shell_tab.dart';
 
 void main() {
+  testWidgets('dock shares one glass surface and preserves tab actions', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar: AppBottomBar(
+            height: 90,
+            currentLocation: '/calendar',
+            onHomePressed: () => opened.add('home'),
+            onCalendarPressed: () => opened.add('calendar'),
+            onAiPressed: () => opened.add('ai'),
+          ),
+        ),
+      ),
+    );
+    final dock = find.byType(AppBottomBar);
+    expect(
+      find.descendant(of: dock, matching: find.byType(AppGlassSurface)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dock, matching: find.byType(BackdropFilter)),
+      findsOneWidget,
+    );
+    for (final tab in find.byType(ShellTab).evaluate().toList()) {
+      await tester.tap(find.byWidget(tab.widget));
+      await tester.pumpAndSettle();
+    }
+    expect(opened, ['home', 'calendar', 'ai']);
+  });
+
+  testWidgets('high contrast dock disables backdrop filtering', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(highContrast: true),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: AppBottomBar(
+              height: 90,
+              currentLocation: '/home',
+              onHomePressed: () {},
+              onCalendarPressed: () {},
+              onAiPressed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<BackdropFilter>(find.byType(BackdropFilter)).enabled,
+      isFalse,
+    );
+  });
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'cancelled glass tab press keeps navigation idle, reduced motion $reducedMotion',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reducedMotion),
+              child: Material(
+                child: Center(
+                  child: SizedBox(
+                    width: 120,
+                    height: 64,
+                    child: ShellTab(
+                      label: '홈',
+                      icon: Icons.home_rounded,
+                      isSelected: true,
+                      onPressed: () => taps++,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final tab = find.byType(ShellTab);
+        final gesture = await tester.startGesture(tester.getCenter(tab));
+        await tester.pump(const Duration(milliseconds: 150));
+        final scale = tester.widget<AnimatedScale>(find.byType(AnimatedScale));
+        expect(scale.scale, reducedMotion ? 1 : lessThan(1));
+        expect(
+          scale.duration,
+          reducedMotion ? Duration.zero : const Duration(milliseconds: 120),
+        );
+        await gesture.moveBy(const Offset(200, 0));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(taps, 0);
+        expect(
+          tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
+          1,
+        );
+        final feedback = tester.widget<AnimatedContainer>(
+          find.byType(AnimatedContainer),
+        );
+        expect((feedback.decoration! as BoxDecoration).gradient, isNull);
+      },
+    );
+  }
+
   for (final location in ['/monthly', '/monthly/record']) {
     testWidgets('selects AI for the retrospective location $location', (
       tester,
