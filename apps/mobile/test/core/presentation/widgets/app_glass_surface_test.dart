@@ -4,9 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vinscent/features/calendar/presentation/widgets/calendar_quick_event_glass.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 
-const _asset = CalendarQuickEventGlass.shaderAsset;
+const _asset = AppGlassSurface.shaderAsset;
 const _width = 160;
 const _height = 56;
 
@@ -29,7 +29,7 @@ void main() {
                   child: SizedBox(
                     width: 160,
                     height: 56,
-                    child: CalendarQuickEventGlass(child: SizedBox.expand()),
+                    child: AppGlassSurface(child: SizedBox.expand()),
                   ),
                 ),
               ),

@@ -97,7 +97,7 @@ flutter:
 
   shaders:
     - shaders/story_card_film.frag
-    - shaders/calendar_quick_event_glass.frag
+    - shaders/app_glass.frag
 
   assets:
     - assets/icons/
