@@ -2,6 +2,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/features/calendar/presentation/calendar_month_layout_metrics.dart';
 
 void main() {
+  test('keeps expanded rows usable when the composer has a short viewport', () {
+    final metrics = CalendarMonthLayoutMetrics.forViewport(180, expandedBottomClearance: 82);
+    expect(metrics.expandedRowHeight, greaterThanOrEqualTo(CalendarMonthLayoutMetrics.standardRowHeight));
+  });
+
+  test('reserves expanded composer space without changing snap positions', () {
+    final original = CalendarMonthLayoutMetrics.forViewport(720);
+    final withComposer = CalendarMonthLayoutMetrics.forViewport(
+      720,
+      expandedBottomClearance: 82,
+    );
+    expect(
+      withComposer.expandedRowHeight * 6,
+      original.expandedRowHeight * 6 - 82,
+    );
+    expect(withComposer.standardScrollOffset, original.standardScrollOffset);
+    expect(withComposer.weeklyScrollOffset, original.weeklyScrollOffset);
+    expect(
+      withComposer.resolve(withComposer.standardScrollOffset).rowHeight,
+      original.resolve(original.standardScrollOffset).rowHeight,
+    );
+  });
+
   test('fills the viewport while preserving standard and weekly extents', () {
     final metrics = CalendarMonthLayoutMetrics.forViewport(720);
 

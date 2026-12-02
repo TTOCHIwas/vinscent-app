@@ -17,6 +17,7 @@ import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_c
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_event_indicator.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_story_cell.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_month_summary_day.dart';
+import 'package:vinscent/features/story_loops/data/story_loop_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_status.dart';
 import 'package:vinscent/features/monthly_retrospective/data/monthly_retrospective.dart';
 
@@ -53,6 +54,137 @@ MonthlyRetrospective _retrospective({
 });
 
 void main() {
+  testWidgets(
+    'keeps expansion on a load failure and retries the selected date',
+    (tester) async {
+      await pumpCalendar(
+        tester,
+        repository: FlakyStoryLoopReadRepository(entry: completedDetail),
+      );
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5').first);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(0, 0.5),
+      );
+      expect(find.text('기록과 일정을 확인하지 못했어요. 날짜를 다시 눌러 주세요'), findsOneWidget);
+      ScaffoldMessenger.of(tester.element(scroll)).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5').first);
+      await tester.pumpAndSettle();
+      final metrics = CalendarMonthLayoutMetrics.forViewport(
+        tester.getSize(scroll).height,
+      );
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(metrics.weeklyScrollOffset, 0.5),
+      );
+    },
+  );
+
+  testWidgets(
+    'ignores an older content result after another date is selected',
+    (tester) async {
+      final pending = Completer<StoryLoopDetail?>();
+      await pumpCalendar(
+        tester,
+        repository: _DelayedStoryRepository(pending.future),
+      );
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5').first);
+      await tester.pump();
+      await tester.tap(find.text('9').first);
+      await tester.pumpAndSettle();
+      pending.complete(completedDetail);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(0, 0.5),
+      );
+      expect(
+        find.byKey(const Key('calendar-quick-event-input')).hitTestable(),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('opens a birthday from the expanded calendar', (tester) async {
+    await pumpCalendar(
+      tester,
+      repository: FakeStoryLoopReadRepository(),
+      memberBirthdays: [
+        CoupleMemberBirthday(
+          role: CoupleMemberRole.self,
+          displayName: '나',
+          birthDate: DateTime(1990, 5, 9),
+        ),
+      ],
+    );
+    final scroll = find.byKey(const Key('calendar-scroll-view'));
+    await tester.drag(scroll, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('9').first);
+    await tester.pumpAndSettle();
+    final metrics = CalendarMonthLayoutMetrics.forViewport(
+      tester.getSize(scroll).height,
+    );
+    expect(
+      tester.widget<CustomScrollView>(scroll).controller!.offset,
+      closeTo(metrics.weeklyScrollOffset, 0.5),
+    );
+  });
+
+  testWidgets(
+    'keeps expanded row sizes stable and input visible with the keyboard open',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.view.resetViewInsets);
+      await pumpCalendar(tester, repository: FakeStoryLoopReadRepository());
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      final cell = find.byKey(const ValueKey('calendar-month-story-cell-empty-2026-05-09'));
+      final cellHeight = tester.getSize(cell).height;
+      expect(tester.getRect(find.text('31').first).bottom, lessThan(tester.getRect(find.byKey(const Key('calendar-quick-event-composer'))).top));
+      await tester.tap(find.byKey(const Key('calendar-quick-event-input')));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(0, 0.5),
+      );
+      expect(tester.getSize(cell).height, closeTo(cellHeight, 0.5));
+      expect(find.byKey(const Key('calendar-quick-event-add')).hitTestable(), findsOneWidget);
+    },
+  );
+
+  for (final size in [const Size(360, 600), const Size(800, 360)]) {
+    testWidgets('keeps a short calendar usable with a keyboard at $size', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(tester.view.resetViewInsets);
+      await pumpCalendar(tester, repository: FakeStoryLoopReadRepository(), memberBirthdays: [
+        CoupleMemberBirthday(role: CoupleMemberRole.self, displayName: '나', birthDate: DateTime(1990, 5, 9)),
+      ]);
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('calendar-quick-event-input')));
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height / 2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('calendar-quick-event-add')).hitTestable(), findsOneWidget);
+      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(0, 0.5));
+    });
+  }
+
   testWidgets('keeps an empty selected date expanded with quick event input', (
     tester,
   ) async {
@@ -65,9 +197,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('9').first);
     await tester.pumpAndSettle();
-    expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(0, 0.5));
-    expect(router.routeInformationProvider.value.uri.queryParameters['date'], '2026-05-09');
-    expect(find.byKey(const Key('calendar-quick-event-input')).hitTestable(), findsOneWidget);
+    expect(
+      tester.widget<CustomScrollView>(scroll).controller!.offset,
+      closeTo(0, 0.5),
+    );
+    expect(
+      router.routeInformationProvider.value.uri.queryParameters['date'],
+      '2026-05-09',
+    );
+    expect(
+      find.byKey(const Key('calendar-quick-event-input')).hitTestable(),
+      findsOneWidget,
+    );
   });
 
   for (final mode in CalendarCellPreviewMode.values) {
@@ -76,7 +217,9 @@ void main() {
     ) async {
       await pumpCalendar(
         tester,
-        repository: FakeStoryLoopReadRepository(details: {DateTime(2026, 5, 5): completedDetail}),
+        repository: FakeStoryLoopReadRepository(
+          details: {DateTime(2026, 5, 5): completedDetail},
+        ),
         previewMode: mode,
       );
       final scroll = find.byKey(const Key('calendar-scroll-view'));
@@ -84,9 +227,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('5').first);
       await tester.pumpAndSettle();
-      final metrics = CalendarMonthLayoutMetrics.forViewport(tester.getSize(scroll).height);
-      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(metrics.weeklyScrollOffset, 0.5));
-      expect(find.byKey(const Key('calendar-quick-event-input')).hitTestable(), findsNothing);
+      final metrics = CalendarMonthLayoutMetrics.forViewport(
+        tester.getSize(scroll).height,
+      );
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(metrics.weeklyScrollOffset, 0.5),
+      );
+      expect(
+        find.byKey(const Key('calendar-quick-event-input')).hitTestable(),
+        findsNothing,
+      );
     });
 
     testWidgets('opens a date with an event while expanded in ${mode.name}', (
@@ -96,15 +247,22 @@ void main() {
         tester,
         repository: FakeStoryLoopReadRepository(),
         previewMode: mode,
-        calendarEvents: [calendarEvent(id: 'event', title: '산책', date: DateTime(2026, 5, 9))],
+        calendarEvents: [
+          calendarEvent(id: 'event', title: '산책', date: DateTime(2026, 5, 9)),
+        ],
       );
       final scroll = find.byKey(const Key('calendar-scroll-view'));
       await tester.drag(scroll, const Offset(0, 1000));
       await tester.pumpAndSettle();
       await tester.tap(find.text('9').first);
       await tester.pumpAndSettle();
-      final metrics = CalendarMonthLayoutMetrics.forViewport(tester.getSize(scroll).height);
-      expect(tester.widget<CustomScrollView>(scroll).controller!.offset, closeTo(metrics.weeklyScrollOffset, 0.5));
+      final metrics = CalendarMonthLayoutMetrics.forViewport(
+        tester.getSize(scroll).height,
+      );
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(metrics.weeklyScrollOffset, 0.5),
+      );
     });
   }
 
@@ -1475,4 +1633,14 @@ void main() {
 
     expect(find.text('calendar event date 2026-05-10'), findsOneWidget);
   });
+}
+
+class _DelayedStoryRepository extends FakeStoryLoopReadRepository {
+  _DelayedStoryRepository(this.pending);
+
+  final Future<StoryLoopDetail?> pending;
+
+  @override
+  Future<StoryLoopDetail?> fetchDetail(DateTime date) =>
+      date == DateTime(2026, 5, 5) ? pending : super.fetchDetail(date);
 }
