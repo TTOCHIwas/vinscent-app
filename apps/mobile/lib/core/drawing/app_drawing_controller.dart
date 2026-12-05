@@ -23,6 +23,7 @@ class AppDrawingController extends ChangeNotifier {
   Color get selectedColor => _selectedColor;
   double get selectedStrokeWidth => _selectedStrokeWidth;
   bool get hasVisibleContent => drawingData.hasVisibleContent;
+  bool get isDrawing => _activeStroke != null;
   bool get canUndo => _activeStroke == null && _strokes.isNotEmpty;
   bool get canClear => _strokes.isNotEmpty;
 

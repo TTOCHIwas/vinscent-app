@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
@@ -7,12 +8,15 @@ import 'package:uuid/uuid.dart';
 import '../../../core/date/app_date_policy.dart';
 import '../../../core/drawing/app_drawing.dart';
 import '../../../core/drawing/app_drawing_controller.dart';
+import '../../../core/presentation/navigation/app_motion.dart';
+import '../../../core/presentation/navigation/app_task_sheet_page.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/app_page_header.dart';
 import '../../../core/presentation/widgets/app_page_layout.dart';
 import '../../../core/presentation/widgets/app_time_picker_sheet.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../couple/application/couple_controller.dart';
 import '../application/couple_calendar_event_editor_service.dart';
 import '../application/couple_calendar_event_realtime_controller.dart';
@@ -65,10 +69,13 @@ class _CoupleCalendarEventEditorScreenState
   _CalendarEventEditorStep _step = _CalendarEventEditorStep.basic;
   CalendarEventExtrasMode _extrasMode = CalendarEventExtrasMode.drawing;
   CoupleCalendarEvent? _existingEvent;
-  String _originalDrawingJson = AppDrawingData.empty().toJsonString();
+  List<AppDrawingStroke> _originalStrokes = const [];
   bool _isLoading = false;
   bool _loadFailed = false;
   bool _isSaving = false;
+  bool _isConfirmingClose = false;
+  bool _movingForward = true;
+  late Record _originalSnapshot;
 
   @override
   void initState() {
@@ -83,6 +90,7 @@ class _CoupleCalendarEventEditorScreenState
     }
     _memoController = TextEditingController()..addListener(_handleChanged);
     _drawingController = AppDrawingController()..addListener(_handleChanged);
+    _originalSnapshot = _snapshot;
     if (!widget.isCreating) {
       _isLoading = true;
       Future<void>.microtask(_loadEvent);
@@ -104,15 +112,36 @@ class _CoupleCalendarEventEditorScreenState
   }
 
   bool get _isDrawingChanged {
-    return _drawingController.drawingData.toJsonString() !=
-        _originalDrawingJson;
+    return !listEquals(_drawingController.strokes, _originalStrokes);
   }
+
+  Record get _snapshot => (
+    title: _titleController.text.trim(),
+    memo: _memoController.text.trim(),
+    date: _selectedDate,
+    repeat: _repeatRule,
+    reminder: (
+      _reminder.isEnabled,
+      _reminder.offsetDays,
+      _reminder.hour,
+      _reminder.minute,
+    ),
+  );
+
+  bool get _hasUnsavedChanges =>
+      _snapshot != _originalSnapshot ||
+      _isDrawingChanged ||
+      _drawingController.isDrawing;
+
+  bool get _isRootStep =>
+      widget.quickInput != null || _step == _CalendarEventEditorStep.basic;
 
   bool get _canSave {
     final titleLength = _titleController.text.trim().characters.length;
     return !_isLoading &&
         !_loadFailed &&
         !_isSaving &&
+        !_drawingController.isDrawing &&
         titleLength >= 1 &&
         titleLength <= _titleMaxLength;
   }
@@ -157,7 +186,8 @@ class _CoupleCalendarEventEditorScreenState
         _selectedDate = event.eventDate;
         _repeatRule = event.repeatRule;
         _reminder = event.reminder;
-        _originalDrawingJson = data.drawing.toJsonString();
+        _originalStrokes = _drawingController.strokes;
+        _originalSnapshot = _snapshot;
         _loadFailed = false;
       });
     } catch (_) {
@@ -245,43 +275,72 @@ class _CoupleCalendarEventEditorScreenState
     final isReminderUnavailable = _isReminderUnavailable(today);
 
     return PopScope(
-      canPop:
-          !_isSaving &&
-          (widget.quickInput != null ||
-              _step == _CalendarEventEditorStep.basic),
+      canPop: !_isSaving && _isRootStep && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, result) {
         if (_isSaving) return;
-        if (!didPop && _step == _CalendarEventEditorStep.extras) {
-          _showBasicStep();
+        if (!didPop) {
+          final route = ModalRoute.of(context);
+          if (route is AppTaskSheetRoute && route.isDismissRequest) {
+            _requestClose();
+          } else {
+            _handleBackPressed();
+          }
         }
       },
       child: AppPageLayout(
-        bodyPadding: _step == _CalendarEventEditorStep.extras
-            ? EdgeInsets.zero
-            : const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        header: _step == _CalendarEventEditorStep.extras
-            ? const SizedBox.shrink()
-            : AppPageHeader(
-                title: widget.isCreating ? '일정 추가' : '일정 수정',
-                onBackPressed: _handleBackPressed,
-                action: IconButton(
+        bodyPadding: EdgeInsets.zero,
+        header: AppPageHeader(
+          title: _step == _CalendarEventEditorStep.basic
+              ? widget.isCreating
+                    ? '일정 추가'
+                    : '일정 수정'
+              : '',
+          leading: _isRootStep && ModalRoute.of(context) is AppTaskSheetRoute
+              ? IconButton(
+                  key: const Key('calendar-event-close'),
+                  tooltip: '닫기',
+                  onPressed: _isSaving ? null : _handleBackPressed,
+                  icon: const Icon(Icons.close_rounded),
+                )
+              : null,
+          onBackPressed:
+              _isRootStep && ModalRoute.of(context) is AppTaskSheetRoute
+              ? null
+              : _handleBackPressed,
+          action: _step == _CalendarEventEditorStep.basic
+              ? IconButton(
                   key: const Key('calendar-event-next'),
                   tooltip: '다음',
                   onPressed: _canSave && canEdit ? _showExtrasStep : null,
                   icon: const Icon(Icons.chevron_right_rounded),
+                )
+              : IconButton(
+                  key: const Key('calendar-event-save'),
+                  tooltip: '일정 저장',
+                  color: AppColors.brandAction,
+                  onPressed: _canSave && canEdit ? _save : null,
+                  icon: _isSaving
+                      ? const AppLoadingIndicator(radius: 8)
+                      : const Icon(Icons.check_rounded),
                 ),
-              ),
+        ),
         child: _isLoading
             ? const Center(child: AppLoadingIndicator(radius: 8))
             : _loadFailed
             ? _LoadFailure(onRetry: _loadEvent)
             : AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOutCubic,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : AppMotion.stepDuration,
+                switchInCurve: AppMotion.curve,
                 switchOutCurve: Curves.easeInCubic,
                 transitionBuilder: (child, animation) {
                   final offsetAnimation = Tween<Offset>(
-                    begin: const Offset(0.025, 0),
+                    begin: Offset(
+                      (child.key == ValueKey(_step) ? 1 : -1) *
+                          (_movingForward ? 0.05 : -0.05),
+                      0,
+                    ),
                     end: Offset.zero,
                   ).animate(animation);
                   return FadeTransition(
@@ -293,35 +352,41 @@ class _CoupleCalendarEventEditorScreenState
                   );
                 },
                 child: _step == _CalendarEventEditorStep.basic
-                    ? CoupleCalendarEventBasicForm(
-                        titleController: _titleController,
-                        selectedDate: _selectedDate,
-                        repeatRule: _repeatRule,
-                        reminder: _reminder,
-                        canEdit: canEdit,
-                        isSaving: _isSaving,
-                        isReminderUnavailable: isReminderUnavailable,
-                        onDatePressed: () =>
-                            _pickDate(relationshipStartDate, today),
-                        onRepeatRuleChanged: (value) {
-                          setState(() {
-                            _repeatRule = value;
-                          });
-                        },
-                        onReminderEnabledChanged: (value) {
-                          setState(() {
-                            _reminder = CoupleCalendarEventReminder(
-                              isEnabled: value,
-                              offsetDays: _reminder.offsetDays,
-                              hour: _reminder.hour,
-                              minute: _reminder.minute,
-                            );
-                          });
-                        },
-                        onReminderOffsetPressed: _pickReminderOffset,
-                        onReminderTimePressed: _pickReminderTime,
+                    ? Padding(
+                        key: ValueKey(_step),
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        child: CoupleCalendarEventBasicForm(
+                          titleController: _titleController,
+                          selectedDate: _selectedDate,
+                          repeatRule: _repeatRule,
+                          reminder: _reminder,
+                          canEdit: canEdit,
+                          isSaving: _isSaving,
+                          isReminderUnavailable: isReminderUnavailable,
+                          onDatePressed: () =>
+                              _pickDate(relationshipStartDate, today),
+                          onRepeatRuleChanged: (value) {
+                            setState(() {
+                              _repeatRule = value;
+                            });
+                          },
+                          onReminderEnabledChanged: (value) {
+                            setState(() {
+                              _reminder = CoupleCalendarEventReminder(
+                                isEnabled: value,
+                                offsetDays: _reminder.offsetDays,
+                                hour: _reminder.hour,
+                                minute: _reminder.minute,
+                              );
+                            });
+                          },
+                          onReminderOffsetPressed: _pickReminderOffset,
+                          onReminderTimePressed: _pickReminderTime,
+                        ),
                       )
                     : CoupleCalendarEventExtrasForm(
+                        key: ValueKey(_step),
+                        showHeader: false,
                         onBackPressed: _handleBackPressed,
                         onSavePressed: _canSave && canEdit ? _save : null,
                         memoController: _memoController,
@@ -347,6 +412,7 @@ class _CoupleCalendarEventEditorScreenState
     }
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      _movingForward = true;
       _step = _CalendarEventEditorStep.extras;
     });
   }
@@ -354,6 +420,7 @@ class _CoupleCalendarEventEditorScreenState
   void _showBasicStep() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      _movingForward = false;
       _step = _CalendarEventEditorStep.basic;
     });
   }
@@ -361,14 +428,31 @@ class _CoupleCalendarEventEditorScreenState
   void _handleBackPressed() {
     if (_isSaving) return;
     if (widget.quickInput != null) {
-      _close();
+      _requestClose();
       return;
     }
     if (_step == _CalendarEventEditorStep.extras) {
       _showBasicStep();
       return;
     }
-    _close();
+    _requestClose();
+  }
+
+  Future<void> _requestClose() async {
+    if (_isSaving || _isConfirmingClose) return;
+    if (_hasUnsavedChanges) {
+      _isConfirmingClose = true;
+      final discard = await showAppConfirmationDialog(
+        context: context,
+        title: '작성 중인 일정을 나갈까요?',
+        message: '저장하지 않은 내용은 사라져요.',
+        confirmLabel: '나가기',
+        cancelLabel: '계속 작성',
+      );
+      _isConfirmingClose = false;
+      if (!mounted || !discard) return;
+    }
+    if (mounted) _close();
   }
 
   Future<void> _pickDate(DateTime relationshipStartDate, DateTime today) async {
@@ -440,6 +524,11 @@ class _CoupleCalendarEventEditorScreenState
   }
 
   void _close({bool saved = false}) {
+    final route = ModalRoute.of(context);
+    if (route is AppTaskSheetRoute<bool>) {
+      route.finish(saved);
+      return;
+    }
     if (context.canPop()) {
       context.pop(saved);
     } else {

@@ -49,6 +49,7 @@ class CoupleCalendarEventBasicForm extends StatelessWidget {
         : reminder;
 
     return ListView(
+      primary: true,
       key: const Key('calendar-event-basic-step'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: 32),

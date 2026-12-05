@@ -4,9 +4,12 @@ import 'dart:typed_data';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show CupertinoPage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vinscent/core/presentation/navigation/app_task_sheet_page.dart';
 import 'package:vinscent/core/drawing/app_drawing_controller.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_canvas.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_style_controls.dart';
@@ -23,6 +26,103 @@ import '../../../support/color_picker_test_helpers.dart';
 import '../../../support/drawing_layout_test_helpers.dart';
 
 void main() {
+  testWidgets('시트 닫기 취소가 입력 내용을 보존하고 다시 닫으면 원래 화면으로 돌아간다', (tester) async {
+    final router = _sheetEditorRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _eventEditorApp(
+        router: router,
+        repository: _FakeCalendarEventRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('일정 열기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('calendar-event-title-field')),
+      '함께 산책',
+    );
+    await tester.pumpAndSettle();
+    final origin = tester.getCenter(
+      find.byKey(const Key('calendar-event-close')),
+    );
+    await tester.dragFrom(origin + const Offset(90, 0), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(find.text('작성 중인 일정을 나갈까요?'), findsOneWidget);
+    await tester.tap(find.text('계속 작성'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(
+            find.byKey(const Key('calendar-event-title-field')),
+          )
+          .controller!
+          .text,
+      '함께 산책',
+    );
+    expect(
+      tester.getCenter(find.byKey(const Key('calendar-event-close'))).dy,
+      closeTo(origin.dy, 1),
+    );
+    await tester.tap(find.byKey(const Key('calendar-event-close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('일정 열기'), findsOneWidget);
+    expect(find.byKey(const Key('calendar-event-title-field')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('시트에서 저장한 결과가 원래 호출 화면으로 반환된다', (tester) async {
+    final saved = ValueNotifier<bool?>(null);
+    addTearDown(saved.dispose);
+    final router = _sheetEditorRouter(
+      onClosed: (result) => saved.value = result,
+    );
+    addTearDown(router.dispose);
+    final repository = _FakeCalendarEventRepository();
+    await tester.pumpWidget(
+      _eventEditorApp(router: router, repository: repository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('일정 열기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('calendar-event-title-field')),
+      '함께 산책',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('calendar-event-next')));
+    await tester.pumpAndSettle();
+    final headerY = tester
+        .getCenter(find.byKey(const Key('calendar-event-save')))
+        .dy;
+    await tester.dragFrom(
+      tester.getCenter(find.byKey(const Key('calendar-event-drawing-canvas'))),
+      const Offset(40, 75),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.byKey(const Key('calendar-event-save'))).dy,
+      closeTo(headerY, 1),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('calendar-event-save')));
+      for (
+        var attempt = 0;
+        attempt < 100 && repository.lastRequest == null;
+        attempt++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(saved.value, isTrue);
+    expect(repository.lastRequest?.title, '함께 산책');
+    expect(repository.lastDrawingDataBytes, isNotNull);
+    expect(find.text('일정 열기'), findsOneWidget);
+  });
+
   for (final size in [
     const Size(320, 700),
     const Size(900, 1200),
@@ -503,6 +603,38 @@ void main() {
     );
   });
 }
+
+GoRouter _sheetEditorRouter({ValueChanged<bool?>? onClosed}) => GoRouter(
+  initialLocation: '/calendar',
+  routes: [
+    GoRoute(
+      path: '/calendar',
+      pageBuilder: (context, state) => CupertinoPage<void>(
+        key: state.pageKey,
+        child: Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () async {
+                final result = await context.push<bool>('/calendar/event/new');
+                onClosed?.call(result);
+              },
+              child: const Text('일정 열기'),
+            ),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/calendar/event/new',
+      pageBuilder: (context, state) => AppTaskSheetPage<bool>(
+        key: state.pageKey,
+        child: CoupleCalendarEventEditorScreen.create(
+          initialDate: DateTime(2026, 8, 2),
+        ),
+      ),
+    ),
+  ],
+);
 
 GoRouter _eventEditorRouter() {
   return GoRouter(

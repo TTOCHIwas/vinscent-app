@@ -28,6 +28,7 @@ class CoupleCalendarEventExtrasForm extends StatelessWidget {
     required this.onClearDrawing,
     this.onBackPressed,
     this.onSavePressed,
+    this.showHeader = true,
   });
 
   static const _memoMaxLength = 500;
@@ -41,6 +42,7 @@ class CoupleCalendarEventExtrasForm extends StatelessWidget {
   final VoidCallback onClearDrawing;
   final VoidCallback? onBackPressed;
   final VoidCallback? onSavePressed;
+  final bool showHeader;
 
   bool get _isEnabled => canEdit && !isSaving;
 
@@ -61,17 +63,18 @@ class CoupleCalendarEventExtrasForm extends StatelessWidget {
       child: Column(
         key: const Key('calendar-event-extras-step'),
         children: [
-          AppPageHeader(
-            title: '',
-            onBackPressed: onBackPressed,
-            action: IconButton(
-              key: const Key('calendar-event-save'),
-              tooltip: '일정 저장',
-              color: AppColors.brandAction,
-              onPressed: _isEnabled ? onSavePressed : null,
-              icon: saveIcon,
+          if (showHeader)
+            AppPageHeader(
+              title: '',
+              onBackPressed: onBackPressed,
+              action: IconButton(
+                key: const Key('calendar-event-save'),
+                tooltip: '일정 저장',
+                color: AppColors.brandAction,
+                onPressed: _isEnabled ? onSavePressed : null,
+                icon: saveIcon,
+              ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SizedBox(
