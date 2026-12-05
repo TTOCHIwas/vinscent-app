@@ -75,7 +75,7 @@ class _AppInteractivePageEntranceState extends State<AppInteractivePageEntrance>
     if (!_dragging) return;
     _distance = (_distance + (details.primaryDelta ?? 0)).clamp(0.0, _width);
     if (_distance > 0 && _overlay == null) {
-      final entrance = AppPageEntrance._(widget.pageBuilder(context));
+      final entrance = AppPageEntrance._(Builder(builder: widget.pageBuilder));
       _entrance = entrance;
       _overlay = OverlayEntry(
         builder: (context) => Positioned.fill(
@@ -140,17 +140,24 @@ class _AppInteractivePageEntranceState extends State<AppInteractivePageEntrance>
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Listener(
     behavior: HitTestBehavior.translucent,
-    onHorizontalDragStart: widget.enabled ? _start : null,
-    onHorizontalDragUpdate: widget.enabled ? _update : null,
-    onHorizontalDragEnd: widget.enabled ? _end : null,
-    onHorizontalDragCancel: widget.enabled
-        ? () {
-            _dragging = false;
-            unawaited(_settle(open: false, velocity: 0));
-          }
-        : null,
-    child: widget.child,
+    onPointerCancel: (_) {
+      _dragging = false;
+      unawaited(_settle(open: false, velocity: 0));
+    },
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: widget.enabled ? _start : null,
+      onHorizontalDragUpdate: widget.enabled ? _update : null,
+      onHorizontalDragEnd: widget.enabled ? _end : null,
+      onHorizontalDragCancel: widget.enabled
+          ? () {
+              _dragging = false;
+              unawaited(_settle(open: false, velocity: 0));
+            }
+          : null,
+      child: widget.child,
+    ),
   );
 }
