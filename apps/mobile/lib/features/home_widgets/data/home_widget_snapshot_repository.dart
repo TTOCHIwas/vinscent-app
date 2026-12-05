@@ -39,14 +39,13 @@ abstract interface class HomeWidgetSnapshotRepository {
 class SupabaseHomeWidgetSnapshotRepository
     implements HomeWidgetSnapshotRepository {
   SupabaseHomeWidgetSnapshotRepository({
-    required CoupleRepository coupleRepository,
+    required this._coupleRepository,
     required CoupleCharacterRepository characterRepository,
     required CoupleRecordingRepository recordingRepository,
     required CoupleCalendarEventRepository calendarEventRepository,
     required CoupleMemberBirthdayRepository memberBirthdayRepository,
     required HomeWidgetPartnerCardRepository partnerCardRepository,
-  }) : _coupleRepository = coupleRepository,
-       _assetLoader = HomeWidgetSnapshotAssetLoader(
+  }) : _assetLoader = HomeWidgetSnapshotAssetLoader(
          characterRepository: characterRepository,
          recordingRepository: recordingRepository,
          calendarEventRepository: calendarEventRepository,
@@ -83,24 +82,16 @@ class SupabaseHomeWidgetSnapshotRepository
 
 class HomeWidgetSnapshotAssetLoader {
   HomeWidgetSnapshotAssetLoader({
-    required CoupleCharacterRepository characterRepository,
+    required this._characterRepository,
     required CoupleRecordingRepository recordingRepository,
-    required CoupleCalendarEventRepository calendarEventRepository,
-    required CoupleMemberBirthdayRepository memberBirthdayRepository,
-    required HomeWidgetPartnerCardRepository partnerCardRepository,
-    CoupleDefaultCalendarEventResolver defaultEventResolver =
-        const CoupleDefaultCalendarEventResolver(),
-    HomeWidgetCalendarSummaryResolver calendarSummaryResolver =
-        const HomeWidgetCalendarSummaryResolver(),
-  }) : _characterRepository = characterRepository,
-       _recordingAssetLoader = HomeWidgetRecordingAssetLoader(
+    required this._calendarEventRepository,
+    required this._memberBirthdayRepository,
+    required this._partnerCardRepository,
+    this._defaultEventResolver = const CoupleDefaultCalendarEventResolver(),
+    this._calendarSummaryResolver = const HomeWidgetCalendarSummaryResolver(),
+  }) : _recordingAssetLoader = HomeWidgetRecordingAssetLoader(
          recordingRepository: recordingRepository,
-       ),
-       _calendarEventRepository = calendarEventRepository,
-       _memberBirthdayRepository = memberBirthdayRepository,
-       _partnerCardRepository = partnerCardRepository,
-       _defaultEventResolver = defaultEventResolver,
-       _calendarSummaryResolver = calendarSummaryResolver;
+       );
 
   static const _maximumImageBytes = 5 * 1024 * 1024;
   final CoupleCharacterRepository _characterRepository;

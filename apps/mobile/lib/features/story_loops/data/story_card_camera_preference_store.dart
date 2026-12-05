@@ -8,9 +8,7 @@ abstract interface class StoryCardCameraPreferenceStore {
 
 class SharedPreferencesStoryCardCameraPreferenceStore
     implements StoryCardCameraPreferenceStore {
-  SharedPreferencesStoryCardCameraPreferenceStore({
-    SharedPreferencesAsync? preferences,
-  }) : _preferences = preferences;
+  SharedPreferencesStoryCardCameraPreferenceStore({this._preferences});
 
   static const _gridKey = 'vinscent.story_card.camera_grid_enabled';
 

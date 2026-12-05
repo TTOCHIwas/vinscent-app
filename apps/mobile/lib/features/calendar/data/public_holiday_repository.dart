@@ -35,14 +35,11 @@ abstract interface class PublicHolidaySource {
 
 class DefaultPublicHolidayRepository implements PublicHolidayRepository {
   const DefaultPublicHolidayRepository({
-    required PublicHolidaySource remoteSource,
-    required PublicHolidaySource bundledSource,
-    required PublicHolidayCache cache,
-    Duration cacheLifetime = const Duration(days: 7),
-  }) : _remoteSource = remoteSource,
-       _bundledSource = bundledSource,
-       _cache = cache,
-       _cacheLifetime = cacheLifetime;
+    required this._remoteSource,
+    required this._bundledSource,
+    required this._cache,
+    this._cacheLifetime = const Duration(days: 7),
+  });
 
   final PublicHolidaySource _remoteSource;
   final PublicHolidaySource _bundledSource;

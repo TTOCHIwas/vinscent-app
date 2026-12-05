@@ -33,13 +33,9 @@ void main() {
         : 'Run with test-only SUPABASE_URL and SUPABASE_ANON_KEY dart defines.',
   );
 
-  test(
-    'skips Supabase when configuration is absent',
-    () async {
-      await AppBootstrap.initializeSupabase();
+  test('skips Supabase when configuration is absent', () async {
+    await AppBootstrap.initializeSupabase();
 
-      expect(() => Supabase.instance, throwsAssertionError);
-    },
-    skip: AppConfig.isSupabaseConfigured,
-  );
+    expect(() => Supabase.instance, throwsAssertionError);
+  }, skip: AppConfig.isSupabaseConfigured);
 }

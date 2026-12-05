@@ -4,10 +4,9 @@ typedef HomeWidgetSynchronize = Future<void> Function();
 
 class HomeWidgetSyncScheduler {
   HomeWidgetSyncScheduler({
-    required HomeWidgetSynchronize synchronize,
-    Duration debounceDuration = const Duration(milliseconds: 350),
-  }) : _synchronize = synchronize,
-       _debounceDuration = debounceDuration;
+    required this._synchronize,
+    this._debounceDuration = const Duration(milliseconds: 350),
+  });
 
   final HomeWidgetSynchronize _synchronize;
   final Duration _debounceDuration;

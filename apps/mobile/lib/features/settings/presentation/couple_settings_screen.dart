@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -99,8 +100,7 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
   Future<void> _disconnectCouple() async {
     final shouldProceed = await _confirmAction(
       title: '커플 연결을 해제할까요?',
-      content:
-          '연결을 해제해도 답변과 캐릭터 기록은 30일 동안 보관돼요. 보관 기간 안에는 기존 초대 코드 흐름으로 다시 연결할 수 있어요.',
+      content: '연결을 해제해도 답변과 캐릭터 기록은 30일 동안 보관돼요. 보관 기간 안에는 기존 초대 코드 흐름으로 다시 연결할 수 있어요.',
       confirmLabel: '연결 해제',
     );
 
@@ -118,18 +118,16 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('커플 연결이 해제됐어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('커플 연결이 해제됐어요.')));
       context.go('/home');
     } catch (_) {
       if (!mounted) {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('커플 연결 해제에 실패했어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('커플 연결 해제에 실패했어요.')));
     } finally {
       if (mounted) {
         setState(() {
@@ -178,9 +176,8 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('상대방을 차단하지 못했어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('상대방을 차단하지 못했어요.')));
     } finally {
       if (mounted) {
         setState(() {
@@ -213,9 +210,8 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('보관 데이터를 삭제했어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('보관 데이터를 삭제했어요.')));
       context.go('/couple');
     } catch (error, stackTrace) {
       if (kDebugMode) {
@@ -226,9 +222,8 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('보관 데이터를 삭제하지 못했어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('보관 데이터를 삭제하지 못했어요.')));
     } finally {
       if (mounted) {
         setState(() {

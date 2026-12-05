@@ -3,11 +3,7 @@ abstract interface class AuthSignOutCleanup {
 }
 
 class AuthSignOutService {
-  const AuthSignOutService({
-    required AuthSignOutCleanup cleanup,
-    required Future<void> Function() signOut,
-  }) : _cleanup = cleanup,
-       _signOut = signOut;
+  const AuthSignOutService({required this._cleanup, required this._signOut});
 
   final AuthSignOutCleanup _cleanup;
   final Future<void> Function() _signOut;

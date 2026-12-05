@@ -16,10 +16,9 @@ final coupleCalendarEventDeletionServiceProvider =
 
 class CoupleCalendarEventDeletionService {
   const CoupleCalendarEventDeletionService({
-    required CoupleCalendarEventRepository repository,
-    required DeviceCalendarSyncCoordinator deviceCalendarSyncCoordinator,
-  }) : _repository = repository,
-       _deviceCalendarSyncCoordinator = deviceCalendarSyncCoordinator;
+    required this._repository,
+    required this._deviceCalendarSyncCoordinator,
+  });
 
   final CoupleCalendarEventRepository _repository;
   final DeviceCalendarSyncCoordinator _deviceCalendarSyncCoordinator;

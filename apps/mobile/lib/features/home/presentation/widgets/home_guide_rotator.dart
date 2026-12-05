@@ -5,8 +5,11 @@ import 'package:flutter/widgets.dart';
 
 import '../../application/home_guide.dart';
 
-typedef HomeGuideRotatorBuilder =
-    Widget Function(HomeGuide? guide, double opacity, VoidCallback? onTap);
+typedef HomeGuideRotatorBuilder = Widget Function(
+  HomeGuide? guide,
+  double opacity,
+  VoidCallback? onTap,
+);
 
 class HomeGuideRotator extends StatefulWidget {
   const HomeGuideRotator({

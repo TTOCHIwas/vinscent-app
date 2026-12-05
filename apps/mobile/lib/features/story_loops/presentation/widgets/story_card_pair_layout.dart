@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../data/story_card_scene.dart';
 
-typedef StoryCardSlotBuilder =
-    Widget Function(BuildContext context, double cardWidth);
+typedef StoryCardSlotBuilder = Widget Function(
+  BuildContext context,
+  double cardWidth,
+);
 
 class StoryCardPairLayout extends StatelessWidget {
   const StoryCardPairLayout({

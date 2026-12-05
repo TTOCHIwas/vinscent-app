@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -474,9 +475,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _shouldResetViewportAfterRouteChange = false;
     _viewportState = CalendarViewportState.weekly;
     _clearCalendarGesture();
-    const ShellBottomBarVisibilityNotification(
-      isHidden: false,
-    ).dispatch(context);
+    const ShellBottomBarVisibilityNotification(isHidden: false)
+        .dispatch(context);
 
     final target = metrics.weeklyScrollOffset.clamp(
       0.0,
@@ -620,9 +620,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   bool get _isCurrentRoute =>
-      GoRouter.of(
-        context,
-      ).routerDelegate.currentConfiguration.lastOrNull?.matchedLocation ==
+      GoRouter.of(context)
+          .routerDelegate
+          .currentConfiguration
+          .lastOrNull
+          ?.matchedLocation ==
       GoRouterState.of(context).matchedLocation;
 
   void _addEvent({
@@ -651,9 +653,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('캘린더 표시 설정을 저장하지 못했어요')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('캘린더 표시 설정을 저장하지 못했어요')));
     }
   }
 
@@ -742,9 +743,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _scrollController.position.maxScrollExtent,
       );
       _scrollController.jumpTo(target);
-      const ShellBottomBarVisibilityNotification(
-        isHidden: false,
-      ).dispatch(context);
+      const ShellBottomBarVisibilityNotification(isHidden: false)
+          .dispatch(context);
     });
   }
 

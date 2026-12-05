@@ -17,8 +17,10 @@ abstract interface class UgcSafetyPolicyRepository {
   Future<UgcSafetyPolicyStatus> accept({required String policyVersion});
 }
 
-typedef UgcSafetyPolicyRpcInvoker =
-    Future<Object?> Function(String functionName, Map<String, Object?>? params);
+typedef UgcSafetyPolicyRpcInvoker = Future<Object?> Function(
+  String functionName,
+  Map<String, Object?>? params,
+);
 
 class SupabaseUgcSafetyPolicyRepository implements UgcSafetyPolicyRepository {
   SupabaseUgcSafetyPolicyRepository({

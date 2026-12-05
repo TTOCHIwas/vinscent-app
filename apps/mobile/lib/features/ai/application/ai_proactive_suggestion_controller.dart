@@ -54,12 +54,10 @@ final aiProactiveSuggestionProvider = FutureProvider.autoDispose
 
 class AiProactiveSuggestionCoordinator {
   AiProactiveSuggestionCoordinator({
-    required AiProactiveSuggestionRepository repository,
-    required AiProactiveSuggestionStore store,
-    required AiCurrentLocationService locationService,
-  }) : _repository = repository,
-       _store = store,
-       _locationService = locationService;
+    required this._repository,
+    required this._store,
+    required this._locationService,
+  });
 
   final AiProactiveSuggestionRepository _repository;
   final AiProactiveSuggestionStore _store;

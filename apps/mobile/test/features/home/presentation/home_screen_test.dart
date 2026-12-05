@@ -1,6 +1,9 @@
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:vinscent/features/ai/presentation/widgets/ai_generated_content_indicator.dart';
@@ -127,9 +130,8 @@ void main() {
       canEditStory: true,
       canAnswerQuestion: false,
       cards: [
-        samplePreviewCard(
-          authorUserId: _profile.id,
-        ).copyWith(previewUrl: 'https://audit.invalid/home-pin.png'),
+        samplePreviewCard(authorUserId: _profile.id)
+            .copyWith(previewUrl: 'https://audit.invalid/home-pin.png'),
         samplePreviewCard(
           id: 'card-2',
           authorUserId: 'partner-id',

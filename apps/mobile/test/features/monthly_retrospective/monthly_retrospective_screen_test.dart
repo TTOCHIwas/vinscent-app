@@ -1,4 +1,6 @@
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,9 +66,9 @@ void main() {
     await tester.ensureVisible(find.byType(CupertinoTextField));
     await tester.pumpAndSettle();
     expect(_scrollPosition(tester).pixels, greaterThan(0));
-    (container.read(monthlyRetrospectiveControllerProvider.notifier)
-            as _Controller)
-        .replace(_fixture(month: '2026-10-01'));
+    (container.read(
+      monthlyRetrospectiveControllerProvider.notifier,
+    ) as _Controller).replace(_fixture(month: '2026-10-01'));
     await tester.pumpAndSettle();
     expect(find.text('2026년 10월'), findsOneWidget);
     expect(_scrollPosition(tester).pixels, 0);
@@ -79,9 +81,9 @@ void main() {
     final container = await _pumpMutable(tester);
     await tester.ensureVisible(find.byType(CupertinoTextField));
     await tester.enterText(find.byType(CupertinoTextField), '이전 달의 초안');
-    (container.read(monthlyRetrospectiveControllerProvider.notifier)
-            as _Controller)
-        .replace(_fixture(month: '2026-10-01'));
+    (container.read(
+      monthlyRetrospectiveControllerProvider.notifier,
+    ) as _Controller).replace(_fixture(month: '2026-10-01'));
     await tester.pumpAndSettle();
     expect(find.text('이전 달의 초안'), findsOneWidget);
     expect(find.byType(CupertinoTextField), findsNothing);
@@ -132,9 +134,9 @@ void main() {
       await tester.tap(find.text('수정하기'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CupertinoTextField), '내가 작성 중인 초안');
-      final controller =
-          container.read(monthlyRetrospectiveControllerProvider.notifier)
-              as _Controller;
+      final controller = container.read(
+        monthlyRetrospectiveControllerProvider.notifier,
+      ) as _Controller;
       controller.replace(_fixture(answer: '다른 기기의 답변', version: 2));
       await tester.pumpAndSettle();
       expect(
@@ -220,9 +222,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('monthly-reflection')));
     await tester.pumpAndSettle();
-    (container.read(monthlyRetrospectiveControllerProvider.notifier)
-            as _Controller)
-        .replace(_fixture(answer: '새 답변', version: 2));
+    (container.read(
+      monthlyRetrospectiveControllerProvider.notifier,
+    ) as _Controller).replace(_fixture(answer: '새 답변', version: 2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('수정하기'));
     await tester.pumpAndSettle();

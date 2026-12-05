@@ -79,7 +79,7 @@ class SupabaseCoupleRepository implements CoupleRepository {
 
     try {
       await Supabase.instance.client.rpc('cancel_couple_invite');
-      return fetchCurrentCouple();
+      return await fetchCurrentCouple();
     } on PostgrestException catch (error) {
       throw _mapPostgrestError(error);
     }

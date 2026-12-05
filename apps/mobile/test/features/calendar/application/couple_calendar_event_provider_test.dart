@@ -103,9 +103,8 @@ void main() {
     addTearDown(container.dispose);
 
     final hasOccurrence = await container.read(
-      coupleCalendarEventHasOccurrenceProvider(
-        DateTime(2026, 5, 10, 23, 30),
-      ).future,
+      coupleCalendarEventHasOccurrenceProvider(DateTime(2026, 5, 10, 23, 30))
+          .future,
     );
 
     expect(hasOccurrence, isTrue);

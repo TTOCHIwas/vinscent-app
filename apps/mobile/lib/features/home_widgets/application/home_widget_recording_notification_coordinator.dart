@@ -24,14 +24,14 @@ final homeWidgetRecordingNotificationCoordinatorProvider =
       );
     });
 
-typedef MarkHomeWidgetRecordingRequired =
-    Future<void> Function({
-      required String coupleId,
-      required String recordingId,
-    });
+typedef MarkHomeWidgetRecordingRequired = Future<void> Function({
+  required String coupleId,
+  required String recordingId,
+});
 
-typedef SynchronizeHomeWidgetRecording =
-    Future<bool> Function({required String expectedCoupleId});
+typedef SynchronizeHomeWidgetRecording = Future<bool> Function({
+  required String expectedCoupleId,
+});
 
 class HomeWidgetRecordingNotification {
   const HomeWidgetRecordingNotification({
@@ -70,10 +70,9 @@ class HomeWidgetRecordingNotification {
 
 class HomeWidgetRecordingNotificationCoordinator {
   const HomeWidgetRecordingNotificationCoordinator({
-    required MarkHomeWidgetRecordingRequired markRequired,
-    required SynchronizeHomeWidgetRecording synchronizeRecording,
-  }) : _markRequired = markRequired,
-       _synchronizeRecording = synchronizeRecording;
+    required this._markRequired,
+    required this._synchronizeRecording,
+  });
 
   final MarkHomeWidgetRecordingRequired _markRequired;
   final SynchronizeHomeWidgetRecording _synchronizeRecording;

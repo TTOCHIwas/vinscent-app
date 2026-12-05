@@ -7,11 +7,10 @@ import '../../../core/config/app_config.dart';
 import 'ai_learning_failure.dart';
 import 'ai_memory_attention.dart';
 
-typedef AiMemoryAttentionRpc =
-    Future<Object?> Function(
-      String functionName,
-      Map<String, Object?>? parameters,
-    );
+typedef AiMemoryAttentionRpc = Future<Object?> Function(
+  String functionName,
+  Map<String, Object?>? parameters,
+);
 
 final aiMemoryAttentionRepositoryProvider =
     Provider<AiMemoryAttentionRepository>((ref) {

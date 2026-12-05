@@ -12,21 +12,12 @@ import 'supabase_current_couple_recording_writer.dart';
 class SupabaseCoupleRecordingRepository
     implements CoupleRecordingRepository, CurrentCoupleRecordingReader {
   const SupabaseCoupleRecordingRepository({
-    CoupleRecordingOverviewReader overviewReader =
-        const SupabaseCoupleRecordingOverviewReader(),
-    CurrentCoupleRecordingWriter currentRecordingWriter =
-        const SupabaseCurrentCoupleRecordingWriter(),
-    CoupleRecordingSlotWriter slotWriter =
-        const SupabaseCoupleRecordingSlotWriter(),
-    CoupleRecordingSlotArtworkStore artworkStore =
-        const SupabaseCoupleRecordingSlotArtworkStore(),
-    CoupleRecordingSlotPlacementStore placementStore =
-        const SupabaseCoupleRecordingSlotPlacementStore(),
-  }) : _overviewReader = overviewReader,
-       _currentRecordingWriter = currentRecordingWriter,
-       _slotWriter = slotWriter,
-       _artworkStore = artworkStore,
-       _placementStore = placementStore;
+    this._overviewReader = const SupabaseCoupleRecordingOverviewReader(),
+    this._currentRecordingWriter = const SupabaseCurrentCoupleRecordingWriter(),
+    this._slotWriter = const SupabaseCoupleRecordingSlotWriter(),
+    this._artworkStore = const SupabaseCoupleRecordingSlotArtworkStore(),
+    this._placementStore = const SupabaseCoupleRecordingSlotPlacementStore(),
+  });
 
   final CoupleRecordingOverviewReader _overviewReader;
   final CurrentCoupleRecordingWriter _currentRecordingWriter;

@@ -18,9 +18,8 @@ class CoupleDefaultCalendarEventOccurrence {
 
 class CoupleDefaultCalendarEventResolver {
   const CoupleDefaultCalendarEventResolver({
-    CoupleAnniversaryResolver anniversaryResolver =
-        const CoupleAnniversaryResolver(),
-  }) : _anniversaryResolver = anniversaryResolver;
+    this._anniversaryResolver = const CoupleAnniversaryResolver(),
+  });
 
   final CoupleAnniversaryResolver _anniversaryResolver;
 

@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +30,7 @@ void main() {
         find.byType(AppGlassSurface),
       );
       expect(glass.brightness, appearance.expected);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(LiquidGlassLayer), findsOneWidget);
       final dialog = tester.widget<Dialog>(find.byType(Dialog));
       expect(dialog.backgroundColor, Colors.transparent);
       expect(dialog.surfaceTintColor, Colors.transparent);
@@ -404,9 +406,8 @@ Future<void> _openConfirmation(
           ? AppTheme.dark
           : AppTheme.light,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
         child: child!,
       ),
       home: Builder(

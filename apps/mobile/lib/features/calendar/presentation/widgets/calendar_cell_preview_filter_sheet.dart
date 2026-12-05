@@ -1,4 +1,5 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -50,9 +51,9 @@ class CalendarCellPreviewFilterSheet extends StatelessWidget {
                       mode: CalendarCellPreviewMode.values[index],
                       isSelected:
                           CalendarCellPreviewMode.values[index] == selectedMode,
-                      onTap: () => Navigator.of(
-                        context,
-                      ).pop(CalendarCellPreviewMode.values[index]),
+                      onTap: () =>
+                          Navigator.of(context)
+                              .pop(CalendarCellPreviewMode.values[index]),
                     ),
                   ),
                   if (index < CalendarCellPreviewMode.values.length - 1)

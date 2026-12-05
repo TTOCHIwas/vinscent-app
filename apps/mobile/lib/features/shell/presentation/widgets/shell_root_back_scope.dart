@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../application/shell_navigation_guard.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -86,9 +88,8 @@ class _ShellRootBackScopeState extends ConsumerState<ShellRootBackScope> {
       ShellRootBackScope.exitConfirmationWindow,
       _resetExitConfirmation,
     );
-    final textStyle = DefaultTextStyle.of(
-      context,
-    ).style.merge(ShellRootBackScope._exitToastTextStyle);
+    final textStyle = DefaultTextStyle.of(context).style
+        .merge(ShellRootBackScope._exitToastTextStyle);
     final textPainter = TextPainter(
       text: TextSpan(
         text: ShellRootBackScope.exitConfirmationMessage,

@@ -7,8 +7,7 @@ import 'home_widget_recording_cache_manifest.dart';
 import 'home_widget_snapshot.dart';
 
 class HomeWidgetRecordingCacheRepository {
-  HomeWidgetRecordingCacheRepository({required HomeWidgetStore store})
-    : _store = store;
+  HomeWidgetRecordingCacheRepository({required this._store});
 
   final HomeWidgetStore _store;
   static Future<void> _pendingMutation = Future<void>.value();

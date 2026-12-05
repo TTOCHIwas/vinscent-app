@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 const storyCardEditorViewportInsets = EdgeInsets.only(top: 68, bottom: 72);
@@ -125,12 +126,11 @@ class StoryCardViewportGestures {
   final VoidCallback end;
 }
 
-typedef StoryCardViewportBuilder =
-    Widget Function(
-      BuildContext context,
-      Size contentSize,
-      StoryCardViewportGestures gestures,
-    );
+typedef StoryCardViewportBuilder = Widget Function(
+  BuildContext context,
+  Size contentSize,
+  StoryCardViewportGestures gestures,
+);
 
 class StoryCardInteractiveViewport extends StatefulWidget {
   const StoryCardInteractiveViewport({

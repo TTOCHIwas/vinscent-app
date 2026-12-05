@@ -1,4 +1,7 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -246,9 +249,9 @@ void main() {
         await tester.tap(find.text('계속 작성'));
         await tester.pumpAndSettle();
         expect(
-          GoRouterState.of(
-            tester.element(find.byType(CalendarScreen)),
-          ).uri.path,
+          GoRouterState.of(tester.element(find.byType(CalendarScreen)))
+              .uri
+              .path,
           '/monthly/record',
         );
       }
@@ -419,7 +422,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(AppBottomBar),
-          matching: find.byType(BackdropFilter),
+          matching: find.byType(LiquidGlassLayer),
         ),
         findsOneWidget,
       );
@@ -539,9 +542,9 @@ void main() {
       AppShell.topMinHeight,
     );
     expect(
-      GoRouterState.of(
-        tester.element(find.byType(RecordingLibraryScreen)),
-      ).uri.path,
+      GoRouterState.of(tester.element(find.byType(RecordingLibraryScreen)))
+          .uri
+          .path,
       '/home/recordings',
     );
 
@@ -960,9 +963,8 @@ void main() {
       todayAnswerState: pendingAnswerState,
     );
 
-    GoRouter.of(
-      tester.element(find.byType(AppHeader)),
-    ).go('/calendar/question?date=2026-05-30');
+    GoRouter.of(tester.element(find.byType(AppHeader)))
+        .go('/calendar/question?date=2026-05-30');
     await tester.pumpAndSettle();
     expect(find.byType(TodayQuestionAnswerScreen), findsOneWidget);
 
@@ -973,9 +975,9 @@ void main() {
 
     expect(find.byType(TodayQuestionAnswerScreen), findsOneWidget);
     expect(
-      GoRouterState.of(
-        tester.element(find.byType(TodayQuestionAnswerScreen)),
-      ).uri.path,
+      GoRouterState.of(tester.element(find.byType(TodayQuestionAnswerScreen)))
+          .uri
+          .path,
       '/calendar/question',
     );
 
@@ -1188,9 +1190,8 @@ void main() {
       todayAnswerState: pendingAnswerState,
     );
 
-    GoRouter.of(
-      tester.element(find.byType(AppHeader)),
-    ).go('/calendar/question?date=2026-05-30');
+    GoRouter.of(tester.element(find.byType(AppHeader)))
+        .go('/calendar/question?date=2026-05-30');
     await tester.pumpAndSettle();
     expect(find.byType(TodayQuestionAnswerScreen), findsOneWidget);
 
@@ -1209,9 +1210,8 @@ void main() {
       todayAnswerState: pendingAnswerState,
     );
 
-    GoRouter.of(
-      tester.element(find.byType(AppHeader)),
-    ).go('/home/question/edit?source=calendar&date=2026-05-31');
+    GoRouter.of(tester.element(find.byType(AppHeader)))
+        .go('/home/question/edit?source=calendar&date=2026-05-31');
     await tester.pumpAndSettle();
     expect(find.byType(TodayQuestionAnswerEditScreen), findsOneWidget);
 
@@ -1221,9 +1221,11 @@ void main() {
     final questionScreen = find.byType(TodayQuestionAnswerScreen);
     expect(questionScreen, findsOneWidget);
     expect(
-      GoRouter.of(
-        tester.element(questionScreen),
-      ).routeInformationProvider.value.uri.path,
+      GoRouter.of(tester.element(questionScreen))
+          .routeInformationProvider
+          .value
+          .uri
+          .path,
       '/calendar/question',
     );
     expect(_tabs(tester)[1].isSelected, isTrue);
@@ -1313,9 +1315,8 @@ void main() {
         todayAnswerState: pendingAnswerState,
       );
 
-      GoRouter.of(
-        tester.element(find.byType(AppHeader)),
-      ).go('/calendar/question?date=2026-05-30');
+      GoRouter.of(tester.element(find.byType(AppHeader)))
+          .go('/calendar/question?date=2026-05-30');
       await tester.pumpAndSettle();
 
       expect(find.byType(AppHeader), findsNothing);

@@ -1,4 +1,6 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
 import '../../../../core/presentation/widgets/app_glass_selection.dart';
 import '../../data/story_card_type.dart';
 import 'story_card_picker_surface.dart';
@@ -85,11 +87,7 @@ class _StoryCardTypeButton extends StatelessWidget {
         label: type.displayName,
         onPressed: onPressed,
         child: Center(
-          child: StoryCardTypeIcon(
-            type: type,
-            size: 30,
-            color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
-          ),
+          child: StoryCardTypeIcon(type: type, size: 30, color: Colors.white),
         ),
       ),
     );

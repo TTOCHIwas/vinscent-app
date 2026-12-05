@@ -14,8 +14,8 @@ for command_name in flutter dart pod; do
 done
 
 flutter_version="$(flutter --version | awk 'NR == 1 { print $2 }')"
-if [[ "$flutter_version" != "3.41.9" ]]; then
-  echo "Flutter 3.41.9 is required; found ${flutter_version:-unknown}." >&2
+if [[ "$flutter_version" != "3.50.2" ]]; then
+  echo "Flutter 3.50.2 is required; found ${flutter_version:-unknown}." >&2
   exit 1
 fi
 

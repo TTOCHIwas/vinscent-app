@@ -10,9 +10,8 @@ import 'supabase_couple_recording_gateway_support.dart';
 class SupabaseCoupleRecordingSlotPlacementStore
     implements CoupleRecordingSlotPlacementStore {
   const SupabaseCoupleRecordingSlotPlacementStore({
-    SupabaseCoupleRecordingGatewaySupport support =
-        const SupabaseCoupleRecordingGatewaySupport(),
-  }) : _support = support;
+    this._support = const SupabaseCoupleRecordingGatewaySupport(),
+  });
 
   final SupabaseCoupleRecordingGatewaySupport _support;
 

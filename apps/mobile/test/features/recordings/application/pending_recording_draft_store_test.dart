@@ -79,9 +79,8 @@ void main() {
     final filePath = await store.createFilePath(draft.recordingId);
     final draftDirectory = File(filePath).parent;
     await File(filePath).writeAsBytes([7, 8, 9]);
-    await File(
-      '${draftDirectory.path}${Platform.pathSeparator}orphan.m4a',
-    ).writeAsBytes([10, 11, 12]);
+    await File('${draftDirectory.path}${Platform.pathSeparator}orphan.m4a')
+        .writeAsBytes([10, 11, 12]);
     await store.persist(draft);
 
     await store.clear();

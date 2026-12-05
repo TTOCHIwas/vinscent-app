@@ -4,9 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('iOS widget gallery metadata uses the Korean product language', () {
-    final source = File(
-      'ios/VinscentWidgets/VinscentWidgets.swift',
-    ).readAsStringSync();
+    final source = File('ios/VinscentWidgets/VinscentWidgets.swift')
+        .readAsStringSync();
 
     expect(source, contains('.configurationDisplayName("단짠 캐릭터")'));
     expect(source, contains('.configurationDisplayName("단짠 카드")'));
@@ -29,9 +28,8 @@ void main() {
   });
 
   test('iOS widget audio intents use the Korean product language', () {
-    final source = File(
-      'ios/SharedWidgets/VinscentWidgetAudioIntents.swift',
-    ).readAsStringSync();
+    final source = File('ios/SharedWidgets/VinscentWidgetAudioIntents.swift')
+        .readAsStringSync();
 
     expect(source, contains('"위젯 녹음 시작 또는 종료"'));
     expect(source, contains('"위젯 녹음 재생 또는 정지"'));

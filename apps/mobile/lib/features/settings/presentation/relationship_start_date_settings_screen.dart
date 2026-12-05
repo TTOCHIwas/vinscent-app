@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -80,9 +81,8 @@ class RelationshipStartDateSettingsScreen extends ConsumerWidget {
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('만난 날을 변경했어요.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('만난 날을 변경했어요.')));
     context.pop();
   }
 }

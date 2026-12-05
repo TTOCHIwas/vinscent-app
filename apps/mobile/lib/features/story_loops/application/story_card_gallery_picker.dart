@@ -7,9 +7,8 @@ import 'story_card_image_normalizer.dart';
 class StoryCardGalleryPicker {
   StoryCardGalleryPicker({
     ImagePicker? imagePicker,
-    StoryCardImageNormalizer imageNormalizer = const StoryCardImageNormalizer(),
-  }) : _imagePicker = imagePicker ?? ImagePicker(),
-       _imageNormalizer = imageNormalizer;
+    this._imageNormalizer = const StoryCardImageNormalizer(),
+  }) : _imagePicker = imagePicker ?? ImagePicker();
 
   final ImagePicker _imagePicker;
   final StoryCardImageNormalizer _imageNormalizer;

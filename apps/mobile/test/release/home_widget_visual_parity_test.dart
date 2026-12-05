@@ -71,9 +71,8 @@ void main() {
   });
 
   test('iOS character and card widgets share one fitted surface', () {
-    final source = File(
-      'ios/VinscentWidgets/VinscentWidgets.swift',
-    ).readAsStringSync();
+    final source = File('ios/VinscentWidgets/VinscentWidgets.swift')
+        .readAsStringSync();
 
     expect(source, contains('static let cardAspectRatio: CGFloat = 4.0 / 5.0'));
     expect(
@@ -81,9 +80,9 @@ void main() {
       2,
     );
     expect(
-      RegExp(
-        r'\.containerBackground\(\.clear, for: \.widget\)',
-      ).allMatches(source).length,
+      RegExp(r'\.containerBackground\(\.clear, for: \.widget\)')
+          .allMatches(source)
+          .length,
       2,
     );
     expect(

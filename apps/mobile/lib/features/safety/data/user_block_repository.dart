@@ -23,8 +23,10 @@ abstract interface class UserBlockRepository {
   Future<void> createReconnectInvite(String coupleId);
 }
 
-typedef UserBlockRpcInvoker =
-    Future<Object?> Function(String function, Map<String, Object?>? params);
+typedef UserBlockRpcInvoker = Future<Object?> Function(
+  String function,
+  Map<String, Object?>? params,
+);
 
 class SupabaseUserBlockRepository implements UserBlockRepository {
   SupabaseUserBlockRepository({
@@ -65,9 +67,9 @@ class SupabaseUserBlockRepository implements UserBlockRepository {
   @override
   Future<List<ReconnectableCoupleArchive>> fetchReconnectableArchives() async {
     final result = await _run('list_reconnectable_couple_archives');
-    return _rows(
-      result,
-    ).map(ReconnectableCoupleArchive.fromJson).toList(growable: false);
+    return _rows(result)
+        .map(ReconnectableCoupleArchive.fromJson)
+        .toList(growable: false);
   }
 
   @override

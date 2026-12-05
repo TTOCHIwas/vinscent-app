@@ -4,11 +4,7 @@ typedef LaunchReadiness = bool Function();
 typedef LaunchHandler<T extends Object> = Future<bool> Function(T value);
 
 class LatestLaunchDispatcher<T extends Object> {
-  LatestLaunchDispatcher({
-    required LaunchReadiness isReady,
-    required LaunchHandler<T> handle,
-  }) : _isReady = isReady,
-       _handle = handle;
+  LatestLaunchDispatcher({required this._isReady, required this._handle});
 
   final LaunchReadiness _isReady;
   final LaunchHandler<T> _handle;

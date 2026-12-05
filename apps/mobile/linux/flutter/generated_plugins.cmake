@@ -3,8 +3,8 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  face_detection_tflite
   file_selector_linux
+  face_detection_tflite
   flutter_secure_storage_linux
   gtk
   record_linux

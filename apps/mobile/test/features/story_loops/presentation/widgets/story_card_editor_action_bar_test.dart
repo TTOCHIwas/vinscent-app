@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_control_surface.dart';
@@ -38,7 +40,7 @@ void main() {
     final start = tester.getRect(indicator);
     expect(find.byType(AppControlSurface), findsOneWidget);
     expect(find.byType(AppGlassSurface), findsOneWidget);
-    expect(tester.getRect(find.byType(BackdropFilter)), start);
+    expect(tester.getRect(find.byType(LiquidGlassLayer)), start);
     expect(start.size, const Size.square(48));
     await tester.tap(frame);
     await tester.pump();
@@ -52,7 +54,7 @@ void main() {
     expect(tester.getRect(indicator).size, start.size);
     await tester.pumpAndSettle();
     expect(tester.getRect(indicator), tester.getRect(frame));
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(LiquidGlassLayer), findsOneWidget);
   });
 
   testWidgets('필름 도구가 사라져도 프레임 선택 위치와 터치 영역을 유지한다', (tester) async {

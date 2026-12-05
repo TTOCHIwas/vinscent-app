@@ -35,20 +35,14 @@ class AccountLocalDataCleanupResult {
 
 class AccountLocalDataCleanup {
   const AccountLocalDataCleanup({
-    required AccountUserDataCleanup clearProactiveSuggestion,
-    required AccountUserDataCleanup clearCalendarPreviewPreference,
-    required AccountUserDataCleanup clearPublicHolidayRegionPreference,
-    required AccountUserDataCleanup clearDeviceCalendarSync,
-    required AccountUserDataCleanup clearHomeFeedbackImpression,
-    required AccountDeviceDataCleanup clearPendingRecordingDrafts,
-    required AccountDeviceDataCleanup clearHomeWidgets,
-  }) : _clearProactiveSuggestion = clearProactiveSuggestion,
-       _clearCalendarPreviewPreference = clearCalendarPreviewPreference,
-       _clearPublicHolidayRegionPreference = clearPublicHolidayRegionPreference,
-       _clearDeviceCalendarSync = clearDeviceCalendarSync,
-       _clearHomeFeedbackImpression = clearHomeFeedbackImpression,
-       _clearPendingRecordingDrafts = clearPendingRecordingDrafts,
-       _clearHomeWidgets = clearHomeWidgets;
+    required this._clearProactiveSuggestion,
+    required this._clearCalendarPreviewPreference,
+    required this._clearPublicHolidayRegionPreference,
+    required this._clearDeviceCalendarSync,
+    required this._clearHomeFeedbackImpression,
+    required this._clearPendingRecordingDrafts,
+    required this._clearHomeWidgets,
+  });
 
   final AccountUserDataCleanup _clearProactiveSuggestion;
   final AccountUserDataCleanup _clearCalendarPreviewPreference;

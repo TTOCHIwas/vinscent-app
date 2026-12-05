@@ -49,12 +49,10 @@ class StoryCardLocalDraftSummary {
 class FileStoryCardLocalDraftRepository
     implements StoryCardLocalDraftRepository {
   FileStoryCardLocalDraftRepository({
-    required Future<Directory> Function() cacheDirectoryLoader,
-    required DateTime Function() now,
-    required String Function() idFactory,
-  }) : _cacheDirectoryLoader = cacheDirectoryLoader,
-       _now = now,
-       _idFactory = idFactory;
+    required this._cacheDirectoryLoader,
+    required this._now,
+    required this._idFactory,
+  });
 
   static const retention = Duration(hours: 72);
   static const _rootDirectoryName = 'story_card_drafts';
@@ -121,14 +119,12 @@ class FileStoryCardLocalDraftRepository
           continue;
         }
         final fileName = 'photo_$index.bin';
-        await File(
-          _join(writing.path, fileName),
-        ).writeAsBytes(bytes, flush: true);
+        await File(_join(writing.path, fileName))
+            .writeAsBytes(bytes, flush: true);
         photoFiles.add(fileName);
       }
-      await File(
-        _join(writing.path, _previewFileName),
-      ).writeAsBytes(previewImageBytes, flush: true);
+      await File(_join(writing.path, _previewFileName))
+          .writeAsBytes(previewImageBytes, flush: true);
       await File(_join(writing.path, _manifestFileName)).writeAsString(
         jsonEncode({
           'id': id,
@@ -204,9 +200,8 @@ class FileStoryCardLocalDraftRepository
         id: manifest['id'] as String,
         savedAt: DateTime.parse(manifest['saved_at'] as String),
         expiresAt: DateTime.parse(manifest['expires_at'] as String),
-        previewImageBytes: await File(
-          _join(directory.path, _previewFileName),
-        ).readAsBytes(),
+        previewImageBytes: await File(_join(directory.path, _previewFileName))
+            .readAsBytes(),
       );
     } catch (_) {
       return null;
@@ -214,9 +209,8 @@ class FileStoryCardLocalDraftRepository
   }
 
   Future<Map<String, dynamic>> _readManifest(Directory directory) async {
-    final source = await File(
-      _join(directory.path, _manifestFileName),
-    ).readAsString();
+    final source = await File(_join(directory.path, _manifestFileName))
+        .readAsString();
     return Map<String, dynamic>.from(jsonDecode(source) as Map);
   }
 

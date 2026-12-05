@@ -14,9 +14,8 @@ import 'supabase_couple_recording_gateway_support.dart';
 class SupabaseCoupleRecordingSlotArtworkStore
     implements CoupleRecordingSlotArtworkStore {
   const SupabaseCoupleRecordingSlotArtworkStore({
-    SupabaseCoupleRecordingGatewaySupport support =
-        const SupabaseCoupleRecordingGatewaySupport(),
-  }) : _support = support;
+    this._support = const SupabaseCoupleRecordingGatewaySupport(),
+  });
 
   static const _maxArtworkObjectBytes = 256 * 1024;
 

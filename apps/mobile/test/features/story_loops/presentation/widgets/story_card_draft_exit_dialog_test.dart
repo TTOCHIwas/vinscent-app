@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
@@ -38,7 +40,7 @@ void main() {
       tester.widget<AppGlassSurface>(find.byType(AppGlassSurface)).brightness,
       Brightness.dark,
     );
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(LiquidGlassLayer), findsOneWidget);
     expect(_labelColor(tester, save), Colors.white);
     expect(
       _labelColor(tester, discard),

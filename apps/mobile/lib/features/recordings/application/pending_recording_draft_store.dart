@@ -93,9 +93,7 @@ abstract interface class PendingRecordingDraftMetadataStore {
 
 class SharedPreferencesPendingRecordingDraftMetadataStore
     implements PendingRecordingDraftMetadataStore {
-  SharedPreferencesPendingRecordingDraftMetadataStore({
-    SharedPreferencesAsync? preferences,
-  }) : _preferences = preferences;
+  SharedPreferencesPendingRecordingDraftMetadataStore({this._preferences});
 
   static const _metadataKey = 'vinscent.recording.pending_upload';
 

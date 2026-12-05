@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,9 +74,8 @@ void main() {
       expect(selected.first.date.day, 1);
       expect(selected.last.date.day, 30);
       expect(
-        selectMonthlyScatterCards(
-          gallery.reversed.toList(),
-        ).map((e) => e.card.id),
+        selectMonthlyScatterCards(gallery.reversed.toList())
+            .map((e) => e.card.id),
         selected.map((e) => e.card.id),
       );
       expect(selectMonthlyScatterCards(gallery.take(2).toList()), hasLength(2));
@@ -86,9 +86,8 @@ void main() {
         expect(selection, hasLength(entry.$2));
         expect(selection.map((e) => e.card.authorUserId).toSet(), {'a', 'b'});
         expect(
-          selectMonthlyScatterCards(
-            cards.reversed.toList(),
-          ).map((e) => e.card.id),
+          selectMonthlyScatterCards(cards.reversed.toList())
+              .map((e) => e.card.id),
           selection.map((e) => e.card.id),
         );
       }

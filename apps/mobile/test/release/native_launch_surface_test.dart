@@ -14,9 +14,8 @@ void main() {
     final androidNightStyles = File(
       'android/app/src/main/res/values-night/styles.xml',
     ).readAsStringSync();
-    final iosLaunch = File(
-      'ios/Runner/Base.lproj/LaunchScreen.storyboard',
-    ).readAsStringSync();
+    final iosLaunch = File('ios/Runner/Base.lproj/LaunchScreen.storyboard')
+        .readAsStringSync();
 
     expect(app, contains('themeMode: ThemeMode.light'));
     expect(androidLaunch, contains('@android:color/white'));

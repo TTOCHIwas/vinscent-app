@@ -29,10 +29,9 @@ abstract interface class StoryLoopReadRepository {
 
 class SupabaseStoryLoopReadRepository implements StoryLoopReadRepository {
   const SupabaseStoryLoopReadRepository({
-    required SignedUrlCache signedUrlCache,
-    StoryLoopReadMapper mapper = const StoryLoopReadMapper(),
-  }) : _signedUrlCache = signedUrlCache,
-       _mapper = mapper;
+    required this._signedUrlCache,
+    this._mapper = const StoryLoopReadMapper(),
+  });
 
   static const _previewSignedUrlExpiresInSeconds = 60 * 60;
   static const _bucketId = 'story-cards';
@@ -152,7 +151,7 @@ class SupabaseStoryLoopReadRepository implements StoryLoopReadRepository {
     Iterable<String> paths,
   ) async {
     try {
-      return _signedUrlCache.resolve(
+      return await _signedUrlCache.resolve(
         bucketId: _bucketId,
         paths: paths,
         expiresInSeconds: _previewSignedUrlExpiresInSeconds,

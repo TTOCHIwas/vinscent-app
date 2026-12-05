@@ -1,4 +1,5 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../theme/app_text_styles.dart';

@@ -47,9 +47,8 @@ void main() {
     });
 
     test('adaptive launcher icon keeps the intended white background', () {
-      final colors = File(
-        'android/app/src/main/res/values/colors.xml',
-      ).readAsStringSync();
+      final colors = File('android/app/src/main/res/values/colors.xml')
+          .readAsStringSync();
 
       expect(
         colors,
@@ -72,11 +71,9 @@ void main() {
     final iconDirectory = Directory(
       'ios/Runner/Assets.xcassets/AppIcon.appiconset',
     );
-    final contents =
-        jsonDecode(
-              File('${iconDirectory.path}/Contents.json').readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final contents = jsonDecode(
+      File('${iconDirectory.path}/Contents.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final images = (contents['images'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 

@@ -1,4 +1,5 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -142,9 +143,8 @@ class _FocusedQuestionSection extends ConsumerWidget {
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
     }
   }
 }
@@ -389,9 +389,8 @@ Future<void> _runAction(
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
   }
 }
 

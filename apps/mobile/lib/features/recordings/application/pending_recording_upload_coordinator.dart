@@ -7,12 +7,11 @@ import 'couple_recording_overview_controller.dart';
 import 'pending_recording_draft_policy.dart';
 import 'pending_recording_draft_store.dart';
 
-typedef PendingRecordingUploader =
-    Future<void> Function({
-      required Couple couple,
-      required PendingRecordingDraft draft,
-      required Uint8List audioBytes,
-    });
+typedef PendingRecordingUploader = Future<void> Function({
+  required Couple couple,
+  required PendingRecordingDraft draft,
+  required Uint8List audioBytes,
+});
 
 enum PendingRecordingUploadOutcome { uploaded, retained, discarded }
 
@@ -42,10 +41,9 @@ class PendingRecordingUploadResult {
 
 class PendingRecordingUploadCoordinator {
   PendingRecordingUploadCoordinator({
-    required PendingRecordingDraftStore store,
-    required PendingRecordingUploader uploader,
-  }) : _store = store,
-       _uploader = uploader;
+    required this._store,
+    required this._uploader,
+  });
 
   final PendingRecordingDraftStore _store;
   final PendingRecordingUploader _uploader;

@@ -7,10 +7,9 @@ import 'couple_calendar_event_repository_contract.dart';
 class DefaultCoupleCalendarEventRepository
     implements CoupleCalendarEventRepository {
   const DefaultCoupleCalendarEventRepository({
-    required CoupleCalendarEventGateway eventGateway,
-    required CoupleCalendarEventArtworkStore artworkStore,
-  }) : _eventGateway = eventGateway,
-       _artworkStore = artworkStore;
+    required this._eventGateway,
+    required this._artworkStore,
+  });
 
   final CoupleCalendarEventGateway _eventGateway;
   final CoupleCalendarEventArtworkStore _artworkStore;

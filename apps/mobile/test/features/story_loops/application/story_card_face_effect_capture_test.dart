@@ -73,12 +73,13 @@ void main() {
     );
 
     expect(
-      () => StoryCardFaceEffectCapture(detector: _FakeFaceDetector(const []))
-          .detectComposition(
-            imagePath: 'capture.jpg',
-            imageBytes: Uint8List.fromList(image.encodeJpg(source)),
-            character: asset,
-          ),
+      () =>
+          StoryCardFaceEffectCapture(detector: _FakeFaceDetector(const []))
+              .detectComposition(
+                imagePath: 'capture.jpg',
+                imageBytes: Uint8List.fromList(image.encodeJpg(source)),
+                character: asset,
+              ),
       throwsA(isA<StoryCardFaceNotFoundException>()),
     );
   });

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'app_launch_logo_artwork.dart';
@@ -178,15 +179,16 @@ class _LaunchLogoPainter extends CustomPainter {
 
 class _LogoShape {
   _LogoShape(this.side, this.color, String svgPath)
-    : segments = RegExp(r'([MLCHZ])([^MLCHZ]*)').allMatches(svgPath).map((
-        match,
-      ) {
-        final numbers = RegExp(r'-?\d*\.?\d+')
-            .allMatches(match[2]!)
-            .map((value) => double.parse(value[0]!))
-            .toList();
-        return (match[1]!, numbers);
-      }).toList();
+    : segments = RegExp(r'([MLCHZ])([^MLCHZ]*)')
+          .allMatches(svgPath)
+          .map((match) {
+            final numbers = RegExp(r'-?\d*\.?\d+')
+                .allMatches(match[2]!)
+                .map((value) => double.parse(value[0]!))
+                .toList();
+            return (match[1]!, numbers);
+          })
+          .toList();
 
   final int side;
   final Color color;

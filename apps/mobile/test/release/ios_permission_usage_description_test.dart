@@ -22,9 +22,8 @@ void main() {
 
   test('iOS device calendar bridge is registered in the Runner target', () {
     final appDelegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
-    final project = File(
-      'ios/Runner.xcodeproj/project.pbxproj',
-    ).readAsStringSync();
+    final project = File('ios/Runner.xcodeproj/project.pbxproj')
+        .readAsStringSync();
 
     expect(
       appDelegate,
@@ -43,9 +42,8 @@ void main() {
   test(
     'iOS device calendar bridge recovers events by marker and prior date',
     () {
-      final bridge = File(
-        'ios/Runner/VinscentDeviceCalendarBridge.swift',
-      ).readAsStringSync();
+      final bridge = File('ios/Runner/VinscentDeviceCalendarBridge.swift')
+          .readAsStringSync();
 
       expect(bridge, contains('let previousEventDate = try optionalDate'));
       expect(

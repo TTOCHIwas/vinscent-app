@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
@@ -31,7 +33,7 @@ void main() {
 
     expect(find.byType(AppControlSurface), findsOneWidget);
     expect(find.byType(AppGlassSurface), findsNWidgets(2));
-    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    expect(find.byType(LiquidGlassLayer), findsNWidgets(2));
     final panelBefore = tester.getRect(find.byType(AppControlSurface));
 
     await tester.tap(find.text('온기'));

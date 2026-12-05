@@ -1,4 +1,5 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -129,9 +130,8 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                   isLoading: _isActionRunning,
                   onTap: _resynchronize,
                 ),
-              if (deviceSettings.asData case AsyncData(
-                :final value,
-              ) when value.hasPendingOperations && !value.isEnabled)
+              if (deviceSettings.asData case AsyncData(:final value)
+                  when value.hasPendingOperations && !value.isEnabled)
                 SettingsActionRow(
                   title: '남은 기기 일정 정리',
                   subtitle: '권한을 허용한 뒤 삭제하지 못한 일정을 정리해요',
@@ -272,9 +272,9 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
           SizedBox(
             width: double.infinity,
             child: TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).pop(_DeviceCalendarDisableChoice.deleteEvents),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pop(_DeviceCalendarDisableChoice.deleteEvents),
               child: Text(
                 '기기 일정도 삭제',
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -284,9 +284,9 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
           SizedBox(
             width: double.infinity,
             child: TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).pop(_DeviceCalendarDisableChoice.stopOnly),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pop(_DeviceCalendarDisableChoice.stopOnly),
               child: const Text('동기화만 중지'),
             ),
           ),
@@ -342,9 +342,8 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

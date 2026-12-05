@@ -16,21 +16,18 @@ void main() {
     final onDate = DateTime(2026, 7, 30);
 
     expect(
-      OnboardingState(
-        birthDate: DateTime(2012, 7, 30),
-      ).isBirthDateValidOn(onDate),
+      OnboardingState(birthDate: DateTime(2012, 7, 30))
+          .isBirthDateValidOn(onDate),
       isTrue,
     );
     expect(
-      OnboardingState(
-        birthDate: DateTime(2012, 7, 31),
-      ).isBirthDateValidOn(onDate),
+      OnboardingState(birthDate: DateTime(2012, 7, 31))
+          .isBirthDateValidOn(onDate),
       isFalse,
     );
     expect(
-      OnboardingState(
-        birthDate: DateTime(2026, 7, 31),
-      ).isBirthDateValidOn(onDate),
+      OnboardingState(birthDate: DateTime(2026, 7, 31))
+          .isBirthDateValidOn(onDate),
       isFalse,
     );
   });

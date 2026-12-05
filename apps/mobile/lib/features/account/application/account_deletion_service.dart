@@ -26,12 +26,10 @@ class AccountDeletionOutcome {
 
 class AccountDeletionService implements AccountDeletionExecutor {
   const AccountDeletionService({
-    required AccountDeletionRepository repository,
-    required AccountLocalDataCleanup localDataCleanup,
-    required AccountSessionFinalizer clearSession,
-  }) : _repository = repository,
-       _localDataCleanup = localDataCleanup,
-       _clearSession = clearSession;
+    required this._repository,
+    required this._localDataCleanup,
+    required this._clearSession,
+  });
 
   final AccountDeletionRepository _repository;
   final AccountLocalDataCleanup _localDataCleanup;

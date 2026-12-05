@@ -46,14 +46,12 @@ final homeWidgetRecordingSyncServiceProvider =
 
 class HomeWidgetSyncService {
   HomeWidgetSyncService({
-    required HomeWidgetSnapshotRepository snapshotRepository,
-    required HomeWidgetSynchronizer synchronizer,
+    required this._snapshotRepository,
+    required this._synchronizer,
     this.maxAttempts = 2,
     this.retryDelay = const Duration(milliseconds: 750),
     bool? isSupportedPlatform,
-  }) : _snapshotRepository = snapshotRepository,
-       _synchronizer = synchronizer,
-       _isSupportedPlatform =
+  }) : _isSupportedPlatform =
            isSupportedPlatform ?? (Platform.isAndroid || Platform.isIOS),
        assert(maxAttempts > 0);
 
@@ -108,14 +106,12 @@ class HomeWidgetSnapshotIncompleteException implements Exception {
 
 class HomeWidgetRecordingSyncService {
   HomeWidgetRecordingSyncService({
-    required HomeWidgetRecordingSnapshotRepository snapshotRepository,
-    required HomeWidgetSynchronizer synchronizer,
+    required this._snapshotRepository,
+    required this._synchronizer,
     this.maxAttempts = 2,
     this.retryDelay = const Duration(milliseconds: 750),
     bool? isSupportedPlatform,
-  }) : _snapshotRepository = snapshotRepository,
-       _synchronizer = synchronizer,
-       _isSupportedPlatform =
+  }) : _isSupportedPlatform =
            isSupportedPlatform ?? (Platform.isAndroid || Platform.isIOS),
        assert(maxAttempts > 0);
 

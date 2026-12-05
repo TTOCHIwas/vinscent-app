@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
@@ -33,7 +35,7 @@ void main() {
         brightness,
       );
       expect(contentBrightness, brightness);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(LiquidGlassLayer), findsOneWidget);
       await tester.tapAt(const Offset(1, 1));
       await tester.pumpAndSettle();
       expect(
@@ -79,7 +81,7 @@ void main() {
     expect(rect.left, greaterThanOrEqualTo(12));
     expect(screen.width - rect.right, greaterThanOrEqualTo(12));
     expect(screen.height - rect.bottom, greaterThanOrEqualTo(12));
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(LiquidGlassLayer), findsOneWidget);
     await tester.tap(find.text('선택'));
     await tester.pumpAndSettle();
     expect(selected, 7);
@@ -92,9 +94,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(viewInsets: const EdgeInsets.only(bottom: 200)),
+          data: MediaQuery.of(context)
+              .copyWith(viewInsets: const EdgeInsets.only(bottom: 200)),
           child: child!,
         ),
         home: Builder(

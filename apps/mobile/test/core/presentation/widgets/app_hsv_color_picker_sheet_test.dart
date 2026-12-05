@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_hsv_color_picker_sheet.dart';
@@ -18,7 +20,7 @@ void main() {
       );
       expect(surface.brightness, Brightness.dark);
       expect(find.byType(AppGlassSurface), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(LiquidGlassLayer), findsOneWidget);
       expect(find.text('배경 색상'), findsNothing);
       expect(find.text('#FFFFFF'), findsNothing);
       expect(find.text('취소'), findsNothing);

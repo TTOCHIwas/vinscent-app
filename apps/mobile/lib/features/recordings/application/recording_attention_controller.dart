@@ -17,10 +17,9 @@ final recordingAttentionControllerProvider =
 
 class RecordingAttentionController {
   const RecordingAttentionController({
-    required CoupleRecordingAttentionRepository repository,
-    required Future<void> Function() refreshOverview,
-  }) : _repository = repository,
-       _refreshOverview = refreshOverview;
+    required this._repository,
+    required this._refreshOverview,
+  });
 
   final CoupleRecordingAttentionRepository _repository;
   final Future<void> Function() _refreshOverview;

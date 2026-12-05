@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 final _hangulPattern = RegExp(r'[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]');

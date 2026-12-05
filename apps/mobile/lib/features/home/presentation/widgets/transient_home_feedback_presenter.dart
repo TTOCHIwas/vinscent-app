@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/home_feedback_impression_store.dart';
 
-typedef TransientHomeFeedbackBuilder =
-    Widget Function(String? feedbackText, double feedbackOpacity);
+typedef TransientHomeFeedbackBuilder = Widget Function(
+  String? feedbackText,
+  double feedbackOpacity,
+);
 typedef TransientHomeFeedbackGuard = Future<bool> Function();
 
 class TransientHomeFeedbackPresenter extends ConsumerStatefulWidget {

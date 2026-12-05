@@ -1,4 +1,6 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
 import '../../../../core/presentation/widgets/app_glass_selection.dart';
 
 import '../../../../core/theme/app_typography.dart';
@@ -64,7 +66,7 @@ class _FilmLookButton extends StatelessWidget {
           look.label,
           maxLines: 1,
           style: TextStyle(
-            color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
+            color: Colors.white,
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
             height: AppTypography.bodyLineHeight,

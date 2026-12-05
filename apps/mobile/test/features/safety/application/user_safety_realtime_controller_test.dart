@@ -43,9 +43,21 @@ void main() {
       await container.read(userSafetyRealtimeControllerProvider.future);
       expect(safetyChanges.watchedUserId, _profile.id);
 
+      final refreshed = Completer<void>();
+      final subscription = container.listen(coupleControllerProvider, (
+        _,
+        value,
+      ) {
+        if (value.hasValue &&
+            value.requireValue == null &&
+            !refreshed.isCompleted) {
+          refreshed.complete();
+        }
+      });
+      addTearDown(subscription.close);
       repository.current = null;
       safetyChanges.emit(1);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await refreshed.future.timeout(const Duration(seconds: 3));
 
       expect(container.read(coupleControllerProvider).requireValue, isNull);
       expect(container.read(userSafetyRevisionProvider), 1);

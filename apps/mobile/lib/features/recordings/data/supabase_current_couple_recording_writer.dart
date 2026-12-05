@@ -14,9 +14,8 @@ import 'supabase_couple_recording_gateway_support.dart';
 class SupabaseCurrentCoupleRecordingWriter
     implements CurrentCoupleRecordingWriter {
   const SupabaseCurrentCoupleRecordingWriter({
-    SupabaseCoupleRecordingGatewaySupport support =
-        const SupabaseCoupleRecordingGatewaySupport(),
-  }) : _support = support;
+    this._support = const SupabaseCoupleRecordingGatewaySupport(),
+  });
 
   final SupabaseCoupleRecordingGatewaySupport _support;
 

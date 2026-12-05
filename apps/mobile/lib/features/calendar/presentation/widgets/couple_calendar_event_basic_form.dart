@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -255,7 +256,10 @@ class _FormGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: children);
+    return Material(
+      color: Colors.transparent,
+      child: Column(children: children),
+    );
   }
 }
 

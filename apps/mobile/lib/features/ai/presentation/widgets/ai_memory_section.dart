@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_action_button.dart';
@@ -9,8 +10,10 @@ import '../../data/ai_learning_dashboard.dart';
 import 'ai_generated_content_indicator.dart';
 import 'ai_memory_generated_indicator.dart';
 
-typedef AiMemoryDecisionCallback =
-    Future<void> Function(AiMemory memory, AiMemoryDecision decision);
+typedef AiMemoryDecisionCallback = Future<void> Function(
+  AiMemory memory,
+  AiMemoryDecision decision,
+);
 
 class AiMemorySection extends StatelessWidget {
   const AiMemorySection({

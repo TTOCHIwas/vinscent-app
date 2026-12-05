@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,8 +74,8 @@ void main() {
             final red = sample(50);
             final blue = sample(150);
             for (var channel = 0; channel < 3; channel++) {
-              expect(red[channel], closeTo([83, 19, 19][channel], 1));
-              expect(blue[channel], closeTo([19, 19, 83][channel], 1));
+              expect(red[channel], closeTo([117, 15, 15][channel], 1));
+              expect(blue[channel], closeTo([15, 15, 117][channel], 1));
             }
             expect(red[3], 255);
             expect(blue[3], 255);

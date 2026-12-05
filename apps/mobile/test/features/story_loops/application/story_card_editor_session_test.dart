@@ -187,9 +187,9 @@ void main() {
         canvasBackground: StoryCardCanvasBackground.black,
       ),
     );
-    final session = StoryCardEditorSession.fromDraft(
-      savedDraft,
-    ).updateDraft(changedDraft).discardChanges();
+    final session = StoryCardEditorSession.fromDraft(savedDraft)
+        .updateDraft(changedDraft)
+        .discardChanges();
 
     expect(session.stage, StoryCardEditorStage.decorating);
     expect(session.draft, same(savedDraft));

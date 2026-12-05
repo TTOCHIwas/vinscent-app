@@ -36,9 +36,7 @@ AndroidPushNotificationContent? resolveAndroidPushNotificationContent({
 }
 
 class AndroidPushNotificationPresenter {
-  const AndroidPushNotificationPresenter({
-    required FlutterLocalNotificationsPlugin localNotifications,
-  }) : _localNotifications = localNotifications;
+  const AndroidPushNotificationPresenter({required this._localNotifications});
 
   final FlutterLocalNotificationsPlugin _localNotifications;
 

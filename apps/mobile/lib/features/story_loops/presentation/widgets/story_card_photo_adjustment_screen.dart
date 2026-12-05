@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,11 +14,10 @@ import 'story_card_film_look_selector.dart';
 import 'story_card_photo_snap.dart';
 import 'story_card_rotation_snap.dart';
 
-typedef StoryCardPhotoAdjustmentDone =
-    void Function(
-      StoryCardBackgroundTransform transform,
-      StoryCardFilmState film,
-    );
+typedef StoryCardPhotoAdjustmentDone = void Function(
+  StoryCardBackgroundTransform transform,
+  StoryCardFilmState film,
+);
 
 class StoryCardPhotoAdjustmentScreen extends StatefulWidget {
   const StoryCardPhotoAdjustmentScreen({

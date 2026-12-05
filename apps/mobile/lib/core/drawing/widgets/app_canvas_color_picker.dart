@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -98,9 +99,8 @@ Future<Color?> showAppCanvasColorPicker({
     return color;
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(const SnackBar(content: Text('색상을 가져오지 못했어요.')));
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(const SnackBar(content: Text('색상을 가져오지 못했어요.')));
     }
     return null;
   } finally {

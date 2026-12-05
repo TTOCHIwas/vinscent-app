@@ -31,10 +31,9 @@ class FileWidgetRecordingDraftReader implements WidgetRecordingDraftReader {
 class SupabaseWidgetRecordingUploadGateway
     implements WidgetRecordingUploadGateway {
   const SupabaseWidgetRecordingUploadGateway({
-    required CoupleRepository coupleRepository,
-    required CoupleRecordingRepository recordingRepository,
-  }) : _coupleRepository = coupleRepository,
-       _recordingRepository = recordingRepository;
+    required this._coupleRepository,
+    required this._recordingRepository,
+  });
 
   final CoupleRepository _coupleRepository;
   final CoupleRecordingRepository _recordingRepository;
@@ -69,10 +68,9 @@ class SupabaseWidgetRecordingUploadGateway
 
 class HomeWidgetRecordingPlaybackCache implements WidgetRecordingPlaybackCache {
   const HomeWidgetRecordingPlaybackCache({
-    required HomeWidgetRecordingCacheRepository cacheRepository,
-    required HomeWidgetStore store,
-  }) : _cacheRepository = cacheRepository,
-       _store = store;
+    required this._cacheRepository,
+    required this._store,
+  });
 
   final HomeWidgetRecordingCacheRepository _cacheRepository;
   final HomeWidgetStore _store;

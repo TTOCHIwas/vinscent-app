@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -46,9 +47,8 @@ void main() {
   });
 
   test('preserves semantic heights while customizing typography geometry', () {
-    final base = Typography.material2021(
-      platform: TargetPlatform.android,
-    ).dense;
+    final base = Typography.material2021(platform: TargetPlatform.android)
+        .dense;
     final customized = AppTypography.applyToTextTheme(base);
 
     expect(customized.displayLarge?.height, base.displayLarge?.height);
@@ -74,6 +74,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('ko'),
+          // ignore: deprecated_member_use
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('ko')],
           theme: theme,
@@ -120,9 +121,8 @@ void main() {
         home: Scaffold(
           body: Builder(
             builder: (context) {
-              resolvedStyle = DefaultTextStyle.of(
-                context,
-              ).style.merge(AppTextStyles.homeBody);
+              resolvedStyle = DefaultTextStyle.of(context).style
+                  .merge(AppTextStyles.homeBody);
               return const Text('본문', style: AppTextStyles.homeBody);
             },
           ),

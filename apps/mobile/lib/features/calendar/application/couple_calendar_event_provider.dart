@@ -58,9 +58,8 @@ final coupleCalendarEventDateProvider = FutureProvider.autoDispose
     .family<List<CoupleCalendarEvent>, DateTime>((ref, date) async {
       final normalizedDate = calendarDateOnly(date);
       final monthEvents = await ref.watch(
-        coupleCalendarEventMonthProvider(
-          calendarMonthOnly(normalizedDate),
-        ).future,
+        coupleCalendarEventMonthProvider(calendarMonthOnly(normalizedDate))
+            .future,
       );
       return monthEvents
           .where(

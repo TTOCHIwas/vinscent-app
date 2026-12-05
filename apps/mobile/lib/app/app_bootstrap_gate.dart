@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';

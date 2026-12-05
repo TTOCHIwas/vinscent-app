@@ -98,9 +98,8 @@ void main() {
     );
     final saved = await repository.save(
       draft: StoryCardDraft(
-        scene: StoryCardScene.empty(
-          cardType: StoryCardType.fullBleed,
-        ).copyWith(appearance: appearance),
+        scene: StoryCardScene.empty(cardType: StoryCardType.fullBleed)
+            .copyWith(appearance: appearance),
         backgroundImageBytes: Uint8List.fromList([1]),
       ),
       previewImageBytes: Uint8List.fromList([2]),
@@ -117,9 +116,8 @@ void main() {
       'story_card_drafts${Platform.pathSeparator}abandoned.writing',
     );
     await writingDirectory.create(recursive: true);
-    await File(
-      '${writingDirectory.path}${Platform.pathSeparator}photo_0.bin',
-    ).writeAsBytes([1, 2, 3]);
+    await File('${writingDirectory.path}${Platform.pathSeparator}photo_0.bin')
+        .writeAsBytes([1, 2, 3]);
 
     expect(await repository.list(), isEmpty);
     expect(await writingDirectory.exists(), isFalse);

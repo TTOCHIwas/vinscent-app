@@ -1,7 +1,10 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
+
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';

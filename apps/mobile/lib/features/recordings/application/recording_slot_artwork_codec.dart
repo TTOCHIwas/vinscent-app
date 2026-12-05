@@ -7,8 +7,8 @@ typedef RecordingSlotArtworkArtifact = AppDrawingArtifact;
 
 class RecordingSlotArtworkCodec {
   const RecordingSlotArtworkCodec({
-    AppDrawingArtifactCodec codec = const AppDrawingArtifactCodec(),
-  }) : _codec = codec;
+    this._codec = const AppDrawingArtifactCodec(),
+  });
 
   static const previewSize = AppDrawingArtifactCodec.previewSize;
   static const maxObjectBytes = AppDrawingArtifactCodec.maxObjectBytes;

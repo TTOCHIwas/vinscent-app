@@ -1,5 +1,8 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
 import 'dart:ui' as ui;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_control_surface.dart';
@@ -19,7 +22,7 @@ void main() {
       Brightness.dark,
     );
     final bar = tester.getRect(find.byType(AppControlSurface));
-    final glass = tester.getRect(find.byType(BackdropFilter));
+    final glass = tester.getRect(find.byType(LiquidGlassLayer));
     expect(glass, tester.getRect(_indicator));
     expect(glass.width, lessThan(bar.width / 2));
     final material = tester.widget<Material>(
@@ -30,7 +33,7 @@ void main() {
           )
           .first,
     );
-    expect(material.color, const Color(0xBF191919));
+    expect(material.color, const Color(0x99191919));
     expect(material.elevation, 0);
   });
 
@@ -44,7 +47,7 @@ void main() {
     final key = GlobalKey<_SelectionHarnessState>();
     await tester.pumpWidget(_SelectionHarness(key: key, initialIndex: null));
     expect(_indicator, findsNothing);
-    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byType(LiquidGlassLayer), findsNothing);
     final last = tester.getRect(
       find.widgetWithText(AppGlassSelectionButton, '옵션 2'),
     );

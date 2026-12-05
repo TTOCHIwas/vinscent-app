@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -378,9 +379,8 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
     if (!isSameCalendarMonth(date, visibleMonth)) {
       return false;
     }
-    return !calendarDateOnly(
-      date,
-    ).isBefore(calendarDateOnly(relationshipStartDate));
+    return !calendarDateOnly(date)
+        .isBefore(calendarDateOnly(relationshipStartDate));
   }
 
   @override

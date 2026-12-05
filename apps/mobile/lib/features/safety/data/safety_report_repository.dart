@@ -15,8 +15,9 @@ abstract interface class SafetyReportRepository {
   Future<void> submit(SafetyReportRequest request);
 }
 
-typedef SafetyReportRpcInvoker =
-    Future<Object?> Function(Map<String, Object?> params);
+typedef SafetyReportRpcInvoker = Future<Object?> Function(
+  Map<String, Object?> params,
+);
 
 class SupabaseSafetyReportRepository implements SafetyReportRepository {
   SupabaseSafetyReportRepository({

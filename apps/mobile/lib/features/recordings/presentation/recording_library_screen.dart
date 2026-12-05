@@ -1,9 +1,12 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
+
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../core/presentation/widgets/app_sized_network_image.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,9 +89,8 @@ class _RecordingLibraryScreenState
       recordingPlaybackControllerProvider(RecordingPlaybackSurface.library),
     );
     final playbackController = ref.read(
-      recordingPlaybackControllerProvider(
-        RecordingPlaybackSurface.library,
-      ).notifier,
+      recordingPlaybackControllerProvider(RecordingPlaybackSurface.library)
+          .notifier,
     );
 
     return SettingsPageLayout(
@@ -372,9 +374,8 @@ class _RecordingLibraryScreenState
         'updatedSlotLimit=${updatedOverview?.slotLimit}, '
         'savedSlotCount=${updatedOverview?.savedSlots.length}',
       );
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('새 슬롯을 열었어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('새 슬롯을 열었어요.')));
     } catch (error) {
       debugRecordingLog(
         'Open slot flow failed in screen: '
@@ -458,9 +459,8 @@ class _RecordingLibraryScreenState
         return;
       }
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('슬롯 녹음을 삭제했어요.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('슬롯 녹음을 삭제했어요.')));
     } catch (error) {
       _showError(error);
     } finally {
@@ -560,9 +560,8 @@ class _RecordingLibraryScreenState
       'errorType=${error.runtimeType}, error=$error, '
       'message=${_messageForError(error)}',
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(_messageForError(error))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(_messageForError(error))));
   }
 
   T? _readAsyncValue<T>(AsyncValue<T> value) {

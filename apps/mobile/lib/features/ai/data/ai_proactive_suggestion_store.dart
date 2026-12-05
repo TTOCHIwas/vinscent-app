@@ -151,9 +151,7 @@ abstract interface class AiProactiveSuggestionPreferences {
 
 class SharedPreferencesAiProactiveSuggestionPreferences
     implements AiProactiveSuggestionPreferences {
-  SharedPreferencesAiProactiveSuggestionPreferences({
-    SharedPreferencesAsync? preferences,
-  }) : _preferences = preferences;
+  SharedPreferencesAiProactiveSuggestionPreferences({this._preferences});
 
   SharedPreferencesAsync? _preferences;
 

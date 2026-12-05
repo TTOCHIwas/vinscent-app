@@ -24,10 +24,9 @@ abstract interface class HomeWidgetRecordingSnapshotRepository {
 class SupabaseHomeWidgetRecordingSnapshotRepository
     implements HomeWidgetRecordingSnapshotRepository {
   SupabaseHomeWidgetRecordingSnapshotRepository({
-    required CoupleRepository coupleRepository,
+    required this._coupleRepository,
     required CoupleRecordingRepository recordingRepository,
-  }) : _coupleRepository = coupleRepository,
-       _assetLoader = HomeWidgetRecordingAssetLoader(
+  }) : _assetLoader = HomeWidgetRecordingAssetLoader(
          recordingRepository: recordingRepository,
        );
 
@@ -55,9 +54,7 @@ class SupabaseHomeWidgetRecordingSnapshotRepository
 }
 
 class HomeWidgetRecordingAssetLoader {
-  const HomeWidgetRecordingAssetLoader({
-    required CoupleRecordingRepository recordingRepository,
-  }) : _recordingRepository = recordingRepository;
+  const HomeWidgetRecordingAssetLoader({required this._recordingRepository});
 
   static const _maximumAudioBytes = 4 * 1024 * 1024;
 

@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-typedef PersistentHomeProactiveSuggestionBuilder =
-    Widget Function(String? suggestionText, VoidCallback? onDismissed);
+typedef PersistentHomeProactiveSuggestionBuilder = Widget Function(
+  String? suggestionText,
+  VoidCallback? onDismissed,
+);
 typedef PersistentHomeProactiveSuggestionGuard = Future<bool> Function();
 typedef PersistentHomeProactiveSuggestionDismissal = Future<void> Function();
 

@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,9 +28,9 @@ ImageProvider? homeStoryCardNetworkImage({
   );
   return AppNetworkImage.withLoader(
     'home-card/$userId/${transform?.height}/${card.previewPath}',
-    () => StorageImagePreviewLoader(
-      client.storage.from('story-cards'),
-    ).download(card.previewPath, transform: transform),
+    () =>
+        StorageImagePreviewLoader(client.storage.from('story-cards'))
+            .download(card.previewPath, transform: transform),
   );
 }
 
@@ -48,8 +49,8 @@ ImageProvider? storyCardOriginalNetworkImage({
   if (userId == null) return null;
   return AppNetworkImage.withLoader(
     'story-card/$userId/original/$previewPath',
-    () => StorageImagePreviewLoader(
-      client.storage.from('story-cards'),
-    ).download(previewPath),
+    () =>
+        StorageImagePreviewLoader(client.storage.from('story-cards'))
+            .download(previewPath),
   );
 }

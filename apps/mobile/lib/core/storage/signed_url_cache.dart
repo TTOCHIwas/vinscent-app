@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-typedef SignedUrlBatchLoader =
-    Future<Map<String, String>> Function(
-      List<String> paths,
-      int expiresInSeconds,
-    );
+typedef SignedUrlBatchLoader = Future<Map<String, String>> Function(
+  List<String> paths,
+  int expiresInSeconds,
+);
 
 final signedUrlCacheProvider = Provider<SignedUrlCache>(
   (ref) => SignedUrlCache(),

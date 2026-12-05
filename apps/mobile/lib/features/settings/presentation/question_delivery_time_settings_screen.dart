@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -86,9 +87,8 @@ class QuestionDeliveryTimeSettingsScreen extends ConsumerWidget {
     if (!context.mounted || !saved) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('다음 날부터 새 질문 시간을 적용해요.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('다음 날부터 새 질문 시간을 적용해요.')));
     context.pop();
   }
 }

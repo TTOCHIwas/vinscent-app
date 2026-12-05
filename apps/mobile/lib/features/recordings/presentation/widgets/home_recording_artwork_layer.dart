@@ -1,5 +1,6 @@
 import 'dart:async';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -442,9 +443,8 @@ class _HomeRecordingArtworkLayerState
       try {
         await ref
             .read(
-              recordingPlaybackControllerProvider(
-                RecordingPlaybackSurface.home,
-              ).notifier,
+              recordingPlaybackControllerProvider(RecordingPlaybackSurface.home)
+                  .notifier,
             )
             .reset();
       } catch (_) {}
@@ -474,9 +474,8 @@ class _HomeRecordingArtworkLayerState
     try {
       final action = await ref
           .read(
-            recordingPlaybackControllerProvider(
-              RecordingPlaybackSurface.home,
-            ).notifier,
+            recordingPlaybackControllerProvider(RecordingPlaybackSurface.home)
+                .notifier,
           )
           .toggle(RecordingPlaybackTarget.homeSlot(slot));
       if (action == RecordingPlaybackAction.started) {
@@ -511,9 +510,8 @@ class _HomeRecordingArtworkLayerState
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _messageForError(Object error) {

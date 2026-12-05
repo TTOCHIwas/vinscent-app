@@ -13,10 +13,9 @@ import 'story_card_face_mesh_geometry.dart';
 class MediaPipeStoryCardFaceDetector
     implements StoryCardFaceDetector, StoryCardFaceDetectorTiming {
   MediaPipeStoryCardFaceDetector({
-    required StoryCardFaceDetector fallback,
+    required this._fallback,
     TargetPlatform? platform,
-  }) : _fallback = fallback,
-       _platform = platform ?? defaultTargetPlatform;
+  }) : _platform = platform ?? defaultTargetPlatform;
 
   static const _maximumTrackedFaceMisses = 3;
 

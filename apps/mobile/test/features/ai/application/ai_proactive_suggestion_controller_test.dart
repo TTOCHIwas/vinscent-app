@@ -274,41 +274,38 @@ void main() {
     expect(repository.generateCount, 1);
   });
 
-  test(
-    'uses the server context date instead of the device date for a new suggestion',
-    () async {
-      final serverSuggestion = AiProactiveSuggestion(
-        id: 'server-date-suggestion',
-        text: _suggestion.text,
-        kind: AiProactiveSuggestionKind.dateIdea,
-        generatedAt: DateTime.now(),
-        validUntil: DateTime.now().add(const Duration(hours: 1)),
-        contextDate: '2099-01-01',
-        hasCardToday: false,
-      );
-      final repository = _FakeSuggestionRepository(
-        generatedSuggestion: serverSuggestion,
-      );
-      final coordinator = AiProactiveSuggestionCoordinator(
-        repository: repository,
-        store: _FakeSuggestionStore(),
-        locationService: _FakeLocationService(),
-      );
-      final serverDateRequest = AiProactiveSuggestionRequest(
-        userId: 'user-1',
-        sessionId: 'session-1',
-        contextDate: '2099-01-01',
-        hasCardToday: false,
-      );
+  test('uses the server context date instead of the device date for a new suggestion', () async {
+    final serverSuggestion = AiProactiveSuggestion(
+      id: 'server-date-suggestion',
+      text: _suggestion.text,
+      kind: AiProactiveSuggestionKind.dateIdea,
+      generatedAt: DateTime.now(),
+      validUntil: DateTime.now().add(const Duration(hours: 1)),
+      contextDate: '2099-01-01',
+      hasCardToday: false,
+    );
+    final repository = _FakeSuggestionRepository(
+      generatedSuggestion: serverSuggestion,
+    );
+    final coordinator = AiProactiveSuggestionCoordinator(
+      repository: repository,
+      store: _FakeSuggestionStore(),
+      locationService: _FakeLocationService(),
+    );
+    final serverDateRequest = AiProactiveSuggestionRequest(
+      userId: 'user-1',
+      sessionId: 'session-1',
+      contextDate: '2099-01-01',
+      hasCardToday: false,
+    );
 
-      final result = await coordinator.resolve(serverDateRequest);
+    final result = await coordinator.resolve(serverDateRequest);
 
-      expect(result, same(serverSuggestion));
-      expect(repository.generateCount, 1);
-      expect(await coordinator.claimShown(serverDateRequest, result!), isTrue);
-      expect(repository.lastClaimContextDate, '2099-01-01');
-    },
-  );
+    expect(result, same(serverSuggestion));
+    expect(repository.generateCount, 1);
+    expect(await coordinator.claimShown(serverDateRequest, result!), isTrue);
+    expect(repository.lastClaimContextDate, '2099-01-01');
+  });
 }
 
 final _suggestion = AiProactiveSuggestion(

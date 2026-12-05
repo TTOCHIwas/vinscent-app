@@ -28,12 +28,10 @@ abstract interface class StoryCardStackReadRepository {
 class SupabaseStoryCardStackReadRepository
     implements StoryCardStackReadRepository {
   const SupabaseStoryCardStackReadRepository({
-    required SignedUrlCache signedUrlCache,
+    required this._signedUrlCache,
     SupabaseClient? client,
-    bool useImageTransforms = AppConfig.calendarStorageImageTransforms,
-  }) : _signedUrlCache = signedUrlCache,
-       _injectedClient = client,
-       _useImageTransforms = useImageTransforms;
+    this._useImageTransforms = AppConfig.calendarStorageImageTransforms,
+  }) : _injectedClient = client;
 
   static const _bucketId = 'story-cards';
   static const _previewSignedUrlExpiresInSeconds = 60 * 60;
@@ -126,7 +124,7 @@ class SupabaseStoryCardStackReadRepository
 
   Future<Map<String, String>> _createPreviewUrls(Iterable<String> paths) async {
     try {
-      return _signedUrlCache.resolve(
+      return await _signedUrlCache.resolve(
         bucketId: _bucketId,
         paths: paths,
         expiresInSeconds: _previewSignedUrlExpiresInSeconds,

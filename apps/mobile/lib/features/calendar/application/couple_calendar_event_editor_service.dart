@@ -28,12 +28,10 @@ class CoupleCalendarEventEditorData {
 
 class CoupleCalendarEventEditorService {
   CoupleCalendarEventEditorService({
-    required CoupleCalendarEventRepository repository,
-    required DeviceCalendarSyncCoordinator deviceCalendarSyncCoordinator,
-    AppDrawingArtifactCodec artworkCodec = const AppDrawingArtifactCodec(),
-  }) : _repository = repository,
-       _deviceCalendarSyncCoordinator = deviceCalendarSyncCoordinator,
-       _artworkCodec = artworkCodec;
+    required this._repository,
+    required this._deviceCalendarSyncCoordinator,
+    this._artworkCodec = const AppDrawingArtifactCodec(),
+  });
 
   final CoupleCalendarEventRepository _repository;
   final DeviceCalendarSyncCoordinator _deviceCalendarSyncCoordinator;

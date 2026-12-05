@@ -34,8 +34,8 @@ abstract interface class DeviceCalendarSyncEventSource {
 class SupabaseDeviceCalendarSyncEventSource
     implements DeviceCalendarSyncEventSource {
   const SupabaseDeviceCalendarSyncEventSource({
-    CoupleCalendarEventMapper mapper = const CoupleCalendarEventMapper(),
-  }) : _mapper = mapper;
+    this._mapper = const CoupleCalendarEventMapper(),
+  });
 
   final CoupleCalendarEventMapper _mapper;
 
@@ -67,16 +67,12 @@ class SupabaseDeviceCalendarSyncEventSource
 
 class DeviceCalendarSyncCoordinator {
   DeviceCalendarSyncCoordinator({
-    required DeviceCalendarGateway gateway,
-    required DeviceCalendarSyncStore store,
-    required DeviceCalendarSyncEventSource eventSource,
-    required String? Function() currentUserId,
-    required DateTime Function() currentDate,
-  }) : _gateway = gateway,
-       _store = store,
-       _eventSource = eventSource,
-       _currentUserId = currentUserId,
-       _currentDate = currentDate;
+    required this._gateway,
+    required this._store,
+    required this._eventSource,
+    required this._currentUserId,
+    required this._currentDate,
+  });
 
   final DeviceCalendarGateway _gateway;
   final DeviceCalendarSyncStore _store;

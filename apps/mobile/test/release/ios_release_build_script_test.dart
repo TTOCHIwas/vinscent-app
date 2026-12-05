@@ -115,9 +115,8 @@ void main() {
       );
       expect(source, contains('export BUNDLE_FROZEN=true'));
       expect(
-        RegExp(
-          r'build_arguments=\(\s+ipa\s+--release\s+--no-pub',
-        ).hasMatch(source),
+        RegExp(r'build_arguments=\(\s+ipa\s+--release\s+--no-pub')
+            .hasMatch(source),
         isTrue,
       );
     },

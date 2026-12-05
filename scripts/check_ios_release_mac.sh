@@ -93,8 +93,8 @@ validate_minimum_major_version() {
 validate_minimum_major_version "Xcode" "$xcode_version" 26
 validate_minimum_major_version "iPhoneOS SDK" "$iphoneos_sdk_version" 26
 
-if [[ "$flutter_version" != "3.41.9" ]]; then
-  fail "Flutter 3.41.9 is required; found ${flutter_version:-unknown}."
+if [[ "$flutter_version" != "3.50.2" ]]; then
+  fail "Flutter 3.50.2 is required; found ${flutter_version:-unknown}."
 fi
 
 [[ -n "$cocoapods_version" ]] || fail "Unable to read the CocoaPods version."

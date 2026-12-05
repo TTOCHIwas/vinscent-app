@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,9 +89,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byKey(_input)).controller!.text, '산책');
     expect(find.text('일정을 저장하지 못했어요'), findsOneWidget);
-    ScaffoldMessenger.of(
-      tester.element(find.byKey(_input)),
-    ).removeCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byKey(_input)))
+        .removeCurrentSnackBar();
     await tester.pumpAndSettle();
     repository.error = null;
     await tester.tap(find.byKey(_add));

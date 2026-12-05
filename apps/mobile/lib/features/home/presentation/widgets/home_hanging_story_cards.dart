@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../story_loops/data/story_card_scene.dart';
 
-typedef HomeHangingStoryCardBuilder =
-    Widget Function(BuildContext context, double cardWidth);
+typedef HomeHangingStoryCardBuilder = Widget Function(
+  BuildContext context,
+  double cardWidth,
+);
 
 enum HomeHangingStoryCardSize { standard, compact }
 

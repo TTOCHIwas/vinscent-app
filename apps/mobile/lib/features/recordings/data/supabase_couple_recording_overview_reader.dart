@@ -13,11 +13,9 @@ import 'supabase_couple_recording_gateway_support.dart';
 class SupabaseCoupleRecordingOverviewReader
     implements CoupleRecordingOverviewReader, CurrentCoupleRecordingReader {
   const SupabaseCoupleRecordingOverviewReader({
-    SupabaseCoupleRecordingGatewaySupport support =
-        const SupabaseCoupleRecordingGatewaySupport(),
-    CoupleRecordingReadMapper readMapper = const CoupleRecordingReadMapper(),
-  }) : _support = support,
-       _readMapper = readMapper;
+    this._support = const SupabaseCoupleRecordingGatewaySupport(),
+    this._readMapper = const CoupleRecordingReadMapper(),
+  });
 
   final SupabaseCoupleRecordingGatewaySupport _support;
   final CoupleRecordingReadMapper _readMapper;

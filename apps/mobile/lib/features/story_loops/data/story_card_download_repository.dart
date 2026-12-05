@@ -76,9 +76,8 @@ class SupabaseStoryCardDownloadRepository
         _bucket.download(sceneDataPath),
         if (imagePath != null) _bucket.download(imagePath),
       ];
-      final results = await Future.wait(
-        downloads,
-      ).timeout(AppConfig.supabaseRpcTimeout);
+      final results = await Future.wait(downloads)
+          .timeout(AppConfig.supabaseRpcTimeout);
       final sceneBytes = results.first;
       final imageBytes = imagePath == null ? null : results.last;
 

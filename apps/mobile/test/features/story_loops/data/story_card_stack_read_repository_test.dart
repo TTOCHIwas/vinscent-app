@@ -44,8 +44,7 @@ void main() {
                 jsonEncode([
                   {
                     'path': 'couple/card/preview.png',
-                    'signedURL':
-                        '/object/sign/story-cards/couple/card/preview.png?token=test',
+                    'signedURL': '/object/sign/story-cards/couple/card/preview.png?token=test',
                   },
                 ]),
               );

@@ -4,9 +4,9 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   app_links
-  face_detection_tflite
   file_selector_windows
   firebase_core
+  face_detection_tflite
   flutter_secure_storage_windows
   gal
   geolocator_windows

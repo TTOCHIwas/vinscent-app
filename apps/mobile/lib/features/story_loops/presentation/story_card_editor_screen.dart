@@ -1,8 +1,10 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
+
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -715,9 +717,9 @@ class _StoryCardEditorContentState
           onDone: (transform, film) => Navigator.of(routeContext).pop(
             _PhotoAdjustmentResult.updated(transform: transform, film: film),
           ),
-          onRemove: () => Navigator.of(
-            routeContext,
-          ).pop(const _PhotoAdjustmentResult.removed()),
+          onRemove: () =>
+              Navigator.of(routeContext)
+                  .pop(const _PhotoAdjustmentResult.removed()),
         ),
       ),
     );
@@ -1635,9 +1637,8 @@ class _StoryCardEditorContentState
   }
 
   void _showSnackBar(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

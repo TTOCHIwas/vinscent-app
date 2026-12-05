@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
@@ -28,7 +30,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: dock, matching: find.byType(BackdropFilter)),
+      find.descendant(of: dock, matching: find.byType(LiquidGlassLayer)),
       findsOneWidget,
     );
     for (final tab in find.byType(ShellTab).evaluate().toList()) {
@@ -56,10 +58,7 @@ void main() {
         ),
       ),
     );
-    expect(
-      tester.widget<BackdropFilter>(find.byType(BackdropFilter)).enabled,
-      isFalse,
-    );
+    expect(find.byType(LiquidGlassLayer), findsNothing);
   });
 
   for (final reducedMotion in [false, true]) {

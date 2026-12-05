@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -388,9 +389,9 @@ void main() {
     expect(repository.lastRequest?.title, '산책');
     expect(repository.lastRequest?.memo, '함께 걷기');
     expect(repository.lastPreviewBytes, isNotEmpty);
-    final data =
-        jsonDecode(utf8.decode(gzip.decode(repository.lastDrawingDataBytes!)))
-            as Map<String, dynamic>;
+    final data = jsonDecode(
+      utf8.decode(gzip.decode(repository.lastDrawingDataBytes!)),
+    ) as Map<String, dynamic>;
     expect(data['strokes'], hasLength(1));
     expect(router.routeInformationProvider.value.uri.path, '/calendar');
   });

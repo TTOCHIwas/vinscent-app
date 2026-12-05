@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 class AppControlSurface extends StatelessWidget {
@@ -14,7 +15,7 @@ class AppControlSurface extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: MediaQuery.highContrastOf(context)
         ? const Color(0xFF191919)
-        : const Color(0xBF191919),
+        : const Color(0x99191919),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(cornerRadius),
     ),

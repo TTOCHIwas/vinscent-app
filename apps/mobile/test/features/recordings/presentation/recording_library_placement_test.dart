@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -417,9 +418,8 @@ Future<_LibraryHarness> _pumpLibrary(
         coupleRecordingOverviewControllerProvider.overrideWithBuild(
           (ref, notifier) => overview,
         ),
-        recordingPlaybackControllerProvider(
-          RecordingPlaybackSurface.library,
-        ).overrideWith(() => playbackController),
+        recordingPlaybackControllerProvider(RecordingPlaybackSurface.library)
+            .overrideWith(() => playbackController),
         if (safetyReportRepository != null)
           safetyReportRepositoryProvider.overrideWithValue(
             safetyReportRepository,

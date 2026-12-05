@@ -10,10 +10,9 @@ abstract interface class AccountDeletionAuthorizationProvider {
 class AccountDeletionAuthorizer
     implements AccountDeletionAuthorizationProvider {
   const AccountDeletionAuthorizer({
-    required AppleAuthorizationRequirement requiresAppleAuthorization,
-    required AppleAuthorizationCodeRequester requestAppleAuthorizationCode,
-  }) : _requiresAppleAuthorization = requiresAppleAuthorization,
-       _requestAppleAuthorizationCode = requestAppleAuthorizationCode;
+    required this._requiresAppleAuthorization,
+    required this._requestAppleAuthorizationCode,
+  });
 
   final AppleAuthorizationRequirement _requiresAppleAuthorization;
   final AppleAuthorizationCodeRequester _requestAppleAuthorizationCode;

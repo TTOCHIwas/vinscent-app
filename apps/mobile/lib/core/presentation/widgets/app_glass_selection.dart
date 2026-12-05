@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -105,6 +106,7 @@ class _AppGlassSelectionState extends State<AppGlassSelection>
                     child: AppGlassSurface(
                       key: const ValueKey('app-glass-selection-indicator'),
                       brightness: Brightness.dark,
+                      material: AppGlassMaterial.clear,
                       child: const SizedBox.expand(),
                     ),
                   ),

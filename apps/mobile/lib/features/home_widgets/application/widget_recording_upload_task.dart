@@ -76,12 +76,10 @@ abstract interface class WidgetRecordingPlaybackCache {
 
 class WidgetRecordingUploadTask {
   const WidgetRecordingUploadTask({
-    required WidgetRecordingDraftReader draftReader,
-    required WidgetRecordingUploadGateway uploadGateway,
-    required WidgetRecordingPlaybackCache playbackCache,
-  }) : _draftReader = draftReader,
-       _uploadGateway = uploadGateway,
-       _playbackCache = playbackCache;
+    required this._draftReader,
+    required this._uploadGateway,
+    required this._playbackCache,
+  });
 
   final WidgetRecordingDraftReader _draftReader;
   final WidgetRecordingUploadGateway _uploadGateway;

@@ -1,3 +1,5 @@
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
@@ -120,7 +122,7 @@ void main() {
           .widgetList<StoryCardTypeIcon>(find.byType(StoryCardTypeIcon))
           .map((icon) => icon.color)
           .toSet(),
-      {Colors.white, const Color(0xB3FFFFFF)},
+      {Colors.white},
     );
     for (final type in StoryCardType.editorOrder) {
       expect(find.text(type.displayName), findsNothing);
@@ -200,7 +202,7 @@ void main() {
       ),
       isTrue,
     );
-    expect(find.byType(BackdropFilter), findsOneWidget);
+    expect(find.byType(LiquidGlassLayer), findsOneWidget);
     expect(
       find.byKey(const ValueKey('appearance-background-custom')),
       findsOneWidget,

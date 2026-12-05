@@ -30,7 +30,7 @@ test('Mac preflight validates the fixed iOS release toolchain', async () => {
   assert.match(source, /uname -s/);
   assert.match(source, /xcodebuild -version/);
   assert.match(source, /xcrun --sdk iphoneos --show-sdk-version/);
-  assert.match(source, /3\.41\.9/);
+  assert.match(source, /3\.50\.2/);
   assert.match(source, /pod --version/);
   assert.match(source, /Podfile\.lock/);
   assert.match(source, /Pods\/Pods\.xcodeproj/);

@@ -14,10 +14,9 @@ import 'couple_calendar_event_repository_contract.dart';
 
 class SupabaseCoupleCalendarEventGateway implements CoupleCalendarEventGateway {
   const SupabaseCoupleCalendarEventGateway({
-    required SignedUrlCache signedUrlCache,
-    CoupleCalendarEventMapper mapper = const CoupleCalendarEventMapper(),
-  }) : _signedUrlCache = signedUrlCache,
-       _mapper = mapper;
+    required this._signedUrlCache,
+    this._mapper = const CoupleCalendarEventMapper(),
+  });
 
   static const _signedUrlExpiresInSeconds = 60 * 60;
 
@@ -67,7 +66,7 @@ class SupabaseCoupleCalendarEventGateway implements CoupleCalendarEventGateway {
             },
           )
           .timeout(AppConfig.supabaseRpcTimeout);
-      return _mapRowsWithSignedPreviews(_asRows(data));
+      return await _mapRowsWithSignedPreviews(_asRows(data));
     } on TimeoutException {
       throw const CoupleCalendarEventRepositoryException(
         CoupleCalendarEventFailureReason.requestTimeout,
@@ -195,7 +194,7 @@ class SupabaseCoupleCalendarEventGateway implements CoupleCalendarEventGateway {
     }
 
     try {
-      return _signedUrlCache.resolve(
+      return await _signedUrlCache.resolve(
         bucketId: CoupleCalendarEventArtworkPath.bucketId,
         paths: paths,
         expiresInSeconds: _signedUrlExpiresInSeconds,

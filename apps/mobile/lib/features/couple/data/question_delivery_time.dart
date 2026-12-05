@@ -17,9 +17,8 @@ class QuestionDeliveryTime {
   }
 
   factory QuestionDeliveryTime.fromDatabase(String value) {
-    final match = RegExp(
-      r'^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$',
-    ).firstMatch(value);
+    final match = RegExp(r'^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$')
+        .firstMatch(value);
     if (match == null) {
       throw FormatException('Invalid question delivery time: $value');
     }

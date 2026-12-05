@@ -1,4 +1,6 @@
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -493,74 +495,74 @@ void main() {
       );
     });
 
-    testWidgets('keeps published feedback beside the character across layouts', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'keeps published feedback beside the character across layouts',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      for (final layout in [
-        (width: 360.0, textScaleFactor: 2.0),
-        (width: 1024.0, textScaleFactor: 0.8),
-      ]) {
-        tester.view.physicalSize = Size(layout.width, 1400);
-        final repository = _FakeDailyQuestionAnswerRepository(
-          _completedAnswerState,
-        );
+        for (final layout in [
+          (width: 360.0, textScaleFactor: 2.0),
+          (width: 1024.0, textScaleFactor: 0.8),
+        ]) {
+          tester.view.physicalSize = Size(layout.width, 1400);
+          final repository = _FakeDailyQuestionAnswerRepository(
+            _completedAnswerState,
+          );
 
-        await _pumpRouter(
-          tester,
-          repository: repository,
-          aiFeedbacks: {
-            'daily-question-id': AiQuestionFeedback(
-              dailyQuestionId: 'daily-question-id',
-              feedbackText:
-                  'You both notice the same small moments and remember them in your own ways.',
-              publishedAt: DateTime.utc(2026, 5, 31, 12),
-            ),
-          },
-          textScaleFactor: layout.textScaleFactor,
-        );
+          await _pumpRouter(
+            tester,
+            repository: repository,
+            aiFeedbacks: {
+              'daily-question-id': AiQuestionFeedback(
+                dailyQuestionId: 'daily-question-id',
+                feedbackText: 'You both notice the same small moments and remember them in your own ways.',
+                publishedAt: DateTime.utc(2026, 5, 31, 12),
+              ),
+            },
+            textScaleFactor: layout.textScaleFactor,
+          );
 
-        final feedback = find.byKey(const Key('ai-question-feedback'));
-        final character = find.byKey(
-          const Key('ai-question-feedback-character'),
-        );
-        final message = find.descendant(
-          of: feedback,
-          matching: find.byKey(const Key('ai-question-feedback-prompt')),
-        );
-
-        expect(message, findsOneWidget);
-        expect(
-          tester.widget<CharacterSpeechMessage>(message).speechText,
-          contains('same small moments'),
-        );
-        final characterRect = tester.getRect(character);
-        final messageRect = tester.getRect(message);
-        final area = tester.getRect(
-          find.descendant(
+          final feedback = find.byKey(const Key('ai-question-feedback'));
+          final character = find.byKey(
+            const Key('ai-question-feedback-character'),
+          );
+          final message = find.descendant(
             of: feedback,
-            matching: find.byKey(const Key('character-speech-message-area')),
-          ),
-        );
+            matching: find.byKey(const Key('ai-question-feedback-prompt')),
+          );
 
-        expect(characterRect.right, lessThan(messageRect.left));
-        expect(
-          (characterRect.left + area.right) / 2,
-          closeTo(layout.width / 2, 0.5),
-          reason:
-              'feedback and character should form one centered row at '
-              '${layout.width}px and ${layout.textScaleFactor}x text',
-        );
-        expect(
-          area.right - characterRect.left,
-          lessThanOrEqualTo(360),
-          reason: 'feedback row should keep a readable maximum width',
-        );
-      }
-    });
+          expect(message, findsOneWidget);
+          expect(
+            tester.widget<CharacterSpeechMessage>(message).speechText,
+            contains('same small moments'),
+          );
+          final characterRect = tester.getRect(character);
+          final messageRect = tester.getRect(message);
+          final area = tester.getRect(
+            find.descendant(
+              of: feedback,
+              matching: find.byKey(const Key('character-speech-message-area')),
+            ),
+          );
+
+          expect(characterRect.right, lessThan(messageRect.left));
+          expect(
+            (characterRect.left + area.right) / 2,
+            closeTo(layout.width / 2, 0.5),
+            reason:
+                'feedback and character should form one centered row at '
+                '${layout.width}px and ${layout.textScaleFactor}x text',
+          );
+          expect(
+            area.right - characterRect.left,
+            lessThanOrEqualTo(360),
+            reason: 'feedback row should keep a readable maximum width',
+          );
+        }
+      },
+    );
 
     testWidgets('does not show AI feedback before both answers exist', (
       tester,
@@ -1431,9 +1433,8 @@ Future<GoRouter> _pumpRouter(
       child: MaterialApp.router(
         routerConfig: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
           child: child!,
         ),
       ),

@@ -32,10 +32,9 @@ abstract interface class HomeWidgetStore {
 class HomeWidgetSynchronizer {
   HomeWidgetSynchronizer({
     required HomeWidgetStore store,
-    required HomeWidgetAssetDownloader downloader,
+    required this._downloader,
     HomeWidgetRecordingCacheRepository? recordingCacheRepository,
   }) : _store = store,
-       _downloader = downloader,
        _recordingCacheRepository =
            recordingCacheRepository ??
            HomeWidgetRecordingCacheRepository(store: store);
@@ -170,7 +169,7 @@ class HomeWidgetSynchronizer {
           await _recordingCacheRepository.clear();
           return true;
         }
-        return _recordingCacheRepository.clearIfUnchanged(
+        return await _recordingCacheRepository.clearIfUnchanged(
           expected: readFence.manifest,
         );
       }
@@ -194,7 +193,7 @@ class HomeWidgetSynchronizer {
         asset.url,
         maxBytes: asset.maxBytes,
       );
-      return _recordingCacheRepository.installFetched(
+      return await _recordingCacheRepository.installFetched(
         coupleId: asset.coupleId,
         recordingId: asset.recordingId,
         revision: asset.revision,

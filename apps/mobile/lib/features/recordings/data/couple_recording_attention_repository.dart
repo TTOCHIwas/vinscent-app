@@ -24,9 +24,8 @@ abstract interface class CoupleRecordingAttentionRepository {
 class SupabaseCoupleRecordingAttentionRepository
     implements CoupleRecordingAttentionRepository {
   const SupabaseCoupleRecordingAttentionRepository({
-    SupabaseCoupleRecordingGatewaySupport support =
-        const SupabaseCoupleRecordingGatewaySupport(),
-  }) : _support = support;
+    this._support = const SupabaseCoupleRecordingGatewaySupport(),
+  });
 
   final SupabaseCoupleRecordingGatewaySupport _support;
 

@@ -62,25 +62,28 @@ void main() {
     expect(source, contains(r'"$value" == *[[:space:]]*'));
   });
 
-  test('X240 releases retain the validated storage image optimization setting', () {
-    final source = workflow.readAsStringSync();
-    final build = source.substring(
-      source.indexOf('- name: Build signed Android App Bundle'),
-      source.indexOf('- name: Prepare release evidence'),
-    );
-    expect(
-      build,
-      contains(
-        r"DANJJAN_STORAGE_IMAGE_TRANSFORMS: ${{ inputs.backend_target == 'x240' && 'true' || 'false' }}",
-      ),
-    );
-    expect(
-      build,
-      contains(
-        r'--dart-define=CALENDAR_STORAGE_IMAGE_TRANSFORMS="$DANJJAN_STORAGE_IMAGE_TRANSFORMS"',
-      ),
-    );
-  });
+  test(
+    'X240 releases retain the validated storage image optimization setting',
+    () {
+      final source = workflow.readAsStringSync();
+      final build = source.substring(
+        source.indexOf('- name: Build signed Android App Bundle'),
+        source.indexOf('- name: Prepare release evidence'),
+      );
+      expect(
+        build,
+        contains(
+          r"DANJJAN_STORAGE_IMAGE_TRANSFORMS: ${{ inputs.backend_target == 'x240' && 'true' || 'false' }}",
+        ),
+      );
+      expect(
+        build,
+        contains(
+          r'--dart-define=CALENDAR_STORAGE_IMAGE_TRANSFORMS="$DANJJAN_STORAGE_IMAGE_TRANSFORMS"',
+        ),
+      );
+    },
+  );
 
   test('release builds resolve plugins as part of the release build', () {
     final source = workflow.readAsStringSync();

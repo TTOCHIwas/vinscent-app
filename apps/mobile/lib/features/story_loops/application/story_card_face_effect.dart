@@ -9,12 +9,11 @@ enum StoryCardCharacterSide { left, right }
 class StoryCardFaceObservation {
   const StoryCardFaceObservation({
     required this.normalizedBounds,
-    Offset? normalizedLeftAnchor,
-    Offset? normalizedRightAnchor,
+    this._normalizedLeftAnchor,
+    this._normalizedRightAnchor,
     this.rollRadians = 0,
     this.characterSide,
-  }) : _normalizedLeftAnchor = normalizedLeftAnchor,
-       _normalizedRightAnchor = normalizedRightAnchor;
+  });
 
   final Rect normalizedBounds;
   final Offset? _normalizedLeftAnchor;

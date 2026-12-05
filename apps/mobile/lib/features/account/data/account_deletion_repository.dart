@@ -15,8 +15,9 @@ abstract interface class AccountDeletionRepository {
   });
 }
 
-typedef AccountDeletionFunctionInvoker =
-    Future<Object?> Function(String? appleAuthorizationCode);
+typedef AccountDeletionFunctionInvoker = Future<Object?> Function(
+  String? appleAuthorizationCode,
+);
 
 class SupabaseAccountDeletionRepository implements AccountDeletionRepository {
   SupabaseAccountDeletionRepository({

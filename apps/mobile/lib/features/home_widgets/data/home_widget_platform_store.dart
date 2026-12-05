@@ -25,9 +25,8 @@ Future<void> configureHomeWidgetPlatform() async {
     return;
   }
 
-  final configuration = HomeWidget.setAppGroupId(
-    HomeWidgetStorage.appGroupId,
-  ).then((_) {});
+  final configuration = HomeWidget.setAppGroupId(HomeWidgetStorage.appGroupId)
+      .then((_) {});
   _homeWidgetConfiguration = configuration;
   try {
     await configuration;
