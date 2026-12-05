@@ -1,3 +1,5 @@
+import 'app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 
 import 'dart:math' as math;
@@ -5,9 +7,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import 'app_action_button.dart';
 
@@ -72,67 +72,54 @@ class _AppDatePickerSheetState extends State<AppDatePickerSheet> {
     final months = _monthsFor(_selectedDate.year);
     final days = _daysFor(_selectedDate.year, _selectedDate.month);
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          key: const Key('app-date-picker-sheet'),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: _SheetHandle()),
-              const SizedBox(height: 20),
-              Text(widget.title, style: AppTextStyles.sectionTitle),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 216,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _PickerColumn(
-                        key: const Key('app-date-picker-year'),
-                        values: years,
-                        selectedValue: _selectedDate.year,
-                        labelBuilder: (value) => '$value년',
-                        onSelected: (value) => _changeDate(year: value),
-                      ),
-                    ),
-                    Expanded(
-                      child: _PickerColumn(
-                        key: const Key('app-date-picker-month'),
-                        values: months,
-                        selectedValue: _selectedDate.month,
-                        labelBuilder: (value) => '$value월',
-                        onSelected: (value) => _changeDate(month: value),
-                      ),
-                    ),
-                    Expanded(
-                      child: _PickerColumn(
-                        key: const Key('app-date-picker-day'),
-                        values: days,
-                        selectedValue: _selectedDate.day,
-                        labelBuilder: (value) => '$value일',
-                        onSelected: (value) => _changeDate(day: value),
-                      ),
-                    ),
-                  ],
+    return AppSheetContent(
+      key: const Key('app-date-picker-sheet'),
+      title: Text(widget.title),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 216,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _PickerColumn(
+                    key: const Key('app-date-picker-year'),
+                    values: years,
+                    selectedValue: _selectedDate.year,
+                    labelBuilder: (value) => '$value년',
+                    onSelected: (value) => _changeDate(year: value),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              AppActionButton(
-                label: '완료',
-                enabled: true,
-                onPressed: () => Navigator.of(context).pop(_selectedDate),
-              ),
-            ],
+                Expanded(
+                  child: _PickerColumn(
+                    key: const Key('app-date-picker-month'),
+                    values: months,
+                    selectedValue: _selectedDate.month,
+                    labelBuilder: (value) => '$value월',
+                    onSelected: (value) => _changeDate(month: value),
+                  ),
+                ),
+                Expanded(
+                  child: _PickerColumn(
+                    key: const Key('app-date-picker-day'),
+                    values: days,
+                    selectedValue: _selectedDate.day,
+                    labelBuilder: (value) => '$value일',
+                    onSelected: (value) => _changeDate(day: value),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(height: 20),
+          AppActionButton(
+            label: '완료',
+            enabled: true,
+            onPressed: () => Navigator.of(context).pop(_selectedDate),
+          ),
+        ],
       ),
     );
   }
@@ -264,20 +251,5 @@ class _PickerColumnState extends State<_PickerColumn> {
   int _selectedIndex(_PickerColumn widget) {
     final index = widget.values.indexOf(widget.selectedValue);
     return index < 0 ? 0 : index;
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
-    );
   }
 }

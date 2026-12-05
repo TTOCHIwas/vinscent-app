@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -32,44 +34,39 @@ class CalendarEventActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: ValueKey('calendar-event-action-sheet-$eventId'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _SheetHandle(),
-            const SizedBox(height: 12),
-            _ActionRow(
-              actionKey: ValueKey('calendar-event-action-edit-$eventId'),
-              icon: Icons.edit_outlined,
-              label: '수정',
-              onPressed: () =>
-                  Navigator.of(context).pop(CalendarEventAction.edit),
-            ),
-            if (showReport) ...[
-              const SizedBox(height: 4),
-              _ActionRow(
-                actionKey: ValueKey('calendar-event-action-report-$eventId'),
-                icon: Icons.flag_outlined,
-                label: '신고',
-                onPressed: () =>
-                    Navigator.of(context).pop(CalendarEventAction.report),
-              ),
-            ],
+    return AppSheetContent(
+      key: ValueKey('calendar-event-action-sheet-$eventId'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ActionRow(
+            actionKey: ValueKey('calendar-event-action-edit-$eventId'),
+            icon: Icons.edit_outlined,
+            label: '수정',
+            onPressed: () =>
+                Navigator.of(context).pop(CalendarEventAction.edit),
+          ),
+          if (showReport) ...[
             const SizedBox(height: 4),
             _ActionRow(
-              actionKey: ValueKey('calendar-event-action-delete-$eventId'),
-              icon: Icons.delete_outline_rounded,
-              label: '삭제',
-              color: Theme.of(context).colorScheme.error,
+              actionKey: ValueKey('calendar-event-action-report-$eventId'),
+              icon: Icons.flag_outlined,
+              label: '신고',
               onPressed: () =>
-                  Navigator.of(context).pop(CalendarEventAction.delete),
+                  Navigator.of(context).pop(CalendarEventAction.report),
             ),
           ],
-        ),
+          const SizedBox(height: 4),
+          _ActionRow(
+            actionKey: ValueKey('calendar-event-action-delete-$eventId'),
+            icon: Icons.delete_outline_rounded,
+            label: '삭제',
+            color: Theme.of(context).colorScheme.error,
+            onPressed: () =>
+                Navigator.of(context).pop(CalendarEventAction.delete),
+          ),
+        ],
       ),
     );
   }
@@ -122,21 +119,6 @@ class _ActionRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

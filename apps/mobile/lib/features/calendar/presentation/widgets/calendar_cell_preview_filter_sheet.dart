@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -26,59 +28,38 @@ class CalendarCellPreviewFilterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: const Key('calendar-cell-preview-filter-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Center(child: _SheetHandle()),
-            const SizedBox(height: 20),
-            const Text('캘린더에 표시', style: AppTextStyles.sectionTitle),
-            const SizedBox(height: 20),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (
-                  var index = 0;
-                  index < CalendarCellPreviewMode.values.length;
-                  index++
-                ) ...[
-                  Expanded(
-                    child: _PreviewModeOption(
-                      mode: CalendarCellPreviewMode.values[index],
-                      isSelected:
-                          CalendarCellPreviewMode.values[index] == selectedMode,
-                      onTap: () =>
-                          Navigator.of(context)
-                              .pop(CalendarCellPreviewMode.values[index]),
-                    ),
+    return AppSheetContent(
+      key: const Key('calendar-cell-preview-filter-sheet'),
+      title: const Text('캘린더에 표시'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (
+                var index = 0;
+                index < CalendarCellPreviewMode.values.length;
+                index++
+              ) ...[
+                Expanded(
+                  child: _PreviewModeOption(
+                    mode: CalendarCellPreviewMode.values[index],
+                    isSelected:
+                        CalendarCellPreviewMode.values[index] == selectedMode,
+                    onTap: () =>
+                        Navigator.of(context)
+                            .pop(CalendarCellPreviewMode.values[index]),
                   ),
-                  if (index < CalendarCellPreviewMode.values.length - 1)
-                    const SizedBox(width: 8),
-                ],
+                ),
+                if (index < CalendarCellPreviewMode.values.length - 1)
+                  const SizedBox(width: 8),
               ],
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

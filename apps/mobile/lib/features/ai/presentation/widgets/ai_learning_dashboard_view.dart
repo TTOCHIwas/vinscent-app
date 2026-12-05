@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -337,30 +339,25 @@ Future<void> _showConsentSheet(BuildContext context, WidgetRef ref) async {
     useRootNavigator: true,
     isScrollControlled: true,
     builder: (context) {
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('AI 학습 안내', style: AppTextStyles.pageTitle),
-              const SizedBox(height: 16),
-              Text(
-                '두 사람이 모두 동의하면 질문과 답변을 Cloudflare Workers AI로 분석해 개인과 커플의 기억 후보를 만듭니다. 기억은 확인한 뒤에만 활성화되며 언제든 학습을 중지할 수 있습니다.',
-                style: AppTextStyles.homeBody.copyWith(
-                  color: AppColors.textMuted,
-                ),
+      return AppSheetContent(
+        title: const Text('AI 학습 안내'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '두 사람이 모두 동의하면 질문과 답변을 Cloudflare Workers AI로 분석해 개인과 커플의 기억 후보를 만듭니다. 기억은 확인한 뒤에만 활성화되며 언제든 학습을 중지할 수 있습니다.',
+              style: AppTextStyles.homeBody.copyWith(
+                color: AppColors.textMuted,
               ),
-              const SizedBox(height: 24),
-              AppActionButton(
-                label: '동의하고 시작',
-                enabled: true,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            AppActionButton(
+              label: '동의하고 시작',
+              enabled: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
         ),
       );
     },

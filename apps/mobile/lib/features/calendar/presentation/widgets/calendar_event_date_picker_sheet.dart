@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -69,79 +71,64 @@ class _CalendarEventDatePickerSheetState
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          key: const Key('calendar-event-date-picker-sheet'),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: _SheetHandle()),
-              const SizedBox(height: 20),
-              const Text('날짜 선택', style: AppTextStyles.sectionTitle),
-              const SizedBox(height: 12),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    children: [
-                      _MonthHeader(
-                        visibleMonth: _visibleMonth,
-                        canMovePrevious: _canMoveMonth(-1),
-                        canMoveNext: _canMoveMonth(1),
-                        onPreviousPressed: () => _moveMonth(-1),
-                        onNextPressed: () => _moveMonth(1),
-                      ),
-                      const SizedBox(height: 8),
-                      const _WeekdayHeader(labels: _weekdayLabels),
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        height: _gridHeight,
-                        child: AppHorizontalSwipeRegion(
-                          key: const Key(
-                            'calendar-event-date-picker-swipe-region',
-                          ),
-                          minimumDistance: 48,
-                          onSwipeRight: _canMoveMonth(-1)
-                              ? () => _moveMonth(-1)
-                              : null,
-                          onSwipeLeft: _canMoveMonth(1)
-                              ? () => _moveMonth(1)
-                              : null,
-                          child: AppHorizontalPageTransition(
-                            transitionKey: _visibleMonth,
-                            direction: _transitionDirection,
-                            child: _DateGrid(
-                              visibleMonth: _visibleMonth,
-                              selectedDate: _selectedDate,
-                              minDate: _minDate,
-                              maxDate: _maxDate,
-                              onDateSelected: _selectDate,
-                            ),
-                          ),
+    return AppSheetContent(
+      key: const Key('calendar-event-date-picker-sheet'),
+      title: const Text('날짜 선택'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                children: [
+                  _MonthHeader(
+                    visibleMonth: _visibleMonth,
+                    canMovePrevious: _canMoveMonth(-1),
+                    canMoveNext: _canMoveMonth(1),
+                    onPreviousPressed: () => _moveMonth(-1),
+                    onNextPressed: () => _moveMonth(1),
+                  ),
+                  const SizedBox(height: 8),
+                  const _WeekdayHeader(labels: _weekdayLabels),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: _gridHeight,
+                    child: AppHorizontalSwipeRegion(
+                      key: const Key('calendar-event-date-picker-swipe-region'),
+                      minimumDistance: 48,
+                      onSwipeRight: _canMoveMonth(-1)
+                          ? () => _moveMonth(-1)
+                          : null,
+                      onSwipeLeft: _canMoveMonth(1)
+                          ? () => _moveMonth(1)
+                          : null,
+                      child: AppHorizontalPageTransition(
+                        transitionKey: _visibleMonth,
+                        direction: _transitionDirection,
+                        child: _DateGrid(
+                          visibleMonth: _visibleMonth,
+                          selectedDate: _selectedDate,
+                          minDate: _minDate,
+                          maxDate: _maxDate,
+                          onDateSelected: _selectDate,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-              const SizedBox(height: 20),
-              AppActionButton(
-                key: const Key('calendar-event-date-picker-complete'),
-                label: '완료',
-                enabled: true,
-                onPressed: () => Navigator.of(context).pop(_selectedDate),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 20),
+          AppActionButton(
+            key: const Key('calendar-event-date-picker-complete'),
+            label: '완료',
+            enabled: true,
+            onPressed: () => Navigator.of(context).pop(_selectedDate),
+          ),
+        ],
       ),
     );
   }
@@ -359,21 +346,6 @@ class _DateCell extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

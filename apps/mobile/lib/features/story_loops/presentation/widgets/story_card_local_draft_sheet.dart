@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -17,61 +19,51 @@ class StoryCardLocalDraftSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('임시 저장 카드', style: AppTextStyles.sectionTitle),
-                ),
-                IconButton(
-                  tooltip: '닫기',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (drafts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 52),
-                child: Text(
-                  '임시 저장한 카드가 없어요.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.homeBody.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              )
-            else
-              Flexible(
-                child: GridView.builder(
-                  key: const ValueKey('story-card-local-draft-grid'),
-                  shrinkWrap: true,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 14,
-                    childAspectRatio: 4 / 5.8,
-                  ),
-                  itemCount: drafts.length,
-                  itemBuilder: (context, index) {
-                    final draft = drafts[index];
-                    return _DraftTile(
-                      draft: draft,
-                      onPressed: () => onSelected(draft),
-                    );
-                  },
+    return AppSheetContent(
+      title: const Text('임시 저장 카드'),
+      scrollable: false,
+      trailing: IconButton(
+        tooltip: '닫기',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: const Icon(Icons.close),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (drafts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 52),
+              child: Text(
+                '임시 저장한 카드가 없어요.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.homeBody.copyWith(
+                  color: AppColors.textMuted,
                 ),
               ),
-          ],
-        ),
+            )
+          else
+            Flexible(
+              child: GridView.builder(
+                key: const ValueKey('story-card-local-draft-grid'),
+                shrinkWrap: true,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 14,
+                  childAspectRatio: 4 / 5.8,
+                ),
+                itemCount: drafts.length,
+                itemBuilder: (context, index) {
+                  final draft = drafts[index];
+                  return _DraftTile(
+                    draft: draft,
+                    onPressed: () => onSelected(draft),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }

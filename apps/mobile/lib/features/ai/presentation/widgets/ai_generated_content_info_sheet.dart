@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -29,48 +31,24 @@ class AiGeneratedContentInfoSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: const Key('ai-generated-content-info-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Center(child: _SheetHandle()),
-            const SizedBox(height: 20),
-            const Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 20,
-                  color: AppColors.textMuted,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'AI가 만든 내용이에요',
-                    style: AppTextStyles.sectionTitle,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            WordBoundaryText(
-              'AI가 만든 내용은 정확하지 않거나 기대와 다를 수 있어요',
-              style: AppTextStyles.homeBody.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-            if (canReport) ...[
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: AppColors.settingsDivider),
-              const SizedBox(height: 4),
-              _ReportAction(onPressed: () => Navigator.of(context).pop(true)),
-            ],
+    return AppSheetContent(
+      key: const Key('ai-generated-content-info-sheet'),
+      title: const Text('AI가 만든 내용이에요'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WordBoundaryText(
+            'AI가 만든 내용은 정확하지 않거나 기대와 다를 수 있어요',
+            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+          ),
+          if (canReport) ...[
+            const SizedBox(height: 16),
+            const Divider(height: 1, color: AppColors.settingsDivider),
+            const SizedBox(height: 4),
+            _ReportAction(onPressed: () => Navigator.of(context).pop(true)),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -106,21 +84,6 @@ class _ReportAction extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

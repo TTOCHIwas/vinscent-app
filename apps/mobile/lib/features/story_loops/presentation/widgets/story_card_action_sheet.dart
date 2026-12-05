@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -59,22 +61,17 @@ class _StoryCardActionSheet extends StatelessWidget {
         ),
     ];
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: ValueKey('story-card-action-sheet-$cardId'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _SheetHandle(),
-            const SizedBox(height: 12),
-            for (var index = 0; index < actions.length; index++) ...[
-              _ActionRow(cardId: cardId, item: actions[index]),
-              if (index != actions.length - 1) const SizedBox(height: 4),
-            ],
+    return AppSheetContent(
+      key: ValueKey('story-card-action-sheet-$cardId'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < actions.length; index++) ...[
+            _ActionRow(cardId: cardId, item: actions[index]),
+            if (index != actions.length - 1) const SizedBox(height: 4),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -133,21 +130,6 @@ class _ActionRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

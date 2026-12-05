@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -29,85 +31,64 @@ class CalendarEventDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final memo = event.memo?.trim();
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: Column(
-          key: ValueKey('calendar-event-detail-sheet-${event.id}'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Center(child: _SheetHandle()),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CalendarEventArtwork(event: event, size: 64),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ConstrainedBox(
-                    key: ValueKey(
-                      'calendar-event-detail-sheet-title-${event.id}',
-                    ),
-                    constraints: const BoxConstraints(minHeight: 64),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: WordBoundaryText(
-                        event.title,
-                        style: AppTextStyles.sectionTitle,
-                      ),
+    return AppSheetContent(
+      key: ValueKey('calendar-event-detail-sheet-${event.id}'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CalendarEventArtwork(event: event, size: 64),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ConstrainedBox(
+                  key: ValueKey(
+                    'calendar-event-detail-sheet-title-${event.id}',
+                  ),
+                  constraints: const BoxConstraints(minHeight: 64),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: WordBoundaryText(
+                      event.title,
+                      style: AppTextStyles.sectionTitle,
                     ),
                   ),
                 ),
-              ],
-            ),
-            if (memo != null && memo.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              Text(
-                '메모',
-                style: AppTextStyles.homeCharacterLabel.copyWith(
-                  color: AppColors.textMuted,
-                ),
               ),
-              const SizedBox(height: 8),
-              WordBoundaryText(memo, style: AppTextStyles.homeBody),
             ],
+          ),
+          if (memo != null && memo.isNotEmpty) ...[
             const SizedBox(height: 24),
-            Column(
-              children: [
-                _EventMetadata(
-                  icon: Icons.repeat_rounded,
-                  label: switch (event.repeatRule) {
-                    CoupleCalendarEventRepeatRule.none => '반복 안 함',
-                    CoupleCalendarEventRepeatRule.yearly => '매년 반복',
-                  },
-                ),
-                const SizedBox(height: 12),
-                _EventMetadata(
-                  icon: Icons.notifications_none_rounded,
-                  label: _reminderLabel(context, event.reminder),
-                ),
-              ],
+            Text(
+              '메모',
+              style: AppTextStyles.homeCharacterLabel.copyWith(
+                color: AppColors.textMuted,
+              ),
             ),
+            const SizedBox(height: 8),
+            WordBoundaryText(memo, style: AppTextStyles.homeBody),
           ],
-        ),
+          const SizedBox(height: 24),
+          Column(
+            children: [
+              _EventMetadata(
+                icon: Icons.repeat_rounded,
+                label: switch (event.repeatRule) {
+                  CoupleCalendarEventRepeatRule.none => '반복 안 함',
+                  CoupleCalendarEventRepeatRule.yearly => '매년 반복',
+                },
+              ),
+              const SizedBox(height: 12),
+              _EventMetadata(
+                icon: Icons.notifications_none_rounded,
+                label: _reminderLabel(context, event.reminder),
+              ),
+            ],
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

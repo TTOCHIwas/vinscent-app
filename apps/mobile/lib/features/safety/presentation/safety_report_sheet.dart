@@ -1,3 +1,5 @@
+import '../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -87,78 +89,63 @@ class _SafetyReportSheetState extends ConsumerState<SafetyReportSheet> {
   @override
   Widget build(BuildContext context) {
     final reasons = _reportReasons(widget.target.type);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            key: const Key('safety-report-sheet'),
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: _SheetHandle()),
-              const SizedBox(height: 20),
-              const WordBoundaryText('신고하기', style: AppTextStyles.sectionTitle),
-              const SizedBox(height: 8),
-              WordBoundaryText(
-                '문제가 있는 이유를 골라줘',
-                style: AppTextStyles.homeBody.copyWith(
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 16),
-              for (var index = 0; index < reasons.length; index++) ...[
-                _ReasonRow(
-                  item: reasons[index],
-                  selected: _selectedReason == reasons[index].reason,
-                  onTap: _isSubmitting
-                      ? null
-                      : () {
-                          setState(() {
-                            _selectedReason = reasons[index].reason;
-                            _errorMessage = null;
-                          });
-                        },
-                ),
-                if (index != reasons.length - 1) const SizedBox(height: 4),
-              ],
-              const SizedBox(height: 16),
-              TextField(
-                key: const Key('safety-report-details'),
-                controller: _detailsController,
-                enabled: !_isSubmitting,
-                minLines: 2,
-                maxLines: 3,
-                maxLength: 1000,
-                textInputAction: TextInputAction.newline,
-                style: AppInputStyle.textStyle,
-                decoration: AppInputStyle.decoration(
-                  hintText: '자세히 알려줘 (선택)',
-                  counterText: '',
-                ),
-              ),
-              if (_errorMessage case final message?) ...[
-                const SizedBox(height: 8),
-                WordBoundaryText(message, style: AppTextStyles.compactError),
-              ],
-              const SizedBox(height: 20),
-              AppActionButton(
-                key: const Key('safety-report-submit'),
-                label: '신고 보내기',
-                enabled: _selectedReason != null,
-                isLoading: _isSubmitting,
-                tone: AppActionTone.brand,
-                onPressed: _submit,
-              ),
-            ],
+    return AppSheetContent(
+      key: const Key('safety-report-sheet'),
+      title: const Text('신고하기'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WordBoundaryText(
+            '문제가 있는 이유를 골라줘',
+            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
           ),
-        ),
+          const SizedBox(height: 16),
+          for (var index = 0; index < reasons.length; index++) ...[
+            _ReasonRow(
+              item: reasons[index],
+              selected: _selectedReason == reasons[index].reason,
+              onTap: _isSubmitting
+                  ? null
+                  : () {
+                      setState(() {
+                        _selectedReason = reasons[index].reason;
+                        _errorMessage = null;
+                      });
+                    },
+            ),
+            if (index != reasons.length - 1) const SizedBox(height: 4),
+          ],
+          const SizedBox(height: 16),
+          TextField(
+            key: const Key('safety-report-details'),
+            controller: _detailsController,
+            enabled: !_isSubmitting,
+            minLines: 2,
+            maxLines: 3,
+            maxLength: 1000,
+            textInputAction: TextInputAction.newline,
+            style: AppInputStyle.textStyle,
+            decoration: AppInputStyle.decoration(
+              hintText: '자세히 알려줘 (선택)',
+              counterText: '',
+            ),
+          ),
+          if (_errorMessage case final message?) ...[
+            const SizedBox(height: 8),
+            WordBoundaryText(message, style: AppTextStyles.compactError),
+          ],
+          const SizedBox(height: 20),
+          AppActionButton(
+            key: const Key('safety-report-submit'),
+            label: '신고 보내기',
+            enabled: _selectedReason != null,
+            isLoading: _isSubmitting,
+            tone: AppActionTone.brand,
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }
@@ -228,21 +215,6 @@ class _ReasonRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
     );
   }
 }

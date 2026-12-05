@@ -1,3 +1,5 @@
+import '../../../../core/presentation/widgets/app_sheet_content.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -30,27 +32,20 @@ class CalendarEventReminderOffsetSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: const Key('calendar-event-reminder-offset-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Center(child: _SheetHandle()),
-            const SizedBox(height: 20),
-            const Text('알림 날짜', style: AppTextStyles.sectionTitle),
-            const SizedBox(height: 12),
-            for (final offsetDays in calendarEventReminderOffsets)
-              _ReminderOffsetOption(
-                offsetDays: offsetDays,
-                isSelected: offsetDays == selectedOffsetDays,
-                onTap: () => Navigator.of(context).pop(offsetDays),
-              ),
-          ],
-        ),
+    return AppSheetContent(
+      key: const Key('calendar-event-reminder-offset-sheet'),
+      title: const Text('알림 날짜'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final offsetDays in calendarEventReminderOffsets)
+            _ReminderOffsetOption(
+              offsetDays: offsetDays,
+              isSelected: offsetDays == selectedOffsetDays,
+              onTap: () => Navigator.of(context).pop(offsetDays),
+            ),
+        ],
       ),
     );
   }
@@ -117,19 +112,4 @@ class _ReminderOffsetOption extends StatelessWidget {
 
 String calendarEventReminderOffsetLabel(int offsetDays) {
   return offsetDays == 0 ? '당일' : '$offsetDays일 전';
-}
-
-class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.settingsDivider,
-        borderRadius: BorderRadius.circular(2),
-      ),
-      child: const SizedBox(width: 36, height: 4),
-    );
-  }
 }

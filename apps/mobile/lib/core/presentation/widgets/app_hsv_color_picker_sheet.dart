@@ -1,3 +1,5 @@
+import 'app_sheet_content.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -38,75 +40,60 @@ class _AppHsvColorPickerSheetState extends State<AppHsvColorPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final color = _selectedColor.toColor();
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        key: const ValueKey('app-hsv-color-picker-sheet'),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Align(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color(0x40FFFFFF),
-                  borderRadius: BorderRadius.all(Radius.circular(2)),
-                ),
-                child: SizedBox(width: 36, height: 4),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                AppGlassIconButton(
-                  buttonKey: const ValueKey('app-hsv-color-picker-cancel'),
-                  tooltip: '색상 선택 취소',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, size: 24),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Semantics(
-                      label: '선택 색상 ${_hexLabel(color)}',
-                      child: DecoratedBox(
-                        key: const ValueKey('app-hsv-color-picker-preview'),
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0x66FFFFFF)),
-                        ),
-                        child: const SizedBox.square(dimension: 32),
-                      ),
-                    ),
+    return AppSheetContent(
+      key: const ValueKey('app-hsv-color-picker-sheet'),
+      title: Row(
+        children: [
+          AppGlassIconButton(
+            buttonKey: const ValueKey('app-hsv-color-picker-cancel'),
+            tooltip: '색상 선택 취소',
+            onPressed: () => Navigator.of(context).pop(),
+            icon: const Icon(Icons.close, size: 24),
+          ),
+          Expanded(
+            child: Center(
+              child: Semantics(
+                label: '선택 색상 ${_hexLabel(color)}',
+                child: DecoratedBox(
+                  key: const ValueKey('app-hsv-color-picker-preview'),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0x66FFFFFF)),
                   ),
-                ),
-                AppGlassIconButton(
-                  buttonKey: const ValueKey('app-hsv-color-picker-apply'),
-                  tooltip: '색상 적용',
-                  onPressed: () => Navigator.of(context).pop(color),
-                  icon: const Icon(Icons.check_rounded, size: 26),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: _SaturationValueField(
-                  color: _selectedColor,
-                  onChanged: (value) => setState(() => _selectedColor = value),
+                  child: const SizedBox.square(dimension: 32),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            _HueSlider(
-              color: _selectedColor,
-              onChanged: (value) => setState(() => _selectedColor = value),
+          ),
+          AppGlassIconButton(
+            buttonKey: const ValueKey('app-hsv-color-picker-apply'),
+            tooltip: '색상 적용',
+            onPressed: () => Navigator.of(context).pop(color),
+            icon: const Icon(Icons.check_rounded, size: 26),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 220),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: _SaturationValueField(
+                color: _selectedColor,
+                onChanged: (value) => setState(() => _selectedColor = value),
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          _HueSlider(
+            color: _selectedColor,
+            onChanged: (value) => setState(() => _selectedColor = value),
+          ),
+        ],
       ),
     );
   }
