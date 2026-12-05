@@ -24,7 +24,6 @@ uniform float u_vignette;
 uniform float u_shadow_teal;
 uniform float u_highlight_warmth;
 uniform float u_seed;
-uniform float u_engine_input;
 
 out vec4 frag_color;
 
@@ -47,11 +46,6 @@ vec3 sample_image(vec2 uv, vec3 background) {
 
 void main() {
   vec2 local_uv = (FlutterFragCoord().xy - u_origin) / u_size;
-#ifdef IMPELLER_TARGET_OPENGLES
-  if (u_engine_input > 0.5) {
-    local_uv.y = 1.0 - local_uv.y;
-  }
-#endif
   vec2 pan = (vec2(0.5) * (vec2(1.0) - u_uv_scale) - u_uv_offset) /
       max(u_uv_scale, vec2(0.0001));
   vec2 centered = local_uv - vec2(0.5) - pan;

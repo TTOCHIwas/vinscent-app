@@ -117,7 +117,6 @@ abstract final class StoryCardFilmShader {
       preset.shadowTeal,
       preset.highlightWarmth,
       seed,
-      engineInput ? 1 : 0,
     ];
     final shader = program.fragmentShader();
     for (var index = engineInput ? 2 : 0; index < values.length; index++) {
