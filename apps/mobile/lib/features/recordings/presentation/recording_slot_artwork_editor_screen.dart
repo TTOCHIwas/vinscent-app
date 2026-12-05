@@ -412,7 +412,7 @@ class _RecordingSlotArtworkEditorScreenState
             Expanded(
               child: AppDrawingCanvasLayout(
                 toolbar: AppDrawingToolbar(
-                  brightness: Brightness.light,
+                  embedded: true,
                   keyPrefix: 'recording-artwork',
                   selectedTool: _drawingController.selectedTool,
                   isReadOnly: drawingReadOnly,
@@ -433,8 +433,8 @@ class _RecordingSlotArtworkEditorScreenState
                   ),
                 ),
                 controlsBuilder: (canvasExtent) => AppDrawingStyleControls(
+                  embedded: true,
                   previewClearance: AppDrawingToolbar.height,
-                  brightness: Brightness.light,
                   keyPrefix: 'recording-artwork',
                   canvasExtent: canvasExtent,
                   selectedColor: _drawingController.selectedColor,

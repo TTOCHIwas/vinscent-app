@@ -3,7 +3,7 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'app_drawing_style_controls.dart';
+import 'app_drawing_controls_panel.dart';
 import 'app_drawing_toolbar.dart';
 
 class AppDrawingCanvasLayout extends StatelessWidget {
@@ -29,8 +29,8 @@ class AppDrawingCanvasLayout extends StatelessWidget {
           math.min(
             constraints.maxWidth - 32,
             constraints.maxHeight -
-                AppDrawingStyleControls.height -
-                AppDrawingToolbar.height -
+                AppDrawingControlsPanel.height -
+                AppDrawingControlsPanel.margin -
                 32,
           ),
         );
@@ -48,8 +48,13 @@ class AppDrawingCanvasLayout extends StatelessWidget {
                 ),
               ),
             ),
-            toolbar,
-            controlsBuilder(canvasExtent),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: AppDrawingControlsPanel(
+                toolbar: toolbar,
+                controls: controlsBuilder(canvasExtent),
+              ),
+            ),
           ],
         );
       },

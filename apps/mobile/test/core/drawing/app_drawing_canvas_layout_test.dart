@@ -41,6 +41,7 @@ void main() {
 Widget _layout() => AppDrawingCanvasLayout(
   canvas: const SizedBox.expand(key: Key('drawing-area')),
   toolbar: AppDrawingToolbar(
+    embedded: true,
     keyPrefix: 'layout',
     selectedTool: AppDrawingTool.pen,
     isReadOnly: false,

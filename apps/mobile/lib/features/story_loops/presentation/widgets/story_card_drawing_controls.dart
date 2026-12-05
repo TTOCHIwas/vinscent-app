@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/drawing/app_drawing.dart';
 import '../../../../core/drawing/widgets/app_drawing_style_controls.dart';
 import '../../../../core/drawing/widgets/app_drawing_toolbar.dart';
+import '../../../../core/drawing/widgets/app_drawing_controls_panel.dart';
 import '../../data/story_card_scene.dart';
 import 'story_card_editor_style.dart';
 import 'story_card_picker_surface.dart';
@@ -78,55 +79,43 @@ class StoryCardDrawingControls extends StatelessWidget {
             ),
           ),
           StoryCardBottomPanel(
-            child: StoryCardPickerSurface(
-              surfaceKey: const ValueKey('story-card-drawing-panel'),
-              clipChild: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppDrawingToolbar(
-                    embedded: true,
-                    keyPrefix: 'story-card-drawing',
-                    selectedTool: selectedTool == StoryCardDrawingTool.pen
-                        ? AppDrawingTool.pen
-                        : AppDrawingTool.eraser,
-                    isReadOnly: false,
-                    canUndo: canUndo,
-                    onToolChanged: (tool) => onToolChanged(
-                      tool == AppDrawingTool.pen
-                          ? StoryCardDrawingTool.pen
-                          : StoryCardDrawingTool.eraser,
-                    ),
-                    onUndoPressed: onUndoPressed,
-                  ),
-                  const Divider(
-                    height: 1,
-                    thickness: 0.5,
-                    color: Color(0x1AFFFFFF),
-                  ),
-                  AppDrawingStyleControls(
-                    embedded: true,
-                    keyPrefix: 'story-card-drawing',
-                    previewClearance: AppDrawingToolbar.height,
-                    canvasExtent: applyBoxFit(
-                      BoxFit.contain,
-                      Size(cardAspectRatio, 1),
-                      constraints
-                          .deflate(
-                            storyCardEditorViewportInsets +
-                                MediaQuery.paddingOf(context),
-                          )
-                          .biggest,
-                    ).destination.shortestSide,
-                    selectedColor: selectedColor,
-                    selectedStrokeWidth: selectedStrokeWidth,
-                    showColorSelection:
-                        selectedTool == StoryCardDrawingTool.pen,
-                    onColorChanged: onColorChanged,
-                    onPickColor: onEyedropperPressed,
-                    onStrokeWidthChanged: onStrokeWidthChanged,
-                  ),
-                ],
+            child: AppDrawingControlsPanel(
+              key: const ValueKey('story-card-drawing-panel'),
+              toolbar: AppDrawingToolbar(
+                embedded: true,
+                keyPrefix: 'story-card-drawing',
+                selectedTool: selectedTool == StoryCardDrawingTool.pen
+                    ? AppDrawingTool.pen
+                    : AppDrawingTool.eraser,
+                isReadOnly: false,
+                canUndo: canUndo,
+                onToolChanged: (tool) => onToolChanged(
+                  tool == AppDrawingTool.pen
+                      ? StoryCardDrawingTool.pen
+                      : StoryCardDrawingTool.eraser,
+                ),
+                onUndoPressed: onUndoPressed,
+              ),
+              controls: AppDrawingStyleControls(
+                embedded: true,
+                keyPrefix: 'story-card-drawing',
+                previewClearance: AppDrawingToolbar.height,
+                canvasExtent: applyBoxFit(
+                  BoxFit.contain,
+                  Size(cardAspectRatio, 1),
+                  constraints
+                      .deflate(
+                        storyCardEditorViewportInsets +
+                            MediaQuery.paddingOf(context),
+                      )
+                      .biggest,
+                ).destination.shortestSide,
+                selectedColor: selectedColor,
+                selectedStrokeWidth: selectedStrokeWidth,
+                showColorSelection: selectedTool == StoryCardDrawingTool.pen,
+                onColorChanged: onColorChanged,
+                onPickColor: onEyedropperPressed,
+                onStrokeWidthChanged: onStrokeWidthChanged,
               ),
             ),
           ),

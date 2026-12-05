@@ -153,7 +153,7 @@ class _DrawingEditorState extends State<_DrawingEditor> {
     final isEnabled = widget.isEnabled;
     return AppDrawingCanvasLayout(
       toolbar: AppDrawingToolbar(
-        brightness: Brightness.light,
+        embedded: true,
         keyPrefix: 'calendar-event-drawing',
         selectedTool: controller.selectedTool,
         isReadOnly: !isEnabled,
@@ -179,8 +179,8 @@ class _DrawingEditorState extends State<_DrawingEditor> {
         ),
       ),
       controlsBuilder: (canvasExtent) => AppDrawingStyleControls(
+        embedded: true,
         previewClearance: AppDrawingToolbar.height,
-        brightness: Brightness.light,
         keyPrefix: 'calendar-event-drawing',
         canvasExtent: canvasExtent,
         selectedColor: controller.selectedColor,

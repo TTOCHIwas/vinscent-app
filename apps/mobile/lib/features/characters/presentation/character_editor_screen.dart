@@ -495,7 +495,7 @@ class _CharacterEditorScreenState extends ConsumerState<CharacterEditorScreen> {
               Expanded(
                 child: AppDrawingCanvasLayout(
                   toolbar: AppDrawingToolbar(
-                    brightness: Brightness.light,
+                    embedded: true,
                     keyPrefix: 'character-drawing',
                     selectedTool: _drawingController.selectedTool,
                     isReadOnly: _isDrawingReadOnly,
@@ -534,8 +534,8 @@ class _CharacterEditorScreenState extends ConsumerState<CharacterEditorScreen> {
                     ),
                   ),
                   controlsBuilder: (canvasExtent) => AppDrawingStyleControls(
+                    embedded: true,
                     previewClearance: AppDrawingToolbar.height,
-                    brightness: Brightness.light,
                     keyPrefix: 'character-drawing',
                     canvasExtent: canvasExtent,
                     selectedColor: _drawingController.selectedColor,

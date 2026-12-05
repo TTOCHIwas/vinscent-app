@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_width_slider.dart';
+import 'package:vinscent/core/drawing/widgets/app_drawing_controls_panel.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_style_controls.dart';
 import 'package:vinscent/core/presentation/widgets/app_page_header.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
@@ -30,7 +31,7 @@ void expectSharedDrawingLayout(
   );
   expect(header.bottom, lessThanOrEqualTo(canvasRect.top));
   expect(canvasRect.bottom, lessThanOrEqualTo(tools.top));
-  expect(tools.bottom, width.top);
+  expect(tools.bottom + 1, width.top);
   expect(width.bottom, palette.top);
   expect(palette.width, tools.width);
   final pen = tester.getRect(find.byKey(ValueKey('$keyPrefix-pen')));
@@ -51,13 +52,8 @@ void expectSharedDrawingLayout(
         .first,
   );
   expect(surface.color, Colors.transparent);
-  expect(
-    find.descendant(
-      of: find.byType(AppDrawingStyleControls),
-      matching: find.byType(AppGlassSurface),
-    ),
-    findsOneWidget,
-  );
+  expect(find.byType(AppDrawingControlsPanel), findsOneWidget);
+  expect(find.byType(AppGlassSurface), findsOneWidget);
   expect(width.height, 48);
   expect(canvasRect.width, closeTo(canvasRect.height, .001));
   expect(slider.canvasExtent, closeTo(canvasRect.width, .001));
