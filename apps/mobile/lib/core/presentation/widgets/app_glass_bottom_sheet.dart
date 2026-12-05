@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import 'app_glass_surface.dart';
+import 'app_modal_style.dart';
 
 Future<T?> showAppGlassBottomSheet<T>({
   required BuildContext context,
@@ -19,7 +20,15 @@ Future<T?> showAppGlassBottomSheet<T>({
   useRootNavigator: useRootNavigator,
   useSafeArea: useSafeArea,
   isScrollControlled: isScrollControlled,
-  constraints: constraints,
+  constraints: BoxConstraints(
+    minWidth: math.min(constraints?.minWidth ?? 0, AppModalStyle.sheetMaxWidth),
+    maxWidth: math.min(
+      constraints?.maxWidth ?? double.infinity,
+      AppModalStyle.sheetMaxWidth,
+    ),
+    minHeight: constraints?.minHeight ?? 0,
+    maxHeight: constraints?.maxHeight ?? double.infinity,
+  ),
   backgroundColor: Colors.transparent,
   elevation: 0,
   builder: (context) {
@@ -31,10 +40,11 @@ Future<T?> showAppGlassBottomSheet<T>({
           : const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       padding: EdgeInsets.fromLTRB(
-        12,
+        AppModalStyle.sheetMargin,
         0,
-        12,
-        math.max(12, media.viewPadding.bottom) + media.viewInsets.bottom,
+        AppModalStyle.sheetMargin,
+        math.max(AppModalStyle.sheetMargin, media.viewPadding.bottom) +
+            media.viewInsets.bottom,
       ),
       child: MediaQuery(
         data: media.copyWith(
@@ -48,10 +58,13 @@ Future<T?> showAppGlassBottomSheet<T>({
               : brightness == Brightness.dark
               ? AppTheme.dark
               : AppTheme.light,
-          child: AppGlassSurface(
-            brightness: brightness,
-            cornerRadius: 28,
-            child: Builder(builder: builder),
+          child: SizedBox(
+            width: double.infinity,
+            child: AppGlassSurface(
+              brightness: brightness,
+              cornerRadius: AppModalStyle.cornerRadius,
+              child: Builder(builder: builder),
+            ),
           ),
         ),
       ),
