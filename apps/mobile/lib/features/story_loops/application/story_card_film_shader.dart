@@ -68,6 +68,26 @@ abstract final class StoryCardFilmShader {
     required ui.Color backgroundColor,
     required StoryCardFilmState film,
     ui.Image? image,
+  }) => _create(
+    program: program,
+    outputSize: outputSize,
+    outputOrigin: outputOrigin,
+    mapping: mapping,
+    backgroundColor: backgroundColor,
+    film: film,
+    image: image,
+    engineInput: false,
+  );
+
+  static ui.FragmentShader _create({
+    required ui.FragmentProgram program,
+    required ui.Size outputSize,
+    required ui.Offset outputOrigin,
+    required StoryCardFilmImageMapping mapping,
+    required ui.Color backgroundColor,
+    required StoryCardFilmState film,
+    required bool engineInput,
+    ui.Image? image,
   }) {
     final preset = film.look.preset;
     final seed = (film.seed % 100000) / 100000;
@@ -97,9 +117,10 @@ abstract final class StoryCardFilmShader {
       preset.shadowTeal,
       preset.highlightWarmth,
       seed,
+      engineInput ? 1 : 0,
     ];
     final shader = program.fragmentShader();
-    for (var index = 0; index < values.length; index++) {
+    for (var index = engineInput ? 2 : 0; index < values.length; index++) {
       shader.setFloat(index, values[index]);
     }
     if (image != null) {
@@ -112,13 +133,14 @@ abstract final class StoryCardFilmShader {
     required ui.FragmentProgram program,
     required StoryCardFilmState film,
   }) {
-    return create(
+    return _create(
       program: program,
       outputSize: const ui.Size(1, 1),
       outputOrigin: ui.Offset.zero,
       mapping: const StoryCardFilmImageMapping.identity(),
       backgroundColor: const ui.Color(0xFF000000),
       film: film,
+      engineInput: true,
     );
   }
 }

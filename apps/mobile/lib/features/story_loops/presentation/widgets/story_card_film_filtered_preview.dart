@@ -13,10 +13,12 @@ class StoryCardFilmFilteredPreview extends StatefulWidget {
     super.key,
     required this.film,
     required this.child,
+    this.image,
   });
 
   final StoryCardFilmState film;
   final Widget child;
+  final ui.Image? image;
 
   @override
   State<StoryCardFilmFilteredPreview> createState() =>
@@ -27,6 +29,7 @@ class _StoryCardFilmFilteredPreviewState
     extends State<StoryCardFilmFilteredPreview> {
   ui.FragmentShader? _shader;
   ui.ImageFilter? _imageFilter;
+  ui.FragmentProgram? _program;
   int _generation = 0;
 
   @override
@@ -38,7 +41,7 @@ class _StoryCardFilmFilteredPreviewState
   @override
   void didUpdateWidget(covariant StoryCardFilmFilteredPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.film != widget.film) {
+    if (oldWidget.film != widget.film || oldWidget.image != widget.image) {
       unawaited(_loadFilter());
     }
   }
@@ -48,16 +51,21 @@ class _StoryCardFilmFilteredPreviewState
     final previousShader = _shader;
     _shader = null;
     _imageFilter = null;
+    _program = null;
     previousShader?.dispose();
 
     if (widget.film.look == StoryCardFilmLook.original ||
-        !ui.ImageFilter.isShaderFilterSupported) {
+        (widget.image == null && !ui.ImageFilter.isShaderFilterSupported)) {
       return;
     }
 
     try {
       final program = await StoryCardFilmShaderProgram.load();
       if (!mounted || generation != _generation) {
+        return;
+      }
+      if (widget.image != null) {
+        setState(() => _program = program);
         return;
       }
       final shader = StoryCardFilmShader.createForImageFilter(
@@ -85,6 +93,18 @@ class _StoryCardFilmFilteredPreviewState
 
   @override
   Widget build(BuildContext context) {
+    final image = widget.image;
+    final program = _program;
+    if (image != null && program != null) {
+      return CustomPaint(
+        painter: _FilmImagePainter(
+          image: image,
+          program: program,
+          film: widget.film,
+        ),
+        child: const SizedBox.expand(),
+      );
+    }
     final imageFilter = _imageFilter;
     if (imageFilter == null) {
       return widget.child;
@@ -95,4 +115,40 @@ class _StoryCardFilmFilteredPreviewState
       child: widget.child,
     );
   }
+}
+
+class _FilmImagePainter extends CustomPainter {
+  const _FilmImagePainter({
+    required this.image,
+    required this.program,
+    required this.film,
+  });
+  final ui.Image image;
+  final ui.FragmentProgram program;
+  final StoryCardFilmState film;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final shader = StoryCardFilmShader.create(
+      program: program,
+      outputSize: size,
+      outputOrigin: Offset.zero,
+      mapping: const StoryCardFilmImageMapping.identity(),
+      backgroundColor: Colors.black,
+      film: film,
+      image: image,
+    );
+    try {
+      canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+    } finally {
+      shader.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FilmImagePainter oldDelegate) =>
+      oldDelegate.image != image ||
+      oldDelegate.program != program ||
+      oldDelegate.film != film;
 }

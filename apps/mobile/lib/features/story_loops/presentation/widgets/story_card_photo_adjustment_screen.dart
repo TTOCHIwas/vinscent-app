@@ -478,6 +478,7 @@ class _AdjustmentPhoto extends StatelessWidget {
               scale: transform.scale,
               child: StoryCardFilmFilteredPreview(
                 film: film,
+                image: image,
                 child: RawImage(
                   image: image,
                   fit: BoxFit.fill,
