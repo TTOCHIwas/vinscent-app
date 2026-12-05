@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/drawing/widgets/app_color_palette.dart';
-import '../../../../core/theme/app_input_style.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 class StoryCardTextInputOverlay extends StatefulWidget {
   const StoryCardTextInputOverlay({
@@ -49,7 +49,6 @@ class _StoryCardTextInputOverlayState extends State<StoryCardTextInputOverlay> {
   @override
   Widget build(BuildContext context) {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final inputBrightness = AppInputStyle.contrastingBrightness(_selectedColor);
     return GestureDetector(
       key: const ValueKey('story-card-text-input-overlay'),
       behavior: HitTestBehavior.opaque,
@@ -76,15 +75,17 @@ class _StoryCardTextInputOverlayState extends State<StoryCardTextInputOverlay> {
                       maxLines: null,
                       textAlign: TextAlign.center,
                       textInputAction: TextInputAction.done,
-                      keyboardAppearance: Brightness.light,
-                      style: AppInputStyle.textStyle.copyWith(
+                      keyboardAppearance: Brightness.dark,
+                      style: AppTextStyles.homeBodyMedium.copyWith(
                         color: _selectedColor,
                       ),
-                      cursorColor: inputBrightness == Brightness.dark
-                          ? Colors.white
-                          : AppInputStyle.focusColor,
-                      decoration: AppInputStyle.decoration(
-                        brightness: inputBrightness,
+                      cursorColor: _selectedColor,
+                      decoration: const InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
                         counterText: '',
                       ),
                       onSubmitted: (_) => _submit(),

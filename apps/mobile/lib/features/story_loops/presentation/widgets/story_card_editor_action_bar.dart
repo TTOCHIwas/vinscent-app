@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/presentation/widgets/app_glass_surface.dart';
+import '../../../../core/presentation/widgets/app_control_surface.dart';
+import '../../../../core/presentation/widgets/app_glass_selection.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../application/story_card_editor_session.dart';
@@ -31,48 +32,63 @@ class StoryCardEditorActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassSurface(
-      brightness: Brightness.dark,
-      cornerRadius: 32,
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StoryCardEditorIconButton(
-              tooltip: '텍스트 추가',
-              icon: Icons.text_fields,
-              isSelected: interactionMode == StoryCardEditorTool.text,
-              onPressed: onAddTextPressed,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = onFilmPressed == null ? 3 : 4;
+        final gap = constraints.hasBoundedWidth
+            ? ((constraints.maxWidth - 8 - count * 48) / (count - 1)).clamp(
+                0.0,
+                4.0,
+              )
+            : 4.0;
+        final selectedIndex = switch (interactionMode) {
+          StoryCardEditorTool.text => 0,
+          StoryCardEditorTool.drawing => 1,
+          _ when isFilmSelected && onFilmPressed != null => 2,
+          _ when isCardTypeSelected => count - 1,
+          _ => null,
+        };
+        return AppControlSurface(
+          child: SizedBox(
+            width: 8 + count * 48 + (count - 1) * gap,
+            height: 56,
+            child: AppGlassSelection(
+              selectedIndex: selectedIndex,
+              spacing: gap,
+              children: [
+                StoryCardEditorIconButton(
+                  tooltip: '텍스트 추가',
+                  icon: Icons.text_fields,
+                  isSelected: interactionMode == StoryCardEditorTool.text,
+                  onPressed: onAddTextPressed,
+                ),
+                StoryCardEditorIconButton(
+                  tooltip: '그리기',
+                  icon: Icons.brush_outlined,
+                  isSelected: interactionMode == StoryCardEditorTool.drawing,
+                  onPressed: onDrawingModePressed,
+                ),
+                if (onFilmPressed != null) ...[
+                  StoryCardEditorIconButton(
+                    key: const ValueKey('story-card-film-tool'),
+                    tooltip: '필름',
+                    icon: LucideIcons.wandSparkles,
+                    isSelected: isFilmSelected,
+                    onPressed: onFilmPressed,
+                  ),
+                ],
+                StoryCardEditorIconButton(
+                  key: const ValueKey('story-card-type-tool'),
+                  tooltip: '카드 유형',
+                  iconWidget: StoryCardTypeIcon(type: cardType, size: 23),
+                  isSelected: isCardTypeSelected,
+                  onPressed: onCardTypePressed,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            StoryCardEditorIconButton(
-              tooltip: '그리기',
-              icon: Icons.brush_outlined,
-              isSelected: interactionMode == StoryCardEditorTool.drawing,
-              onPressed: onDrawingModePressed,
-            ),
-            if (onFilmPressed != null) ...[
-              const SizedBox(height: 8),
-              StoryCardEditorIconButton(
-                key: const ValueKey('story-card-film-tool'),
-                tooltip: '필름',
-                icon: LucideIcons.wandSparkles,
-                isSelected: isFilmSelected,
-                onPressed: onFilmPressed,
-              ),
-            ],
-            const SizedBox(height: 8),
-            StoryCardEditorIconButton(
-              key: const ValueKey('story-card-type-tool'),
-              tooltip: '카드 유형',
-              iconWidget: StoryCardTypeIcon(type: cardType, size: 23),
-              isSelected: isCardTypeSelected,
-              onPressed: onCardTypePressed,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

@@ -2,8 +2,8 @@ import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
 
 enum StoryCardDraftExitAction { saveDraft, discard, continueEditing }
 
@@ -14,7 +14,8 @@ Future<StoryCardDraftExitAction?> showStoryCardDraftExitDialog({
     context: context,
     useRootNavigator: true,
     barrierDismissible: true,
-    builder: (context) => const StoryCardDraftExitDialog(),
+    builder: (context) =>
+        Theme(data: AppTheme.dark, child: const StoryCardDraftExitDialog()),
   );
 }
 
@@ -27,6 +28,7 @@ class StoryCardDraftExitDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foregroundColor = Theme.of(context).colorScheme.onSurface;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth =
@@ -41,7 +43,6 @@ class StoryCardDraftExitDialog extends StatelessWidget {
 
         return AppGlassAlertDialog(
           key: const ValueKey('story-card-draft-exit-dialog'),
-          backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,
           clipBehavior: Clip.antiAlias,
           insetPadding: const EdgeInsets.all(_screenInset),
@@ -70,14 +71,16 @@ class StoryCardDraftExitDialog extends StatelessWidget {
                         _DialogText(
                           '임시 저장할까요?',
                           maxWidth: maxTextWidth,
-                          style: AppTextStyles.sectionTitle,
+                          style: AppTextStyles.sectionTitle.copyWith(
+                            color: foregroundColor,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         _DialogText(
                           '저장하지 않은 변경 내용이 사라져요.',
                           maxWidth: maxTextWidth,
                           style: AppTextStyles.homeBody.copyWith(
-                            color: AppColors.textPrimary,
+                            color: foregroundColor,
                           ),
                         ),
                       ],
@@ -89,7 +92,7 @@ class StoryCardDraftExitDialog extends StatelessWidget {
               _Action(
                 buttonKey: const ValueKey('story-card-draft-exit-save'),
                 label: '임시 저장',
-                color: AppColors.brandAction,
+                color: foregroundColor,
                 result: StoryCardDraftExitAction.saveDraft,
                 maxTextWidth: maxTextWidth,
               ),
@@ -105,7 +108,7 @@ class StoryCardDraftExitDialog extends StatelessWidget {
               _Action(
                 buttonKey: const ValueKey('story-card-draft-exit-continue'),
                 label: '계속 수정',
-                color: AppColors.textPrimary,
+                color: foregroundColor,
                 result: StoryCardDraftExitAction.continueEditing,
                 maxTextWidth: maxTextWidth,
               ),
@@ -122,9 +125,9 @@ class _Divider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: AppColors.settingsDivider,
-      child: SizedBox(height: 1),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.outlineVariant,
+      child: const SizedBox(height: 1),
     );
   }
 }

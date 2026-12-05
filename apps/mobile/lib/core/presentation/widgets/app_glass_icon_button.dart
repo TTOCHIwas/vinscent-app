@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import 'app_glass_surface.dart';
 
 class AppGlassIconButton extends StatelessWidget {
   const AppGlassIconButton({
@@ -11,6 +12,7 @@ class AppGlassIconButton extends StatelessWidget {
     this.buttonKey,
     this.selected = false,
     this.brightness = Brightness.dark,
+    this.standalone = false,
   });
 
   final String tooltip;
@@ -19,20 +21,18 @@ class AppGlassIconButton extends StatelessWidget {
   final Key? buttonKey;
   final bool selected;
   final Brightness brightness;
+  final bool standalone;
 
   @override
   Widget build(BuildContext context) {
     final dark = brightness == Brightness.dark;
-    return IconButton(
+    final button = IconButton(
       key: buttonKey,
       tooltip: tooltip,
       onPressed: onPressed,
+      isSelected: selected,
       icon: icon,
-      color: selected
-          ? AppColors.brandAction
-          : dark
-          ? Colors.white
-          : AppColors.textPrimary,
+      color: dark ? Colors.white : AppColors.textPrimary,
       disabledColor: dark ? Colors.white38 : AppColors.actionDisabledContent,
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size.square(48)),
@@ -45,28 +45,16 @@ class AppGlassIconButton extends StatelessWidget {
               states.contains(WidgetState.focused) ||
               states.contains(WidgetState.hovered);
           if (states.contains(WidgetState.disabled)) {
-            return const Color(0x0AFFFFFF);
+            return Colors.transparent;
           }
-          if (selected) {
-            return AppColors.brandAction.withValues(
-              alpha: active ? 0.28 : 0.16,
-            );
-          }
-          return dark
-              ? Color(active ? 0x44FFFFFF : 0x20FFFFFF)
-              : Color(active ? 0x24171717 : 0x0C171717);
+          return active || selected
+              ? Color(dark ? 0x1AFFFFFF : 0x0C171717)
+              : Colors.transparent;
         }),
-        side: WidgetStatePropertyAll(
-          BorderSide(
-            color: selected
-                ? AppColors.brandAction.withValues(alpha: 0.6)
-                : dark
-                ? const Color(0x55FFFFFF)
-                : const Color(0xB3FFFFFF),
-            width: 0.8,
-          ),
-        ),
       ),
     );
+    return standalone
+        ? AppGlassSurface(brightness: brightness, child: button)
+        : button;
   }
 }

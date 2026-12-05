@@ -98,7 +98,6 @@ class AppKeyboardAccessoryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppGlassSurface(
       cornerRadius: 20,
-      isPanel: true,
       child: SafeArea(
         top: false,
         bottom: false,

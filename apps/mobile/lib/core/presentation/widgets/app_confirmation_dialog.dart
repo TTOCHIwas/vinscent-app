@@ -1,8 +1,8 @@
 import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../theme/app_theme.dart';
 import 'word_boundary_text.dart';
 
 Future<bool> showAppConfirmationDialog({
@@ -12,17 +12,25 @@ Future<bool> showAppConfirmationDialog({
   String? message,
   String cancelLabel = '취소',
   bool isDestructive = true,
+  Brightness? brightness,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     useRootNavigator: true,
     barrierDismissible: true,
-    builder: (context) => AppConfirmationDialog(
-      title: title,
-      message: message,
-      confirmLabel: confirmLabel,
-      cancelLabel: cancelLabel,
-      isDestructive: isDestructive,
+    builder: (context) => Theme(
+      data: brightness == null || brightness == Theme.of(context).brightness
+          ? Theme.of(context)
+          : brightness == Brightness.dark
+          ? AppTheme.dark
+          : AppTheme.light,
+      child: AppConfirmationDialog(
+        title: title,
+        message: message,
+        confirmLabel: confirmLabel,
+        cancelLabel: cancelLabel,
+        isDestructive: isDestructive,
+      ),
     ),
   );
   return result == true;
@@ -52,6 +60,7 @@ class AppConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foregroundColor = Theme.of(context).colorScheme.onSurface;
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth =
@@ -68,7 +77,6 @@ class AppConfirmationDialog extends StatelessWidget {
 
         return AppGlassAlertDialog(
           key: const Key('app-confirmation-dialog'),
-          backgroundColor: AppColors.background,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
@@ -97,7 +105,9 @@ class AppConfirmationDialog extends StatelessWidget {
                         _ConfirmationText(
                           title,
                           maxWidth: maxTextWidth,
-                          style: AppTextStyles.sectionTitle,
+                          style: AppTextStyles.sectionTitle.copyWith(
+                            color: foregroundColor,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         if (message != null) ...[
@@ -106,7 +116,7 @@ class AppConfirmationDialog extends StatelessWidget {
                             message,
                             maxWidth: maxTextWidth,
                             style: AppTextStyles.homeBody.copyWith(
-                              color: AppColors.textPrimary,
+                              color: foregroundColor,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -124,7 +134,7 @@ class AppConfirmationDialog extends StatelessWidget {
                 label: confirmLabel,
                 color: isDestructive
                     ? Theme.of(context).colorScheme.error
-                    : AppColors.textPrimary,
+                    : foregroundColor,
                 result: true,
                 maxTextWidth: maxTextWidth,
               ),
@@ -134,7 +144,7 @@ class AppConfirmationDialog extends StatelessWidget {
               _ConfirmationAction(
                 buttonKey: const Key('app-confirmation-cancel'),
                 label: cancelLabel,
-                color: AppColors.textPrimary,
+                color: foregroundColor,
                 result: false,
                 maxTextWidth: maxTextWidth,
               ),
@@ -155,7 +165,7 @@ class _ConfirmationDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       key: dividerKey,
-      color: AppColors.settingsDivider,
+      color: Theme.of(context).colorScheme.outlineVariant,
       child: const SizedBox(height: AppConfirmationDialog._dividerHeight),
     );
   }

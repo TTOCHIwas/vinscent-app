@@ -4,6 +4,45 @@ import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 
 void main() {
+  for (final brightness in Brightness.values) {
+    testWidgets('$brightness 시트는 재질과 내부 테마 밝기를 함께 맞춘다', (tester) async {
+      Brightness? contentBrightness;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showAppGlassBottomSheet<void>(
+                  context: context,
+                  brightness: brightness,
+                  builder: (context) {
+                    contentBrightness = Theme.of(context).brightness;
+                    return const SizedBox(height: 120);
+                  },
+                ),
+                child: const Text('열기'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AppGlassSurface>(find.byType(AppGlassSurface)).brightness,
+        brightness,
+      );
+      expect(contentBrightness, brightness);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      await tester.tapAt(const Offset(1, 1));
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('열기'))).brightness,
+        Brightness.light,
+      );
+    });
+  }
+
   testWidgets('floating sheet keeps all edges inset and returns selection', (
     tester,
   ) async {

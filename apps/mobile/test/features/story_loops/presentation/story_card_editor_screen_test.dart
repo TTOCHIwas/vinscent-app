@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as image;
 import 'package:vinscent/core/drawing/widgets/app_color_sampler.dart';
@@ -26,7 +25,9 @@ import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_screen.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_drawing_controls.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_layout.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_editor_canvas.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_editor_action_bar.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_interactive_viewport.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_photo_adjustment_screen.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_photo_slot_controls.dart';
@@ -38,61 +39,60 @@ void main() {
       storyCardLegacyLayoutVersion,
       storyCardCurrentLayoutVersion,
     ]) {
-      testWidgets(
-        '${cardType.name} v$version 기존 촬영 프레임을 유지하고 카드에서 같은 구도의 크기만 바꾼다',
-        (tester) async {
-          await _pumpEditor(
-            tester,
-            draft: StoryCardDraft(
-              scene: StoryCardScene.empty(
-                cardType: cardType,
-                layoutVersion: version,
+      testWidgets('${cardType.name} v$version 전체 영상의 촬영 프레임 구도를 카드에 유지한다', (
+        tester,
+      ) async {
+        await _pumpEditor(
+          tester,
+          draft: StoryCardDraft(
+            scene: StoryCardScene.empty(
+              cardType: cardType,
+              layoutVersion: version,
+            ),
+          ),
+        );
+        final frame = tester.getRect(
+          find.byKey(const ValueKey('story-card-camera-crop-guide')),
+        );
+        final camera = tester.widget<StoryCardCameraStage>(
+          find.byType(StoryCardCameraStage),
+        );
+        final stage = tester.getRect(find.byType(StoryCardCameraStage));
+        _expectOriginalCameraGuide(frame, stage, frame.size.aspectRatio);
+        final framing = StoryCardCameraFraming(
+          previewSize: const Size(90, 160),
+          viewportSize: stage.size,
+          frameRect: frame.shift(-stage.topLeft),
+        );
+        await tester.runAsync(() async {
+          await camera.onImageSelected(
+            StoryCardCameraSelection(
+              imageBytes: Uint8List.fromList(
+                image.encodePng(image.Image(width: 300, height: 400)),
               ),
+              film: const StoryCardFilmState.original(),
+              cardType: cardType,
+              framing: framing,
             ),
           );
-          final frame = tester.getRect(
-            find.byKey(const ValueKey('story-card-camera-crop-guide')),
-          );
-          final camera = tester.widget<StoryCardCameraStage>(
-            find.byType(StoryCardCameraStage),
-          );
-          final stage = tester.getRect(find.byType(StoryCardCameraStage));
-          _expectOriginalCameraGuide(frame, stage, frame.size.aspectRatio);
-          final framing = StoryCardCameraFraming(
-            previewSize: const Size(90, 160),
-            viewportSize: stage.size,
-            frameRect: frame.shift(-stage.topLeft),
-          );
-          await tester.runAsync(() async {
-            await camera.onImageSelected(
-              StoryCardCameraSelection(
-                imageBytes: Uint8List.fromList(
-                  image.encodePng(image.Image(width: 300, height: 400)),
-                ),
-                film: const StoryCardFilmState.original(),
-                cardType: cardType,
-                framing: framing,
-              ),
-            );
-          });
-          await tester.pumpAndSettle();
+        });
+        await tester.pumpAndSettle();
 
-          final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
-          final layout = StoryCardLayout.fromSize(
-            type: cardType,
-            size: tester.getSize(canvas),
-            layoutVersion: version,
-          );
-          final photoRect = layout.photoRects.first.shift(
-            tester.getTopLeft(canvas),
-          );
-          _expectSameFramedComposition(
-            framing,
-            photoRect,
-            _backgroundTransform(tester),
-          );
-        },
-      );
+        final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
+        final layout = StoryCardLayout.fromSize(
+          type: cardType,
+          size: tester.getSize(canvas),
+          layoutVersion: version,
+        );
+        final photoRect = layout.photoRects.first.shift(
+          tester.getTopLeft(canvas),
+        );
+        _expectSameFramedComposition(
+          framing,
+          photoRect,
+          _backgroundTransform(tester),
+        );
+      });
     }
   }
 
@@ -471,8 +471,8 @@ void main() {
       );
       expect(widthControl.height, 48);
       expect(widthControl.width, greaterThan(screen.width * 0.8));
-      expect(tools.bottom, widthControl.top);
-      expect(tools.width, screen.width);
+      expect(tools.bottom + 1, widthControl.top);
+      expect(tools.width, screen.width - 24);
       expect(widthControl.bottom, palette.top);
       expect(widthControl.center.dx, palette.center.dx);
       final drawingBounds = tester.getRect(
@@ -659,6 +659,40 @@ void main() {
     expect(find.text('오늘의 스토리'), findsNothing);
   });
 
+  for (final width in [320.0, 390.0, 800.0]) {
+    testWidgets('편집 도구는 폭 $width 에서 뒤로가기와 저장 사이 한 줄에 배치한다', (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _pumpEditor(tester, draft: _existingPhotoDraft());
+      final header = tester.getRect(
+        find.byKey(const ValueKey('story-card-editor-header')),
+      );
+      final back = tester.getRect(find.byTooltip('뒤로가기'));
+      final save = tester.getRect(
+        find.byKey(const ValueKey('story-card-editor-save')),
+      );
+      final tools = tester.getRect(find.byType(StoryCardEditorActionBar));
+      expect(tools.left, greaterThanOrEqualTo(back.right));
+      expect(tools.right, lessThanOrEqualTo(save.left));
+      for (final button in [
+        find.byTooltip('텍스트 추가'),
+        find.byTooltip('그리기'),
+        find.byTooltip('필름'),
+        find.byTooltip('카드 유형'),
+      ]) {
+        final rect = tester.getRect(button);
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+        expect(rect.top, greaterThanOrEqualTo(header.top));
+        expect(rect.bottom, lessThanOrEqualTo(header.bottom));
+        expect(rect.center.dy, closeTo(back.center.dy, 0.001));
+      }
+      await tester.tap(find.byTooltip('카드 유형'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('uses a 4:5 polaroid frame in the editor', (tester) async {
     await _pumpEditor(tester, draft: _existingEmptyDraft());
 
@@ -797,7 +831,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('story-card-type-tool')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('배경'), findsOneWidget);
+    expect(find.text('배경'), findsNothing);
     expect(find.byIcon(Icons.contrast), findsNothing);
 
     await tester.tap(
@@ -964,6 +998,14 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
     final input = tester.widget<TextField>(find.byType(TextField));
     expect(input.autofocus, isTrue);
+    expect(input.decoration?.filled, isFalse);
+    expect(input.decoration?.border, InputBorder.none);
+    expect(input.keyboardAppearance, Brightness.dark);
+    expect(
+      find.byKey(const ValueKey('story-card-editor-header')),
+      findsNothing,
+    );
+    expect(find.byType(StoryCardEditorActionBar), findsNothing);
     expect(input.style?.color, Colors.white);
     expect(input.cursorColor, Colors.white);
     expect(tester.testTextInput.isVisible, isTrue);
@@ -993,8 +1035,7 @@ void main() {
 
     var input = tester.widget<TextField>(find.byType(TextField));
     expect(input.style?.color, selectedColor);
-    expect(input.cursorColor!.r, input.cursorColor!.g);
-    expect(input.cursorColor!.g, input.cursorColor!.b);
+    expect(input.cursorColor, selectedColor);
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
@@ -1124,9 +1165,10 @@ void main() {
     final pen = tester.widget<IconButton>(
       find.byKey(const ValueKey('story-card-drawing-pen')),
     );
-    expect(pen.color, AppColors.brandAction);
-    expect(pen.style?.backgroundColor?.resolve({}),
-        AppColors.brandAction.withValues(alpha: 0.16));
+    expect(pen.color, Colors.white);
+    expect(pen.isSelected, isTrue);
+    expect(pen.style?.backgroundColor?.resolve({}), const Color(0x1AFFFFFF));
+    expect(pen.style?.side?.resolve({}) ?? BorderSide.none, BorderSide.none);
     await tester.tap(doneFinder);
     await tester.pump();
     expect(find.byType(StoryCardDrawingControls), findsNothing);
@@ -1195,7 +1237,7 @@ void main() {
             find.byKey(const ValueKey('story-card-drawing-top-controls')),
           )
           .width,
-      screenWidth,
+      screenWidth - 24,
     );
     expect(
       tester
@@ -1227,13 +1269,13 @@ void main() {
       tester
           .widget<AppDrawingToolbar>(find.byType(AppDrawingToolbar))
           .showContrastShadow,
-      isTrue,
+      isFalse,
     );
     expect(
       tester
           .widget<AppDrawingStyleControls>(find.byType(AppDrawingStyleControls))
           .showContrastShadow,
-      isTrue,
+      isFalse,
     );
     final doneIcon = tester.widget<Icon>(
       find.descendant(
@@ -1248,7 +1290,7 @@ void main() {
             find.byKey(const ValueKey('story-card-drawing-color-palette')),
           )
           .width,
-      screenWidth,
+      screenWidth - 24,
     );
   });
 
@@ -1674,11 +1716,15 @@ void main() {
 }
 
 void _expectOriginalCameraGuide(Rect frame, Rect stage, double aspectRatio) {
-  final width = math.min(stage.width * 0.86, stage.height * 0.58 * aspectRatio);
+  final expected = StoryCardCameraLayout.previewRect(
+    viewport: stage.size,
+    safeInsets: EdgeInsets.zero,
+    aspectRatio: aspectRatio,
+  );
   expect(frame.center.dx, closeTo(stage.center.dx, 0.001));
-  expect(frame.center.dy, closeTo(stage.center.dy, 0.001));
-  expect(frame.width, closeTo(width, 0.001));
-  expect(frame.height, closeTo(width / aspectRatio, 0.001));
+  expect(frame.center.dy, closeTo(expected.center.dy, 0.001));
+  expect(frame.width, closeTo(expected.width, 0.001));
+  expect(frame.height, closeTo(expected.height, 0.001));
 }
 
 void _expectSameFramedComposition(

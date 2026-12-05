@@ -78,7 +78,7 @@ void main() {
     );
   });
 
-  testWidgets('card publishing is accented without changing other tools', (
+  testWidgets('card publishing stays neutral and keeps its action', (
     tester,
   ) async {
     var saves = 0;
@@ -95,7 +95,7 @@ void main() {
       ),
     );
     final save = find.byKey(const ValueKey('story-card-editor-save'));
-    expect(tester.widget<IconButton>(save).color, AppColors.brandAction);
+    expect(tester.widget<IconButton>(save).color, Colors.white);
     expect(find.widgetWithIcon(IconButton, Icons.delete_outline), findsNothing);
     expect(
       tester.widget<IconButton>(save).style?.backgroundColor?.resolve({}) ??
@@ -134,7 +134,7 @@ void main() {
                 find.byType(CircularProgressIndicator),
               )
               .color,
-          AppColors.brandAction,
+          Colors.white,
         );
       }
     }

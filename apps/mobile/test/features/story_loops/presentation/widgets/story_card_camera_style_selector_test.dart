@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
+import 'package:vinscent/core/presentation/widgets/app_control_surface.dart';
 import 'package:vinscent/features/story_loops/data/story_card_camera_effect.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_style_selector.dart';
@@ -27,10 +29,23 @@ void main() {
       ),
     );
 
+    expect(find.byType(AppControlSurface), findsOneWidget);
+    expect(find.byType(AppGlassSurface), findsNWidgets(2));
+    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    final panelBefore = tester.getRect(find.byType(AppControlSurface));
+
     await tester.tap(find.text('온기'));
     await tester.pump();
     expect(film, StoryCardFilmLook.warmth);
     expect(effect, StoryCardCameraEffect.none);
+    expect(tester.getRect(find.byType(AppControlSurface)), panelBefore);
+    for (final button in tester.widgetList<InkWell>(find.byType(InkWell))) {
+      expect(button.splashFactory, NoSplash.splashFactory);
+      expect(
+        tester.getSize(find.byWidget(button)).height,
+        greaterThanOrEqualTo(48),
+      );
+    }
 
     await tester.tap(find.byKey(const ValueKey('story-card-style-effect-tab')));
     await tester.pump();

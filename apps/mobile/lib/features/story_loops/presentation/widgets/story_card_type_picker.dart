@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/app_glass_selection.dart';
-import '../../../../core/theme/app_colors.dart';
-
-import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_type.dart';
 import 'story_card_picker_surface.dart';
 import 'story_card_type_icon.dart';
@@ -22,8 +19,9 @@ class StoryCardTypePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StoryCardPickerSurface(
+      isControlSurface: true,
       child: SizedBox(
-        height: 68,
+        height: storyCardTypePickerHeight,
         child: StoryCardTypeOptions(
           selectedType: selectedType,
           onSelected: onSelected,
@@ -48,18 +46,17 @@ class StoryCardTypeOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return AppGlassSelection(
+      selectedIndex: StoryCardType.editorOrder.indexOf(selectedType),
       children: [
         for (final type in StoryCardType.editorOrder)
-          Expanded(
-            child: _StoryCardTypeButton(
-              key: ValueKey(
-                '$keyPrefix-${type.storageValue.replaceAll('_', '-')}',
-              ),
-              type: type,
-              isSelected: type == selectedType,
-              onPressed: () => onSelected(type),
+          _StoryCardTypeButton(
+            key: ValueKey(
+              '$keyPrefix-${type.storageValue.replaceAll('_', '-')}',
             ),
+            type: type,
+            isSelected: type == selectedType,
+            onPressed: () => onSelected(type),
           ),
       ],
     );
@@ -80,37 +77,18 @@ class _StoryCardTypeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelColor = isSelected
-        ? AppColors.brandAction
-        : const Color(0xD9FFFFFF);
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: type.displayName,
-      child: InkResponse(
-        onTap: onPressed,
-        radius: 34,
-        child: AppGlassSelection(
-          selected: isSelected,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              StoryCardTypeIcon(type: type, size: 25, color: Colors.white),
-              const SizedBox(height: 5),
-              Text(
-                type.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: TextStyle(
-                  color: labelColor,
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  height: AppTypography.bodyLineHeight,
-                  letterSpacing: 0,
-                ),
-              ),
-            ],
+    return Tooltip(
+      message: type.displayName,
+      excludeFromSemantics: true,
+      child: AppGlassSelectionButton(
+        selected: isSelected,
+        label: type.displayName,
+        onPressed: onPressed,
+        child: Center(
+          child: StoryCardTypeIcon(
+            type: type,
+            size: 30,
+            color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
           ),
         ),
       ),

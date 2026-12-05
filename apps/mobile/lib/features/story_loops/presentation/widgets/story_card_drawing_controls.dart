@@ -5,6 +5,7 @@ import '../../../../core/drawing/widgets/app_drawing_style_controls.dart';
 import '../../../../core/drawing/widgets/app_drawing_toolbar.dart';
 import '../../data/story_card_scene.dart';
 import 'story_card_editor_style.dart';
+import 'story_card_picker_surface.dart';
 import 'story_card_interactive_viewport.dart';
 
 class StoryCardDrawingControls extends StatelessWidget {
@@ -43,28 +44,31 @@ class StoryCardDrawingControls extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.topCenter,
-            child: Material(
-              key: const ValueKey('story-card-drawing-header-surface'),
-              color: Colors.transparent,
-              child: SizedBox(
-                height: AppDrawingToolbar.height,
-                width: double.infinity,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: SizedBox.square(
-                      dimension: 48,
-                      child: IconButton(
-                        key: const ValueKey('story-card-drawing-done'),
-                        tooltip: '그리기 완료',
-                        color: Colors.white,
-                        icon: const Icon(
-                          Icons.check_rounded,
-                          size: 26,
-                          shadows: storyCardEditorControlShadows,
+            child: SafeArea(
+              bottom: false,
+              child: Material(
+                key: const ValueKey('story-card-drawing-header-surface'),
+                color: Colors.transparent,
+                child: SizedBox(
+                  height: AppDrawingToolbar.height,
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: IconButton(
+                          key: const ValueKey('story-card-drawing-done'),
+                          tooltip: '그리기 완료',
+                          color: Colors.white,
+                          icon: const Icon(
+                            Icons.check_rounded,
+                            size: 26,
+                            shadows: storyCardEditorControlShadows,
+                          ),
+                          onPressed: onDonePressed,
                         ),
-                        onPressed: onDonePressed,
                       ),
                     ),
                   ),
@@ -72,45 +76,57 @@ class StoryCardDrawingControls extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: AppDrawingStyleControls.height,
-            child: AppDrawingToolbar(
-              keyPrefix: 'story-card-drawing',
-              selectedTool: selectedTool == StoryCardDrawingTool.pen
-                  ? AppDrawingTool.pen
-                  : AppDrawingTool.eraser,
-              isReadOnly: false,
-              canUndo: canUndo,
-              onToolChanged: (tool) => onToolChanged(
-                tool == AppDrawingTool.pen
-                    ? StoryCardDrawingTool.pen
-                    : StoryCardDrawingTool.eraser,
+          StoryCardBottomPanel(
+            child: StoryCardPickerSurface(
+              surfaceKey: const ValueKey('story-card-drawing-panel'),
+              clipChild: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppDrawingToolbar(
+                    embedded: true,
+                    keyPrefix: 'story-card-drawing',
+                    selectedTool: selectedTool == StoryCardDrawingTool.pen
+                        ? AppDrawingTool.pen
+                        : AppDrawingTool.eraser,
+                    isReadOnly: false,
+                    canUndo: canUndo,
+                    onToolChanged: (tool) => onToolChanged(
+                      tool == AppDrawingTool.pen
+                          ? StoryCardDrawingTool.pen
+                          : StoryCardDrawingTool.eraser,
+                    ),
+                    onUndoPressed: onUndoPressed,
+                  ),
+                  const Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: Color(0x1AFFFFFF),
+                  ),
+                  AppDrawingStyleControls(
+                    embedded: true,
+                    keyPrefix: 'story-card-drawing',
+                    previewClearance: AppDrawingToolbar.height,
+                    canvasExtent: applyBoxFit(
+                      BoxFit.contain,
+                      Size(cardAspectRatio, 1),
+                      constraints
+                          .deflate(
+                            storyCardEditorViewportInsets +
+                                MediaQuery.paddingOf(context),
+                          )
+                          .biggest,
+                    ).destination.shortestSide,
+                    selectedColor: selectedColor,
+                    selectedStrokeWidth: selectedStrokeWidth,
+                    showColorSelection:
+                        selectedTool == StoryCardDrawingTool.pen,
+                    onColorChanged: onColorChanged,
+                    onPickColor: onEyedropperPressed,
+                    onStrokeWidthChanged: onStrokeWidthChanged,
+                  ),
+                ],
               ),
-              onUndoPressed: onUndoPressed,
-              backgroundColor: Colors.transparent,
-              showContrastShadow: true,
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: AppDrawingStyleControls(
-              keyPrefix: 'story-card-drawing',
-              previewClearance: AppDrawingToolbar.height,
-              canvasExtent: applyBoxFit(
-                BoxFit.contain,
-                Size(cardAspectRatio, 1),
-                constraints.deflate(storyCardEditorViewportInsets).biggest,
-              ).destination.shortestSide,
-              selectedColor: selectedColor,
-              selectedStrokeWidth: selectedStrokeWidth,
-              showColorSelection: selectedTool == StoryCardDrawingTool.pen,
-              onColorChanged: onColorChanged,
-              onPickColor: onEyedropperPressed,
-              onStrokeWidthChanged: onStrokeWidthChanged,
-              backgroundColor: Colors.transparent,
-              showContrastShadow: true,
             ),
           ),
         ],

@@ -12,7 +12,6 @@ class AppGlassSurface extends StatefulWidget {
     required this.child,
     this.cornerRadius,
     this.brightness = Brightness.light,
-    this.isPanel = false,
     this.clipChild = true,
   }) : assert(cornerRadius == null || cornerRadius >= 0);
 
@@ -22,7 +21,6 @@ class AppGlassSurface extends StatefulWidget {
   final Widget child;
   final double? cornerRadius;
   final Brightness brightness;
-  final bool isPanel;
   final bool clipChild;
 
   @override
@@ -58,8 +56,7 @@ class _AppGlassSurfaceState extends State<AppGlassSurface> {
     final shader = _shader;
     if (shader != null &&
         (oldWidget.cornerRadius != widget.cornerRadius ||
-            oldWidget.brightness != widget.brightness ||
-            oldWidget.isPanel != widget.isPanel)) {
+            oldWidget.brightness != widget.brightness)) {
       _configureShader(shader);
       _lensFilter = ImageFilter.shader(shader);
     }
@@ -70,8 +67,7 @@ class _AppGlassSurfaceState extends State<AppGlassSurface> {
       ..setFloat(2, _pixelRatio)
       ..setFloat(3, 1)
       ..setFloat(4, widget.cornerRadius ?? -1)
-      ..setFloat(5, widget.brightness == Brightness.dark ? 1 : 0)
-      ..setFloat(6, widget.isPanel ? 1 : 0);
+      ..setFloat(5, widget.brightness == Brightness.dark ? 1 : 0);
   }
 
   Future<void> _loadLens() async {
@@ -109,7 +105,7 @@ class _AppGlassSurfaceState extends State<AppGlassSurface> {
     final highContrast = MediaQuery.highContrastOf(context);
     final hasLens = _lensFilter != null;
     final dark = widget.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(widget.cornerRadius ?? 10000);
+    final radius = BorderRadius.circular(widget.cornerRadius ?? 100);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -154,14 +150,14 @@ class _AppGlassSurfaceState extends State<AppGlassSurface> {
                           colors: dark
                               ? hasLens
                                     ? const [
-                                        Color(0x242A302B),
-                                        Color(0x08232A25),
-                                        Color(0x18313B34),
+                                        Color(0x18202020),
+                                        Color(0x08181818),
+                                        Color(0x10242424),
                                       ]
                                     : const [
-                                        Color(0xE0353C35),
-                                        Color(0xD91E2421),
-                                        Color(0xE02A302C),
+                                        Color(0x99242424),
+                                        Color(0x99181818),
+                                        Color(0x99202020),
                                       ]
                               : hasLens
                               ? const [
@@ -253,10 +249,10 @@ class _GlassRimPainter extends CustomPainter {
           end: Alignment.bottomRight,
           colors: dark
               ? const [
-                  Color(0xAAFFFFFF),
-                  Color(0x28FFFFFF),
-                  Color(0x10171B24),
-                  Color(0x66FFFFFF),
+                  Color(0x70FFFFFF),
+                  Color(0x18FFFFFF),
+                  Color(0x10000000),
+                  Color(0x40FFFFFF),
                 ]
               : const [
                   Color(0xFAFFFFFF),
@@ -267,15 +263,20 @@ class _GlassRimPainter extends CustomPainter {
           stops: [0, 0.4, 0.72, 1],
         ).createShader(bounds),
     );
+    if (dark) return;
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds.deflate(1.7), radius),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x9EFFFFFF), Color(0x00FFFFFF), Color(0x0D34445B)],
+          colors: const [
+            Color(0x9EFFFFFF),
+            Color(0x00FFFFFF),
+            Color(0x0D34445B),
+          ],
           stops: [0, 0.42, 1],
         ).createShader(bounds),
     );

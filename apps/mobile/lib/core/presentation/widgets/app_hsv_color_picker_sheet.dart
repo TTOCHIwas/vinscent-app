@@ -1,8 +1,7 @@
-import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
+import 'app_glass_bottom_sheet.dart';
+import 'app_glass_icon_button.dart';
 
 Future<Color?> showAppHsvColorPickerSheet({
   required BuildContext context,
@@ -12,6 +11,7 @@ Future<Color?> showAppHsvColorPickerSheet({
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
+    brightness: Brightness.dark,
     builder: (context) => AppHsvColorPickerSheet(initialColor: initialColor),
   );
 }
@@ -41,7 +41,7 @@ class _AppHsvColorPickerSheetState extends State<AppHsvColorPickerSheet> {
       top: false,
       child: SingleChildScrollView(
         key: const ValueKey('app-hsv-color-picker-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,37 +49,46 @@ class _AppHsvColorPickerSheetState extends State<AppHsvColorPickerSheet> {
             const Align(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.settingsDivider,
+                  color: Color(0x40FFFFFF),
                   borderRadius: BorderRadius.all(Radius.circular(2)),
                 ),
                 child: SizedBox(width: 36, height: 4),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
             Row(
               children: [
+                AppGlassIconButton(
+                  buttonKey: const ValueKey('app-hsv-color-picker-cancel'),
+                  tooltip: '색상 선택 취소',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close, size: 24),
+                ),
                 Expanded(
-                  child: Text('배경 색상', style: AppTextStyles.sectionTitle),
-                ),
-                DecoratedBox(
-                  key: const ValueKey('app-hsv-color-picker-preview'),
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.settingsDivider),
+                  child: Center(
+                    child: Semantics(
+                      label: '선택 색상 ${_hexLabel(color)}',
+                      child: DecoratedBox(
+                        key: const ValueKey('app-hsv-color-picker-preview'),
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0x66FFFFFF)),
+                        ),
+                        child: const SizedBox.square(dimension: 32),
+                      ),
+                    ),
                   ),
-                  child: const SizedBox.square(dimension: 32),
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  _hexLabel(color),
-                  style: AppTextStyles.homeBody.copyWith(
-                    color: AppColors.textMuted,
-                  ),
+                AppGlassIconButton(
+                  buttonKey: const ValueKey('app-hsv-color-picker-apply'),
+                  tooltip: '색상 적용',
+                  onPressed: () => Navigator.of(context).pop(color),
+                  icon: const Icon(Icons.check_rounded, size: 26),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 220),
               child: AspectRatio(
@@ -90,30 +99,10 @@ class _AppHsvColorPickerSheetState extends State<AppHsvColorPickerSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
             _HueSlider(
               color: _selectedColor,
               onChanged: (value) => setState(() => _selectedColor = value),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  key: const ValueKey('app-hsv-color-picker-cancel'),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('취소'),
-                ),
-                const SizedBox(width: 8),
-                TextButton(
-                  key: const ValueKey('app-hsv-color-picker-apply'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.brandAction,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(color),
-                  child: const Text('적용'),
-                ),
-              ],
             ),
           ],
         ),
@@ -155,7 +144,7 @@ class _SaturationValueField extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(16),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: HSVColor.fromAHSV(1, color.hue, 1, 1).toColor(),
@@ -180,8 +169,8 @@ class _SaturationValueField extends StatelessWidget {
                 ),
               ),
               Positioned(
-                left: color.saturation * size.width - 10,
-                top: (1 - color.value) * size.height - 10,
+                left: color.saturation * size.width - _ColorThumb.diameter / 2,
+                top: (1 - color.value) * size.height - _ColorThumb.diameter / 2,
                 child: _ColorThumb(color: color.toColor()),
               ),
             ],
@@ -215,17 +204,17 @@ class _HueSlider extends StatelessWidget {
           onPanStart: (details) => update(details.localPosition),
           onPanUpdate: (details) => update(details.localPosition),
           child: SizedBox(
-            height: 32,
+            height: 48,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.centerLeft,
               children: [
                 const Positioned.fill(
-                  top: 8,
-                  bottom: 8,
+                  top: 12,
+                  bottom: 12,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.all(Radius.circular(4)),
+                      borderRadius: BorderRadius.all(Radius.circular(100)),
                       gradient: LinearGradient(
                         colors: [
                           Color(0xFFFF0000),
@@ -241,7 +230,7 @@ class _HueSlider extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  left: (color.hue / 360) * width - 10,
+                  left: (color.hue / 360) * width - _ColorThumb.diameter / 2,
                   child: _ColorThumb(
                     color: HSVColor.fromAHSV(1, color.hue, 1, 1).toColor(),
                   ),
@@ -258,6 +247,7 @@ class _HueSlider extends StatelessWidget {
 class _ColorThumb extends StatelessWidget {
   const _ColorThumb({required this.color});
 
+  static const diameter = 28.0;
   final Color color;
 
   @override
@@ -269,7 +259,7 @@ class _ColorThumb extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: const [BoxShadow(color: Color(0x52000000), blurRadius: 4)],
       ),
-      child: const SizedBox.square(dimension: 20),
+      child: const SizedBox.square(dimension: diameter),
     );
   }
 }

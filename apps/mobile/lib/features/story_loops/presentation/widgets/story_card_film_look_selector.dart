@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/app_glass_selection.dart';
-import '../../../../core/theme/app_colors.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_film_look.dart';
@@ -21,19 +20,19 @@ class StoryCardFilmLookSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StoryCardPickerSurface(
+      isControlSurface: true,
       surfaceKey: const ValueKey('story-card-film-picker-surface'),
       child: SizedBox(
         height: 68,
-        child: Row(
+        child: AppGlassSelection(
+          selectedIndex: StoryCardFilmLook.values.indexOf(selectedLook),
           children: [
             for (final look in StoryCardFilmLook.values)
-              Expanded(
-                child: _FilmLookButton(
-                  key: ValueKey('$keyPrefix-${look.id}'),
-                  look: look,
-                  isSelected: look == selectedLook,
-                  onPressed: () => onLookChanged(look),
-                ),
+              _FilmLookButton(
+                key: ValueKey('$keyPrefix-${look.id}'),
+                look: look,
+                isSelected: look == selectedLook,
+                onPressed: () => onLookChanged(look),
               ),
           ],
         ),
@@ -56,41 +55,20 @@ class _FilmLookButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
+    return AppGlassSelectionButton(
       selected: isSelected,
       label: '${look.label} 필름',
-      child: InkResponse(
-        onTap: onPressed,
-        radius: 30,
-        child: AppGlassSelection(
-          selected: isSelected,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 140),
-                width: isSelected ? 16 : 4,
-                height: 2,
-                color: isSelected ? AppColors.brandAction : Colors.transparent,
-              ),
-              const SizedBox(height: 7),
-              Text(
-                look.label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: isSelected
-                      ? AppColors.brandAction
-                      : const Color(0xD9FFFFFF),
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  height: AppTypography.bodyLineHeight,
-                  letterSpacing: 0,
-                ),
-              ),
-            ],
+      onPressed: onPressed,
+      child: Center(
+        child: Text(
+          look.label,
+          maxLines: 1,
+          style: TextStyle(
+            color: isSelected ? Colors.white : const Color(0xB3FFFFFF),
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            height: AppTypography.bodyLineHeight,
+            letterSpacing: 0,
           ),
         ),
       ),

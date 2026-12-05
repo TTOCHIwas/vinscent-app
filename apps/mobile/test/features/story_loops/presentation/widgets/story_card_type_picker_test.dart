@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
+import 'package:vinscent/core/presentation/widgets/app_control_surface.dart';
 import 'package:vinscent/features/story_loops/data/story_card_appearance.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
@@ -11,6 +12,63 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ty
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_type_picker.dart';
 
 void main() {
+  for (final width in [320.0, 390.0, 840.0]) {
+    testWidgets('폭 $width 화면에서 패널의 좌우와 하단 실제 여백이 같다', (tester) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(width, 800),
+              padding: const EdgeInsets.only(top: 24, bottom: 34),
+              viewPadding: const EdgeInsets.only(top: 24, bottom: 34),
+            ),
+            child: Scaffold(
+              body: Stack(
+                children: [
+                  StoryCardBottomPanel(
+                    child: StoryCardAppearancePicker(
+                      selectedType: StoryCardType.polaroid,
+                      selectedBackgroundColor:
+                          storyCardBackgroundColorPalette.first,
+                      onTypeSelected: (_) {},
+                      onBackgroundColorSelected: (_) {},
+                      onCustomColorPressed: () {},
+                      typeKeyPrefix: 'wide-frame',
+                      backgroundKeyPrefix: 'wide-background',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final rect = tester.getRect(
+        find.byKey(const ValueKey('story-card-appearance-picker-surface')),
+      );
+      expect(rect.left, storyCardPanelMargin);
+      expect(width - rect.right, storyCardPanelMargin);
+      expect(800 - rect.bottom, storyCardPanelMargin);
+      expect(rect.width, width - 2 * storyCardPanelMargin);
+      expect(
+        tester
+            .getBottomRight(
+              find.byKey(const ValueKey('wide-background-custom')),
+            )
+            .dy,
+        lessThanOrEqualTo(800 - 34),
+      );
+      expect(find.text('배경'), findsNothing);
+      for (final type in StoryCardType.editorOrder) {
+        expect(find.text(type.displayName), findsNothing);
+      }
+    });
+  }
+
   testWidgets('카드 유형 아이콘은 실제 카드 외곽 비율을 유지한다', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -41,7 +99,7 @@ void main() {
     );
   });
 
-  testWidgets('카드 유형을 아이콘과 이름으로 표시하고 선택을 반환한다', (tester) async {
+  testWidgets('카드 유형은 설명 없이 아이콘과 접근성 이름으로 선택한다', (tester) async {
     StoryCardType? selected;
     await tester.pumpWidget(
       MaterialApp(
@@ -62,10 +120,11 @@ void main() {
           .widgetList<StoryCardTypeIcon>(find.byType(StoryCardTypeIcon))
           .map((icon) => icon.color)
           .toSet(),
-      {Colors.white},
+      {Colors.white, const Color(0xB3FFFFFF)},
     );
     for (final type in StoryCardType.editorOrder) {
-      expect(find.text(type.displayName), findsOneWidget);
+      expect(find.text(type.displayName), findsNothing);
+      expect(find.byTooltip(type.displayName), findsOneWidget);
     }
 
     await tester.tap(
@@ -123,25 +182,25 @@ void main() {
       ),
     );
 
-    expect(find.text('배경'), findsOneWidget);
+    expect(find.text('배경'), findsNothing);
     expect(find.byType(StoryCardTypeIcon), findsNWidgets(4));
-    final surface = tester.widget<DecoratedBox>(
+    final surface = tester.widget<AppControlSurface>(
       find.byKey(const ValueKey('story-card-appearance-picker-surface')),
     );
-    expect((surface.decoration as BoxDecoration).color, Colors.transparent);
+    expect(surface.cornerRadius, storyCardPickerCornerRadius);
     final glass = tester.widgetList<AppGlassSurface>(
       find.byType(AppGlassSurface),
     );
-    expect(glass, hasLength(2));
+    expect(glass, hasLength(1));
     expect(
       glass.every(
         (surface) =>
             surface.brightness == Brightness.dark &&
-            surface.cornerRadius == storyCardPickerCornerRadius,
+            surface.key == const ValueKey('app-glass-selection-indicator'),
       ),
       isTrue,
     );
-    expect(find.byType(BackdropFilter), findsNWidgets(2));
+    expect(find.byType(BackdropFilter), findsOneWidget);
     expect(
       find.byKey(const ValueKey('appearance-background-custom')),
       findsOneWidget,
@@ -198,12 +257,10 @@ void main() {
     final appearanceSurface = find.byKey(
       const ValueKey('story-card-appearance-picker-surface'),
     );
-    final filmDecoration = tester.widget<DecoratedBox>(filmSurface).decoration;
-    final appearanceDecoration = tester
-        .widget<DecoratedBox>(appearanceSurface)
-        .decoration;
-
-    expect(filmDecoration, appearanceDecoration);
+    final filmBase = tester.widget<AppControlSurface>(filmSurface);
+    final appearanceBase = tester.widget<AppControlSurface>(appearanceSurface);
+    expect(filmBase.cornerRadius, appearanceBase.cornerRadius);
+    expect(find.byType(AppGlassSurface), findsNWidgets(2));
     expect(
       tester.getSize(filmSurface).width,
       tester.getSize(appearanceSurface).width,

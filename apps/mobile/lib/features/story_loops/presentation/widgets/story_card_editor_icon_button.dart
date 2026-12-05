@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/presentation/widgets/app_glass_icon_button.dart';
+import '../../../../core/presentation/widgets/app_glass_selection.dart';
 
 class StoryCardEditorIconButton extends StatelessWidget {
   const StoryCardEditorIconButton({
@@ -21,11 +21,26 @@ class StoryCardEditorIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassIconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: iconWidget ?? Icon(icon),
-      selected: isSelected,
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: AppGlassSelectionButton(
+        label: tooltip,
+        selected: isSelected,
+        onPressed: onPressed,
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(
+            child: IconTheme(
+              data: IconThemeData(
+                color: onPressed == null ? Colors.white38 : Colors.white,
+                size: 24,
+              ),
+              child: iconWidget ?? Icon(icon),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

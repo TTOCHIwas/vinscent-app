@@ -38,6 +38,7 @@ import 'widgets/story_card_interactive_viewport.dart';
 import 'widgets/story_card_local_draft_sheet.dart';
 import 'widgets/story_card_photo_adjustment_screen.dart';
 import 'widgets/story_card_photo_slot_controls.dart';
+import 'widgets/story_card_picker_surface.dart';
 import 'widgets/story_card_text_input_overlay.dart';
 import 'widgets/story_card_text_trash_target.dart';
 
@@ -280,7 +281,8 @@ class _StoryCardEditorContentState
               ),
             ),
           ),
-          if (_session.tool != StoryCardEditorTool.drawing)
+          if (_session.tool != StoryCardEditorTool.drawing &&
+              !_isTextInputActive)
             Positioned(
               top: 0,
               left: 0,
@@ -293,16 +295,7 @@ class _StoryCardEditorContentState
                   isSaving: _isSaving,
                   onBackPressed: _handleBack,
                   onSavePressed: _saveCard,
-                ),
-              ),
-            ),
-          if (_session.tool != StoryCardEditorTool.drawing)
-            SafeArea(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: StoryCardEditorActionBar(
+                  tools: StoryCardEditorActionBar(
                     interactionMode: _session.tool,
                     cardType: _draft.scene.cardType,
                     onAddTextPressed: _selectTextTool,
@@ -318,54 +311,43 @@ class _StoryCardEditorContentState
                 ),
               ),
             ),
-          if (_session.tool == StoryCardEditorTool.film)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: StoryCardFilmLookSelector(
-                    key: const ValueKey('story-card-editor-film-selector'),
-                    selectedLook: _selectedPhotoFilm.look,
-                    onLookChanged: _selectFilmLook,
-                    keyPrefix: 'story-card-editor-film',
-                  ),
-                ),
+          if (_session.tool == StoryCardEditorTool.film && !_isTextInputActive)
+            StoryCardBottomPanel(
+              child: StoryCardFilmLookSelector(
+                key: const ValueKey('story-card-editor-film-selector'),
+                selectedLook: _selectedPhotoFilm.look,
+                onLookChanged: _selectFilmLook,
+                keyPrefix: 'story-card-editor-film',
               ),
             ),
           if (_session.tool == StoryCardEditorTool.drawing)
             Positioned.fill(
-              child: SafeArea(
-                child: StoryCardDrawingControls(
-                  selectedTool: _selectedDrawingTool,
-                  selectedColor: _selectedColor,
-                  selectedStrokeWidth: _selectedStrokeWidth,
-                  cardAspectRatio: _draft.scene.canvasAspectRatio,
-                  canUndo:
-                      _activeStroke == null && _draft.scene.strokes.isNotEmpty,
-                  onToolChanged: (tool) {
-                    setState(() {
-                      _selectedDrawingTool = tool;
-                    });
-                  },
-                  onColorChanged: (color) {
-                    setState(() {
-                      _selectedColor = color;
-                      _selectedDrawingTool = StoryCardDrawingTool.pen;
-                    });
-                  },
-                  onStrokeWidthChanged: (width) {
-                    setState(() {
-                      _selectedStrokeWidth = width;
-                    });
-                  },
-                  onUndoPressed: _undoLastStroke,
-                  onEyedropperPressed: _enterColorSampler,
-                  onDonePressed: _completeDrawing,
-                ),
+              child: StoryCardDrawingControls(
+                selectedTool: _selectedDrawingTool,
+                selectedColor: _selectedColor,
+                selectedStrokeWidth: _selectedStrokeWidth,
+                cardAspectRatio: _draft.scene.canvasAspectRatio,
+                canUndo:
+                    _activeStroke == null && _draft.scene.strokes.isNotEmpty,
+                onToolChanged: (tool) {
+                  setState(() {
+                    _selectedDrawingTool = tool;
+                  });
+                },
+                onColorChanged: (color) {
+                  setState(() {
+                    _selectedColor = color;
+                    _selectedDrawingTool = StoryCardDrawingTool.pen;
+                  });
+                },
+                onStrokeWidthChanged: (width) {
+                  setState(() {
+                    _selectedStrokeWidth = width;
+                  });
+                },
+                onUndoPressed: _undoLastStroke,
+                onEyedropperPressed: _enterColorSampler,
+                onDonePressed: _completeDrawing,
               ),
             ),
           if (_isDraggingText)
@@ -393,38 +375,33 @@ class _StoryCardEditorContentState
               onCancelled: _cancelTextInput,
               onSubmitted: _submitTextInput,
             ),
-          if (_session.tool != StoryCardEditorTool.drawing)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 0,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: AnimatedSlide(
-                    key: const ValueKey(
-                      'story-card-editor-type-selector-slide',
-                    ),
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    offset: _isCardTypeSelectorVisible
-                        ? Offset.zero
-                        : const Offset(0, 1.3),
-                    child: IgnorePointer(
-                      ignoring: !_isCardTypeSelectorVisible,
-                      child: StoryCardAppearancePicker(
-                        key: const ValueKey('story-card-editor-type-selector'),
-                        selectedType: _draft.scene.cardType,
-                        selectedBackgroundColor:
-                            _draft.scene.appearance.backgroundColor,
-                        onTypeSelected: _selectCardType,
-                        onBackgroundColorSelected: _selectCardBackgroundColor,
-                        onCustomColorPressed: () =>
-                            unawaited(_selectCustomCardBackgroundColor()),
-                        typeKeyPrefix: 'story-card-editor-type',
-                        backgroundKeyPrefix: 'story-card-editor-background',
-                      ),
+          if (_session.tool != StoryCardEditorTool.drawing &&
+              !_isTextInputActive)
+            StoryCardBottomPanel(
+              child: ExcludeSemantics(
+                excluding: !_isCardTypeSelectorVisible,
+                child: AnimatedSlide(
+                  key: const ValueKey('story-card-editor-type-selector-slide'),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  offset: _isCardTypeSelectorVisible
+                      ? Offset.zero
+                      : const Offset(0, 1.3),
+                  child: IgnorePointer(
+                    ignoring: !_isCardTypeSelectorVisible,
+                    child: StoryCardAppearancePicker(
+                      key: const ValueKey('story-card-editor-type-selector'),
+                      selectedType: _draft.scene.cardType,
+                      selectedBackgroundColor:
+                          _draft.scene.appearance.backgroundColor,
+                      onTypeSelected: _selectCardType,
+                      onBackgroundColorSelected: _selectCardBackgroundColor,
+                      onCustomColorPressed: () =>
+                          unawaited(_selectCustomCardBackgroundColor()),
+                      typeKeyPrefix: 'story-card-editor-type',
+                      backgroundKeyPrefix: 'story-card-editor-background',
                     ),
                   ),
                 ),
@@ -556,6 +533,7 @@ class _StoryCardEditorContentState
     final shouldDiscard = await showAppConfirmationDialog(
       context: context,
       title: '수정 내용을 버릴까요?',
+      brightness: Brightness.dark,
       message: '저장하지 않은 변경 내용이 사라져요.',
       confirmLabel: '버리기',
       cancelLabel: '계속 수정',

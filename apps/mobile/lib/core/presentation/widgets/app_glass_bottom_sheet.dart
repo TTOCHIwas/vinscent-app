@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
 import 'app_glass_surface.dart';
 
 Future<T?> showAppGlassBottomSheet<T>({
@@ -10,6 +11,7 @@ Future<T?> showAppGlassBottomSheet<T>({
   bool useRootNavigator = true,
   bool useSafeArea = true,
   bool isScrollControlled = true,
+  Brightness brightness = Brightness.light,
   BoxConstraints? constraints,
 }) => showModalBottomSheet<T>(
   context: context,
@@ -21,6 +23,7 @@ Future<T?> showAppGlassBottomSheet<T>({
   elevation: 0,
   builder: (context) {
     final media = MediaQuery.of(context);
+    final theme = Theme.of(context);
     return AnimatedPadding(
       duration: media.disableAnimations
           ? Duration.zero
@@ -38,10 +41,17 @@ Future<T?> showAppGlassBottomSheet<T>({
           viewPadding: media.viewPadding.copyWith(bottom: 0),
           viewInsets: media.viewInsets.copyWith(bottom: 0),
         ),
-        child: AppGlassSurface(
-          cornerRadius: 28,
-          isPanel: true,
-          child: Builder(builder: builder),
+        child: Theme(
+          data: theme.brightness == brightness
+              ? theme
+              : brightness == Brightness.dark
+              ? AppTheme.dark
+              : AppTheme.light,
+          child: AppGlassSurface(
+            brightness: brightness,
+            cornerRadius: 28,
+            child: Builder(builder: builder),
+          ),
         ),
       ),
     );

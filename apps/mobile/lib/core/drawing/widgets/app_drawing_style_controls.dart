@@ -19,6 +19,7 @@ class AppDrawingStyleControls extends StatelessWidget {
     this.previewClearance = 0,
     this.backgroundColor,
     this.showContrastShadow = false,
+    this.embedded = false,
   });
 
   static const height = 120.0;
@@ -35,51 +36,55 @@ class AppDrawingStyleControls extends StatelessWidget {
   final double previewClearance;
   final Color? backgroundColor;
   final bool showContrastShadow;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassSurface(
-      clipChild: false,
-      brightness: brightness,
-      cornerRadius: 28,
-      child: ColoredBox(
-        key: ValueKey('$keyPrefix-style-controls-surface'),
-        color: Colors.transparent,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              key: ValueKey('$keyPrefix-width-control'),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: AppDrawingWidthSlider(
-                previewClearance: previewClearance,
+    final content = ColoredBox(
+      key: ValueKey('$keyPrefix-style-controls-surface'),
+      color: Colors.transparent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            key: ValueKey('$keyPrefix-width-control'),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AppDrawingWidthSlider(
+              previewClearance: previewClearance,
+              brightness: brightness,
+              canvasExtent: canvasExtent,
+              value: selectedStrokeWidth,
+              onChanged: onStrokeWidthChanged,
+              showContrastShadow: showContrastShadow,
+            ),
+          ),
+          SizedBox(
+            key: ValueKey('$keyPrefix-color-palette'),
+            width: double.infinity,
+            height: 72,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: AppColorPalette(
                 brightness: brightness,
-                canvasExtent: canvasExtent,
-                value: selectedStrokeWidth,
-                onChanged: onStrokeWidthChanged,
+                keyPrefix: keyPrefix,
+                selectedColor: selectedColor,
+                showSelection: showColorSelection,
+                onColorChanged: onColorChanged,
+                onPickColor: onPickColor,
                 showContrastShadow: showContrastShadow,
               ),
             ),
-            SizedBox(
-              key: ValueKey('$keyPrefix-color-palette'),
-              width: double.infinity,
-              height: 72,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: AppColorPalette(
-                  brightness: brightness,
-                  keyPrefix: keyPrefix,
-                  selectedColor: selectedColor,
-                  showSelection: showColorSelection,
-                  onColorChanged: onColorChanged,
-                  onPickColor: onPickColor,
-                  showContrastShadow: showContrastShadow,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+    return embedded
+        ? content
+        : AppGlassSurface(
+            clipChild: false,
+            brightness: brightness,
+            cornerRadius: 28,
+            child: content,
+          );
   }
 }

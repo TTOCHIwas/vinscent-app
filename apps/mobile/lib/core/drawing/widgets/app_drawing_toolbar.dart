@@ -22,6 +22,7 @@ class AppDrawingToolbar extends StatelessWidget {
     this.brightness = Brightness.dark,
     this.backgroundColor,
     this.showContrastShadow = false,
+    this.embedded = false,
   });
 
   static const height = 56.0;
@@ -39,6 +40,7 @@ class AppDrawingToolbar extends StatelessWidget {
   final Brightness brightness;
   final Color? backgroundColor;
   final bool showContrastShadow;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -72,67 +74,70 @@ class AppDrawingToolbar extends StatelessWidget {
         onPressed: !isReadOnly && canUndo ? onUndoPressed : null,
       ),
     ];
-    return AppGlassSurface(
-      brightness: brightness,
-      cornerRadius: 28,
-      child: Material(
-        key: ValueKey('$keyPrefix-toolbar'),
-        color: Colors.transparent,
-        child: SizedBox(
-          key: ValueKey('$keyPrefix-top-controls'),
-          height: height,
-          width: double.infinity,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                ?leading,
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final gap =
-                          ((constraints.maxWidth - tools.length * 48) /
-                                  (tools.length - 1))
-                              .clamp(0.0, 6.0);
-                      final row = Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < tools.length; i++) ...[
-                            if (i > 0) SizedBox(width: gap),
-                            tools[i],
-                          ],
+    final content = Material(
+      key: ValueKey('$keyPrefix-toolbar'),
+      color: Colors.transparent,
+      child: SizedBox(
+        key: ValueKey('$keyPrefix-top-controls'),
+        height: height,
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              ?leading,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final gap =
+                        ((constraints.maxWidth - tools.length * 48) /
+                                (tools.length - 1))
+                            .clamp(0.0, 6.0);
+                    final row = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < tools.length; i++) ...[
+                          if (i > 0) SizedBox(width: gap),
+                          tools[i],
                         ],
-                      );
-                      return Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: constraints.maxWidth < tools.length * 48
-                            ? SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: row,
-                              )
-                            : row,
-                      );
-                    },
-                  ),
+                      ],
+                    );
+                    return Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: constraints.maxWidth < tools.length * 48
+                          ? SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: row,
+                            )
+                          : row,
+                    );
+                  },
                 ),
-                if (onClearPressed != null) ...[
-                  const SizedBox(width: 24),
-                  AppDrawingToolButton(
-                    brightness: brightness,
-                    showContrastShadow: showContrastShadow,
-                    buttonKey: ValueKey('$keyPrefix-clear'),
-                    tooltip: '전체 삭제',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: !isReadOnly && canClear ? onClearPressed : null,
-                  ),
-                ],
-                ?trailing,
+              ),
+              if (onClearPressed != null) ...[
+                const SizedBox(width: 24),
+                AppDrawingToolButton(
+                  brightness: brightness,
+                  showContrastShadow: showContrastShadow,
+                  buttonKey: ValueKey('$keyPrefix-clear'),
+                  tooltip: '전체 삭제',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: !isReadOnly && canClear ? onClearPressed : null,
+                ),
               ],
-            ),
+              ?trailing,
+            ],
           ),
         ),
       ),
     );
+    return embedded
+        ? content
+        : AppGlassSurface(
+            brightness: brightness,
+            cornerRadius: 28,
+            child: content,
+          );
   }
 }
 

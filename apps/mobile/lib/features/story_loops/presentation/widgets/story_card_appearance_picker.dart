@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_typography.dart';
 import '../../data/story_card_appearance.dart';
 import '../../data/story_card_type.dart';
 import 'story_card_picker_surface.dart';
@@ -28,24 +27,22 @@ class StoryCardAppearancePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        StoryCardPickerSurface(
-          surfaceKey: const ValueKey('story-card-appearance-picker-surface'),
-          child: SizedBox(
-            height: 68,
+    return StoryCardPickerSurface(
+      isControlSurface: true,
+      surfaceKey: const ValueKey('story-card-appearance-picker-surface'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: storyCardTypePickerHeight,
             child: StoryCardTypeOptions(
               selectedType: selectedType,
               onSelected: onTypeSelected,
               keyPrefix: typeKeyPrefix,
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        StoryCardPickerSurface(
-          surfaceKey: const ValueKey('story-card-background-picker-surface'),
-          child: SizedBox(
+          const Divider(height: 1, thickness: 0.5, color: Color(0x1AFFFFFF)),
+          SizedBox(
             height: 60,
             child: _StoryCardBackgroundOptions(
               selectedColor: selectedBackgroundColor,
@@ -54,8 +51,8 @@ class StoryCardAppearancePicker extends StatelessWidget {
               keyPrefix: backgroundKeyPrefix,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -78,18 +75,7 @@ class _StoryCardBackgroundOptions extends StatelessWidget {
     final isCustom = !storyCardBackgroundColorPalette.contains(selectedColor);
     return Row(
       children: [
-        const SizedBox(width: 14),
-        const Text(
-          '배경',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            height: AppTypography.bodyLineHeight,
-            letterSpacing: 0,
-          ),
-        ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 16),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -149,6 +135,8 @@ class _BackgroundColorButton extends StatelessWidget {
         label: '배경색 선택',
         child: InkResponse(
           onTap: onPressed,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
           radius: 22,
           customBorder: const CircleBorder(),
           child: AnimatedContainer(
@@ -204,6 +192,8 @@ class _CustomColorButton extends StatelessWidget {
         label: '직접 색상 선택',
         child: InkResponse(
           onTap: onPressed,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
           radius: 22,
           customBorder: const CircleBorder(),
           child: AnimatedContainer(

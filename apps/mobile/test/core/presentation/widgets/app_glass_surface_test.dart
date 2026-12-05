@@ -11,6 +11,29 @@ const _width = 160;
 const _height = 56;
 
 void main() {
+  testWidgets('dark glass remains a neutral surface over black', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final program = await ui.FragmentProgram.fromAsset(_asset);
+      final recorder = ui.PictureRecorder();
+      ui.Canvas(
+        recorder,
+      ).drawPaint(ui.Paint()..color = const ui.Color(0xFF000000));
+      final picture = recorder.endRecording();
+      final source = await picture.toImage(_width, _height);
+      try {
+        final pixels = await _render(program, source, 1, dark: true);
+        final center = ((_height ~/ 2) * _width + _width ~/ 2) * 4;
+        expect(pixels[center], inInclusiveRange(19, 21));
+        expect(pixels[center], pixels[center + 1]);
+        expect(pixels[center + 1], pixels[center + 2]);
+      } finally {
+        source.dispose();
+        picture.dispose();
+      }
+    });
+  });
   testWidgets('high contrast keeps the surface opaque over colored content', (
     tester,
   ) async {
@@ -72,7 +95,6 @@ void main() {
       shader.setFloat(3, 1);
       shader.setFloat(4, 24);
       shader.setFloat(5, 1);
-      shader.setFloat(6, 1);
     } finally {
       shader.dispose();
     }
@@ -107,6 +129,31 @@ void main() {
       }
     });
   });
+
+  testWidgets(
+    'dark glass keeps a neutral backdrop free of a fixed color tint',
+    (tester) async {
+      await tester.runAsync(() async {
+        final program = await ui.FragmentProgram.fromAsset(_asset);
+        final recorder = ui.PictureRecorder();
+        ui.Canvas(
+          recorder,
+        ).drawPaint(ui.Paint()..color = const ui.Color(0xFF646464));
+        final picture = recorder.endRecording();
+        final source = await picture.toImage(_width, _height);
+        try {
+          final pixels = await _render(program, source, 1, dark: true);
+          final center = ((_height ~/ 2) * _width + _width ~/ 2) * 4;
+          expect(pixels[center], pixels[center + 1]);
+          expect(pixels[center + 1], pixels[center + 2]);
+          expect(pixels[center], inInclusiveRange(62, 64));
+        } finally {
+          source.dispose();
+          picture.dispose();
+        }
+      });
+    },
+  );
 
   testWidgets(
     'glass lifts a dark background enough for readable foreground text',
@@ -193,7 +240,6 @@ Future<Uint8List> _render(
     ..setFloat(3, strength)
     ..setFloat(4, radius)
     ..setFloat(5, dark ? 1 : 0)
-    ..setFloat(6, 0)
     ..setImageSampler(0, source);
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawRect(

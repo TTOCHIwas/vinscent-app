@@ -178,6 +178,7 @@ class _StoryCardStackOverlayState
                   top: 0,
                   left: 0,
                   child: AppGlassIconButton(
+                    standalone: true,
                     buttonKey: const Key('story-card-stack-close'),
                     tooltip: '카드 상세 닫기',
                     onPressed: () => Navigator.of(context).pop(),
@@ -210,6 +211,7 @@ class _StoryCardStackOverlayState
                       child: IgnorePointer(
                         ignoring: !currentItem.canFeature || _isMutating,
                         child: AppGlassIconButton(
+                          standalone: true,
                           buttonKey: const Key('story-card-stack-feature'),
                           selected: currentItem.isFeatured,
                           tooltip: currentItem.isFeatured
@@ -231,6 +233,7 @@ class _StoryCardStackOverlayState
                     right: 0,
                     top: 0,
                     child: AppGlassIconButton(
+                      standalone: true,
                       buttonKey: const Key('story-card-stack-menu'),
                       tooltip: '카드 메뉴',
                       onPressed: _isMutating

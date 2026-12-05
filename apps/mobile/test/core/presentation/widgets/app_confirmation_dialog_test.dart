@@ -2,10 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_confirmation_dialog.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/core/theme/app_theme.dart';
 
 void main() {
+  for (final appearance in [
+    (theme: Brightness.light, override: null, expected: Brightness.light),
+    (theme: Brightness.dark, override: null, expected: Brightness.dark),
+    (
+      theme: Brightness.light,
+      override: Brightness.dark,
+      expected: Brightness.dark,
+    ),
+  ]) {
+    testWidgets('확인창은 $appearance 에 맞는 공통 글래스와 글자색을 사용한다', (tester) async {
+      bool? result;
+      await _openConfirmation(
+        tester,
+        themeBrightness: appearance.theme,
+        brightness: appearance.override,
+        onResult: (value) => result = value,
+      );
+      final glass = tester.widget<AppGlassSurface>(
+        find.byType(AppGlassSurface),
+      );
+      expect(glass.brightness, appearance.expected);
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      final dialog = tester.widget<Dialog>(find.byType(Dialog));
+      expect(dialog.backgroundColor, Colors.transparent);
+      expect(dialog.surfaceTintColor, Colors.transparent);
+      final title = tester.widget<Text>(
+        find.byWidgetPredicate(
+          (widget) => widget is Text && widget.semanticsLabel == '수정 내용을 버릴까요?',
+        ),
+      );
+      expect(
+        title.style?.color,
+        appearance.expected == Brightness.dark
+            ? Colors.white
+            : AppColors.textPrimary,
+      );
+      final cancel = tester.widget<TextButton>(
+        find.byKey(const Key('app-confirmation-cancel')),
+      );
+      expect(cancel.style?.foregroundColor?.resolve({}), title.style?.color);
+      await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
+      await tester.pumpAndSettle();
+      expect(result, isFalse);
+      expect(
+        Theme.of(tester.element(find.text('열기'))).brightness,
+        appearance.theme,
+      );
+    });
+  }
+
   testWidgets(
     'opens above a nested navigator and returns the selected result',
     (tester) async {
@@ -344,10 +395,14 @@ Future<void> _openConfirmation(
   String confirmLabel = '버리기',
   String cancelLabel = '계속 수정',
   ValueChanged<bool>? onResult,
+  Brightness themeBrightness = Brightness.light,
+  Brightness? brightness,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light,
+      theme: themeBrightness == Brightness.dark
+          ? AppTheme.dark
+          : AppTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,
@@ -365,6 +420,7 @@ Future<void> _openConfirmation(
                 confirmLabel: confirmLabel,
                 cancelLabel: cancelLabel,
                 isDestructive: isDestructive,
+                brightness: brightness,
               );
               onResult?.call(result);
             },

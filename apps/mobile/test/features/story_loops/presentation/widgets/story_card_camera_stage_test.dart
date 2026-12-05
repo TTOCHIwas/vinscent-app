@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart' show CameraImage, CameraPreview;
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
@@ -18,7 +20,7 @@ import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
 import 'package:vinscent/features/story_loops/data/story_card_camera_preference_store.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
-import 'package:vinscent/features/story_loops/presentation/widgets/story_card_editor_action_bar.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_layout.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_type_icon.dart';
 
 void main() {
@@ -136,19 +138,23 @@ void main() {
     });
   }
 
-  testWidgets('촬영 프레임은 기존 화면 중앙과 폭 86퍼센트 높이 58퍼센트 제한을 유지한다', (tester) async {
+  testWidgets('카메라 영상 하나를 화면에 이어 보여주고 촬영 프레임 비율은 유지한다', (tester) async {
     await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
     await tester.pumpAndSettle();
     final stage = tester.getRect(find.byType(StoryCardCameraStage));
     final frame = tester.getRect(
       find.byKey(const ValueKey('story-card-camera-crop-guide')),
     );
-    final side = math.min(stage.width * 0.86, stage.height * 0.58);
+    final expected = StoryCardCameraLayout.previewRect(
+      viewport: stage.size,
+      safeInsets: EdgeInsets.zero,
+      aspectRatio: 1,
+    );
 
     expect(frame.center.dx, closeTo(stage.center.dx, 0.001));
-    expect(frame.center.dy, closeTo(stage.center.dy, 0.001));
-    expect(frame.width, closeTo(side, 0.001));
-    expect(frame.height, closeTo(side, 0.001));
+    expect(frame.center.dy, closeTo(expected.center.dy, 0.001));
+    expect(frame.width, closeTo(expected.width, 0.001));
+    expect(frame.height, closeTo(expected.width, 0.001));
     final preview = tester.widget<CameraPreview>(find.byType(CameraPreview));
     final rawSize = preview.controller.value.previewSize!;
     final uprightSize = Size(rawSize.height, rawSize.width);
@@ -161,6 +167,51 @@ void main() {
     expect(imageRect.center.dy, closeTo(stage.center.dy, 0.001));
     expect(imageRect.width, closeTo(uprightSize.width * scale, 0.001));
     expect(imageRect.height, closeTo(uprightSize.height * scale, 0.001));
+    expect(find.byType(CameraPreview), findsOneWidget);
+    expect(imageRect.contains(frame.topLeft), isTrue);
+    expect(imageRect.contains(frame.bottomRight), isTrue);
+  });
+
+  testWidgets('같은 카메라 영상에서 프레임 밖만 약하게 어둡게 표시한다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    cameraPlatform.previewColor = Colors.white;
+    final boundaryKey = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundaryKey,
+        child: _subject(initialCardType: StoryCardType.polaroid),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final frame = tester.getRect(
+      find.byKey(const ValueKey('story-card-camera-crop-guide')),
+    );
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(boundaryKey),
+    );
+    await tester.runAsync(() async {
+      final screenshot = await boundary.toImage();
+      try {
+        final pixels = (await screenshot.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        int redAt(Offset point) => pixels.getUint8(
+          (point.dy.floor() * screenshot.width + point.dx.floor()) * 4,
+        );
+        expect(redAt(frame.center), 255);
+        expect(
+          redAt(Offset(frame.center.dx, frame.top - 24)),
+          inInclusiveRange(198, 200),
+        );
+        expect(
+          redAt(Offset(frame.center.dx, frame.bottom + 24)),
+          inInclusiveRange(198, 200),
+        );
+      } finally {
+        screenshot.dispose();
+      }
+    });
   });
 
   testWidgets('촬영 격자는 기본으로 꺼지고 켜면 촬영 프레임 안에만 표시한다', (tester) async {
@@ -241,14 +292,15 @@ void main() {
 
     expect(selections.single.mirrorHorizontally, isFalse);
     expect(selections.single.framing, isNotNull);
-    final stageRect = tester.getRect(find.byType(StoryCardCameraStage));
+
     final guideRect = tester.getRect(
       find.byKey(const ValueKey('story-card-camera-crop-guide')),
     );
-    expect(selections.single.framing!.viewportSize, stageRect.size);
+    final stage = tester.getRect(find.byType(StoryCardCameraStage));
+    expect(selections.single.framing!.viewportSize, stage.size);
     expect(
       selections.single.framing!.frameRect,
-      guideRect.shift(-stageRect.topLeft),
+      guideRect.shift(-stage.topLeft),
     );
     expect(
       selections.single.framing!.frameSize,
@@ -265,18 +317,36 @@ void main() {
     expect(selections, hasLength(2));
   });
 
-  testWidgets('폴라로이드 촬영 프레임 중앙을 누르면 영상 중앙에 초점을 맞춘다', (tester) async {
+  testWidgets('촬영 프레임의 초점 좌표를 전체 카메라 영상 좌표로 변환한다', (tester) async {
     await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
     await tester.pumpAndSettle();
-    await tester.tapAt(
-      tester.getCenter(
-        find.byKey(const ValueKey('story-card-camera-crop-guide')),
-      ),
+    final point = tester.getCenter(
+      find.byKey(const ValueKey('story-card-camera-crop-guide')),
     );
+    final imageRect = tester.getRect(find.byType(CameraPreview));
+    await tester.tapAt(point);
     await tester.pump();
 
-    expect(cameraPlatform.focusPoints.single.x, closeTo(0.5, 0.00001));
-    expect(cameraPlatform.focusPoints.single.y, closeTo(0.5, 0.00001));
+    expect(
+      cameraPlatform.focusPoints.single.x,
+      closeTo((point.dx - imageRect.left) / imageRect.width, 0.00001),
+    );
+    expect(
+      cameraPlatform.focusPoints.single.y,
+      closeTo((point.dy - imageRect.top) / imageRect.height, 0.00001),
+    );
+  });
+
+  testWidgets('프레임 밖의 영상은 초점 영역으로 사용하지 않는다', (tester) async {
+    await tester.pumpWidget(_subject(initialCardType: StoryCardType.polaroid));
+    await tester.pumpAndSettle();
+    final frame = tester.getRect(
+      find.byKey(const ValueKey('story-card-camera-crop-guide')),
+    );
+    await tester.tapAt(Offset(frame.center.dx, frame.top - 16));
+    await tester.pump();
+    expect(cameraPlatform.focusPoints, isEmpty);
+    expect(cameraPlatform.exposurePoints, isEmpty);
   });
 
   testWidgets('두 손가락 핀치로 카메라 배율을 변경한다', (tester) async {
@@ -476,20 +546,53 @@ void main() {
     ]);
   });
 
-  testWidgets('촬영 전 텍스트와 그리기 도구도 편집 화면 액션 바를 사용한다', (tester) async {
-    await tester.pumpWidget(_subject());
-    await tester.pumpAndSettle();
-
-    final actionBar = find.byType(StoryCardEditorActionBar);
-    expect(actionBar, findsOneWidget);
-    expect(find.byKey(const ValueKey('story-card-caption-tool')), findsNothing);
-
-    final stageCenter = tester.getCenter(find.byType(StoryCardCameraStage));
-    final actionBarCenter = tester.getCenter(actionBar);
-    expect(actionBarCenter.dy, closeTo(stageCenter.dy, 1));
-    expect(actionBarCenter.dx, greaterThan(stageCenter.dx));
-  });
-
+  for (final size in [
+    const Size(320, 640),
+    const Size(390, 844),
+    const Size(844, 390),
+  ]) {
+    testWidgets('화면 $size 촬영 버튼과 미리보기가 겹치지 않는다', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.text_fields), findsNothing);
+      expect(find.byIcon(Icons.brush_outlined), findsNothing);
+      expect(find.byType(PageView), findsNothing);
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      );
+      for (final key in [
+        'story-card-type-tool',
+        'story-card-camera-capture',
+        'story-card-camera-more-tools',
+        'story-card-camera-grid-toggle',
+        'story-card-camera-flash',
+        'story-card-camera-gallery',
+        'story-card-camera-switch',
+      ]) {
+        expect(
+          frame.overlaps(tester.getRect(find.byKey(ValueKey(key)))),
+          isFalse,
+          reason: key,
+        );
+      }
+      final left = tester.getCenter(
+        find.byKey(const ValueKey('story-card-type-tool')),
+      );
+      final capture = tester.getCenter(
+        find.byKey(const ValueKey('story-card-camera-capture')),
+      );
+      final right = tester.getCenter(
+        find.byKey(const ValueKey('story-card-camera-more-tools')),
+      );
+      expect(left.dy, capture.dy);
+      expect(right.dy, capture.dy);
+      expect(capture.dx - left.dx, closeTo(right.dx - capture.dx, .01));
+    });
+  }
   testWidgets('하단 카메라 조작계를 중앙 셔터 기준으로 대칭 배치한다', (tester) async {
     await tester.pumpWidget(_subject());
     await tester.pumpAndSettle();
@@ -512,8 +615,8 @@ void main() {
       captureCenter.dx - galleryCenter.dx,
       closeTo(switchCenter.dx - captureCenter.dx, 1),
     );
-    expect(galleryCenter.dy, closeTo(captureCenter.dy, 1));
-    expect(switchCenter.dy, closeTo(captureCenter.dy, 1));
+    expect(galleryCenter.dy, greaterThan(captureCenter.dy));
+    expect(switchCenter.dy, closeTo(galleryCenter.dy, 1));
   });
 
   testWidgets('최초 카메라는 기본 사진 카드 비율 가이드를 표시한다', (tester) async {
@@ -525,16 +628,14 @@ void main() {
     expect(tester.getSize(guide).aspectRatio, closeTo(4 / 5, 0.01));
   });
 
-  testWidgets('필름 아래 카드 유형 도구에서 아이콘과 촬영 가이드를 함께 바꾼다', (tester) async {
+  testWidgets('왼쪽 프레임 도구에서 아이콘과 촬영 가이드를 함께 바꾼다', (tester) async {
     StoryCardType? selectedType;
     await tester.pumpWidget(
       _subject(onCardTypeChanged: (type) => selectedType = type),
     );
     await tester.pumpAndSettle();
 
-    final film = find.byKey(const ValueKey('story-card-film-tool'));
     final typeTool = find.byKey(const ValueKey('story-card-type-tool'));
-    expect(tester.getCenter(film).dy, lessThan(tester.getCenter(typeTool).dy));
 
     await tester.tap(typeTool);
     await tester.pump();
@@ -542,7 +643,7 @@ void main() {
       find.byKey(const ValueKey('story-card-camera-type-selector')),
       findsOneWidget,
     );
-    expect(find.byType(StoryCardTypeIcon), findsNWidgets(5));
+    expect(find.byType(StoryCardTypeIcon), findsNWidgets(4));
 
     await tester.tap(
       find.byKey(const ValueKey('story-card-camera-type-four-cut-strip')),
@@ -550,6 +651,8 @@ void main() {
     await tester.pump();
 
     expect(selectedType, StoryCardType.fourCutStrip);
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-close')));
+    await tester.pump();
     final buttonIcon = tester.widget<StoryCardTypeIcon>(
       find.descendant(of: typeTool, matching: find.byType(StoryCardTypeIcon)),
     );
@@ -600,15 +703,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final filmTool = find.byKey(const ValueKey('story-card-film-tool'));
-    expect(
-      find.descendant(
-        of: filmTool,
-        matching: find.byIcon(LucideIcons.wandSparkles),
-      ),
-      findsOneWidget,
-    );
-
+    final filmTool = find.byKey(const ValueKey('story-card-camera-more-tools'));
     await tester.tap(filmTool);
     await tester.pump();
     expect(
@@ -638,7 +733,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('story-card-film-tool')));
+    await _openStyleSelector(tester);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-card-style-effect-tab')));
     await tester.pump();
@@ -682,7 +777,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('story-card-film-tool')));
+    await _openStyleSelector(tester);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-card-style-effect-tab')));
     await tester.pump();
@@ -716,6 +811,11 @@ void main() {
 
     expect(cameraPlatform.flashModes, [FlashMode.off, FlashMode.auto]);
   });
+}
+
+Future<void> _openStyleSelector(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('story-card-camera-more-tools')));
+  await tester.pump();
 }
 
 Widget _subject({
@@ -766,6 +866,7 @@ class _FakeCameraPlatform extends CameraPlatform {
   final createdCameras = <CameraDescription>[];
   final requestedResolutions = <ResolutionPreset?>[];
   XFile? captureFile;
+  Color previewColor = Colors.black;
   final disposedCameraIds = <int>[];
   final zoomLevels = <double>[];
   final flashModes = <FlashMode>[];
@@ -904,7 +1005,7 @@ class _FakeCameraPlatform extends CameraPlatform {
 
   @override
   Widget buildPreview(int cameraId) {
-    return const ColoredBox(color: Colors.black);
+    return ColoredBox(color: previewColor);
   }
 
   @override

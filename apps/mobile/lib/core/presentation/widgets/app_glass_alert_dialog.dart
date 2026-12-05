@@ -29,7 +29,7 @@ class AppGlassAlertDialog extends AlertDialog {
   Widget build(BuildContext context) {
     final base = super.build(context);
     if (base is! Dialog) return base;
-    final shape = base.shape;
+    final shape = base.shape ?? DialogTheme.of(context).shape;
     final radius = shape is RoundedRectangleBorder
         ? shape.borderRadius.resolve(Directionality.of(context)).topLeft.x
         : 28.0;
@@ -46,8 +46,8 @@ class AppGlassAlertDialog extends AlertDialog {
       constraints: base.constraints,
       semanticsRole: base.semanticsRole,
       child: AppGlassSurface(
+        brightness: Theme.of(context).brightness,
         cornerRadius: radius,
-        isPanel: true,
         child: base.child ?? const SizedBox.shrink(),
       ),
     );
