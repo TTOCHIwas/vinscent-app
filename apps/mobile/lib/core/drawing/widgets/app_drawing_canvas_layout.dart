@@ -10,14 +10,12 @@ class AppDrawingCanvasLayout extends StatelessWidget {
   const AppDrawingCanvasLayout({
     super.key,
     required this.canvas,
-    required this.maxCanvasSize,
     required this.controlsBuilder,
     required this.toolbar,
     this.canvasRegionKey,
   });
 
   final Widget canvas;
-  final double maxCanvasSize;
   final Widget Function(double canvasExtent) controlsBuilder;
   final AppDrawingToolbar toolbar;
   final Key? canvasRegionKey;
@@ -29,14 +27,11 @@ class AppDrawingCanvasLayout extends StatelessWidget {
         final canvasExtent = math.max(
           0.0,
           math.min(
-            maxCanvasSize,
-            math.min(
-              constraints.maxWidth - 32,
-              constraints.maxHeight -
-                  AppDrawingStyleControls.height -
-                  AppDrawingToolbar.height -
-                  32,
-            ),
+            constraints.maxWidth - 32,
+            constraints.maxHeight -
+                AppDrawingStyleControls.height -
+                AppDrawingToolbar.height -
+                32,
           ),
         );
         return Column(

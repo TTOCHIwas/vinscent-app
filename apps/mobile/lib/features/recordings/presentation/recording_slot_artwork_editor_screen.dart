@@ -45,8 +45,6 @@ class RecordingSlotArtworkEditorScreen extends ConsumerStatefulWidget {
 
 class _RecordingSlotArtworkEditorScreenState
     extends ConsumerState<RecordingSlotArtworkEditorScreen> {
-  static const _maxCanvasSize = 512.0;
-
   late final AppDrawingController _drawingController;
   final _colorSamplingKey = GlobalKey();
   CoupleRecordingSlot? _slot;
@@ -427,7 +425,6 @@ class _RecordingSlotArtworkEditorScreenState
                 canvasRegionKey: const ValueKey(
                   'recording-artwork-canvas-region',
                 ),
-                maxCanvasSize: _maxCanvasSize,
                 canvas: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: ColoredBox(

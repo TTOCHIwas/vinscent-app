@@ -30,7 +30,6 @@ class CoupleCalendarEventExtrasForm extends StatelessWidget {
     this.onSavePressed,
   });
 
-  static const _maxCanvasSize = 360.0;
   static const _memoMaxLength = 500;
 
   final TextEditingController memoController;
@@ -165,7 +164,6 @@ class _DrawingEditorState extends State<_DrawingEditor> {
         onClearPressed: widget.onClearDrawing,
       ),
       canvasRegionKey: const Key('calendar-event-drawing-canvas-region'),
-      maxCanvasSize: CoupleCalendarEventExtrasForm._maxCanvasSize,
       canvas: RepaintBoundary(
         key: _colorSamplingKey,
         child: ColoredBox(

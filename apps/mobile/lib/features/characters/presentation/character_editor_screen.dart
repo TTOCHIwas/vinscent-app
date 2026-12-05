@@ -508,7 +508,6 @@ class _CharacterEditorScreenState extends ConsumerState<CharacterEditorScreen> {
                   canvasRegionKey: const ValueKey(
                     'character-drawing-canvas-region',
                   ),
-                  maxCanvasSize: _exportSize.toDouble(),
                   canvas: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: ColoredBox(
