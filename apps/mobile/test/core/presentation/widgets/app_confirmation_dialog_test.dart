@@ -287,7 +287,7 @@ void main() {
     });
   }
 
-  testWidgets('uses a stable minimum width and grows with content scale', (
+  testWidgets('keeps a shared width while height adapts to content scale', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(900, 1200));
@@ -301,7 +301,7 @@ void main() {
       confirmLabel: '확인',
     );
     final compact = _dialogRect(tester);
-    expect(compact.width, closeTo(280, 0.01));
+    expect(compact.width, closeTo(400, 0.01));
     await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
     await tester.pumpAndSettle();
 
@@ -321,7 +321,7 @@ void main() {
 
     await _openConfirmation(tester);
     final longer = _dialogRect(tester);
-    expect(longer.width, greaterThan(compact.width));
+    expect(longer.width, closeTo(compact.width, .01));
     expect(longer.width, lessThanOrEqualTo(400));
     expect(tester.takeException(), isNull);
   });

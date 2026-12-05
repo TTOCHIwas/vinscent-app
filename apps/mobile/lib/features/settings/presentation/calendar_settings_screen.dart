@@ -1,4 +1,3 @@
-import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../calendar/application/device_calendar_settings_controller.dart';
 import '../../calendar/application/public_holiday_controller.dart';
 import '../../calendar/data/device_calendar_gateway.dart';
@@ -243,64 +240,35 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
     );
   }
 
-  Future<_DeviceCalendarDisableChoice?> _showDisableChoice() {
-    return showDialog<_DeviceCalendarDisableChoice>(
-      context: context,
-      useRootNavigator: true,
-      barrierDismissible: true,
-      builder: (context) => AppGlassAlertDialog(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('기기 캘린더 동기화를 끌까요?', style: AppTextStyles.sectionTitle),
-            const SizedBox(height: 8),
-            Text(
-              '단짠 일정은 그대로 유지됩니다.',
-              style: AppTextStyles.homeBody.copyWith(
-                color: AppColors.textMuted,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
+  Future<_DeviceCalendarDisableChoice?> _showDisableChoice() =>
+      showDialog<_DeviceCalendarDisableChoice>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: true,
+        builder: (context) => AppConfirmationDialog.choices(
+          title: '기기 캘린더 동기화를 끌까요?',
+          message: '단짠 일정은 그대로 유지됩니다.',
+          options: [
+            AppConfirmationOption(
+              label: '기기 일정도 삭제',
+              isDestructive: true,
               onPressed: () =>
                   Navigator.of(context)
                       .pop(_DeviceCalendarDisableChoice.deleteEvents),
-              child: Text(
-                '기기 일정도 삭제',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
             ),
-          ),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
+            AppConfirmationOption(
+              label: '동기화만 중지',
               onPressed: () =>
                   Navigator.of(context)
                       .pop(_DeviceCalendarDisableChoice.stopOnly),
-              child: const Text('동기화만 중지'),
             ),
-          ),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
+            AppConfirmationOption(
+              label: '취소',
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('취소'),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
 
   Future<void> _resynchronize() async {
     await _runAction(

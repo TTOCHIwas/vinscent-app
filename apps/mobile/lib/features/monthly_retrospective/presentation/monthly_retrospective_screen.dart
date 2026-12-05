@@ -1,4 +1,4 @@
-import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
+import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -80,25 +80,14 @@ class MonthlyRetrospectiveScreenState
 
   Future<bool> confirmLeave() async {
     if (!_dirty) return true;
-    final discard =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AppGlassAlertDialog(
-            title: const Text('작성 중인 답변이 있어요'),
-            content: const Text('저장하지 않고 월간 회고를 닫을까요?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('계속 작성'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('닫기'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final discard = await showAppConfirmationDialog(
+      context: context,
+      title: '작성 중인 답변이 있어요',
+      message: '저장하지 않고 월간 회고를 닫을까요?',
+      confirmLabel: '닫기',
+      cancelLabel: '계속 작성',
+      isDestructive: false,
+    );
     if (discard && mounted) {
       setState(() {
         _answer.text = _savedText;

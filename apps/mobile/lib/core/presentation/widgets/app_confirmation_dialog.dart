@@ -5,6 +5,22 @@ import 'package:flutter/material.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/app_theme.dart';
 import 'word_boundary_text.dart';
+import 'app_modal_style.dart';
+
+class AppConfirmationOption {
+  const AppConfirmationOption({
+    required this.label,
+    required this.onPressed,
+    this.isDestructive = false,
+    this.buttonKey,
+    this.dividerKey,
+  });
+  final String label;
+  final VoidCallback onPressed;
+  final bool isDestructive;
+  final Key? buttonKey;
+  final Key? dividerKey;
+}
 
 Future<bool> showAppConfirmationDialog({
   required BuildContext context,
@@ -45,23 +61,53 @@ class AppConfirmationDialog extends StatelessWidget {
     required this.cancelLabel,
     required this.isDestructive,
     this.message,
-  });
+  }) : options = null,
+       dialogKey = const Key('app-confirmation-dialog');
+
+  const AppConfirmationDialog.choices({
+    super.key,
+    required this.title,
+    required List<AppConfirmationOption> this.options,
+    this.message,
+    this.dialogKey = const Key('app-confirmation-dialog'),
+  }) : assert(options.length > 0),
+       confirmLabel = '',
+       cancelLabel = '',
+       isDestructive = false;
 
   final String title;
   final String? message;
   final String confirmLabel;
   final String cancelLabel;
   final bool isDestructive;
+  final List<AppConfirmationOption>? options;
+  final Key dialogKey;
 
-  static const _screenInset = 24.0;
+  static const _screenInset = AppModalStyle.dialogInset;
   static const _horizontalInset = 24.0;
-  static const _minimumWidth = 280.0;
-  static const _maximumWidth = 400.0;
+  static const _maximumWidth = AppModalStyle.dialogMaxWidth;
   static const _dividerHeight = 1.0;
 
   @override
   Widget build(BuildContext context) {
     final foregroundColor = Theme.of(context).colorScheme.onSurface;
+    final actions =
+        options ??
+        [
+          AppConfirmationOption(
+            label: confirmLabel,
+            isDestructive: isDestructive,
+            buttonKey: const Key('app-confirmation-confirm'),
+            dividerKey: const Key('app-confirmation-divider-before-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          AppConfirmationOption(
+            label: cancelLabel,
+            buttonKey: const Key('app-confirmation-cancel'),
+            dividerKey: const Key('app-confirmation-divider-before-cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ];
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth =
@@ -69,7 +115,6 @@ class AppConfirmationDialog extends StatelessWidget {
                     MediaQuery.viewInsetsOf(context).horizontal -
                     _screenInset * 2)
                 .clamp(0.0, _maximumWidth);
-        final minWidth = maxWidth.clamp(0.0, _minimumWidth);
         final maxTextWidth = (maxWidth - _horizontalInset * 2).clamp(
           0.0,
           _maximumWidth,
@@ -77,13 +122,11 @@ class AppConfirmationDialog extends StatelessWidget {
         final message = this.message;
 
         return AppGlassAlertDialog(
-          key: const Key('app-confirmation-dialog'),
+          key: dialogKey,
           surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
+          shape: AppModalStyle.shape,
           clipBehavior: Clip.antiAlias,
-          constraints: BoxConstraints(minWidth: minWidth, maxWidth: maxWidth),
+          constraints: BoxConstraints.tightFor(width: maxWidth),
           insetPadding: const EdgeInsets.all(_screenInset),
           contentPadding: EdgeInsets.zero,
           content: Column(
@@ -127,28 +170,18 @@ class AppConfirmationDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              const _ConfirmationDivider(
-                dividerKey: Key('app-confirmation-divider-before-confirm'),
-              ),
-              _ConfirmationAction(
-                buttonKey: const Key('app-confirmation-confirm'),
-                label: confirmLabel,
-                color: isDestructive
-                    ? Theme.of(context).colorScheme.error
-                    : foregroundColor,
-                result: true,
-                maxTextWidth: maxTextWidth,
-              ),
-              const _ConfirmationDivider(
-                dividerKey: Key('app-confirmation-divider-before-cancel'),
-              ),
-              _ConfirmationAction(
-                buttonKey: const Key('app-confirmation-cancel'),
-                label: cancelLabel,
-                color: foregroundColor,
-                result: false,
-                maxTextWidth: maxTextWidth,
-              ),
+              for (final action in actions) ...[
+                _ConfirmationDivider(dividerKey: action.dividerKey),
+                _ConfirmationAction(
+                  buttonKey: action.buttonKey,
+                  label: action.label,
+                  color: action.isDestructive
+                      ? Theme.of(context).colorScheme.error
+                      : foregroundColor,
+                  onPressed: action.onPressed,
+                  maxTextWidth: maxTextWidth,
+                ),
+              ],
             ],
           ),
         );
@@ -160,7 +193,7 @@ class AppConfirmationDialog extends StatelessWidget {
 class _ConfirmationDivider extends StatelessWidget {
   const _ConfirmationDivider({required this.dividerKey});
 
-  final Key dividerKey;
+  final Key? dividerKey;
 
   @override
   Widget build(BuildContext context) {
@@ -177,14 +210,14 @@ class _ConfirmationAction extends StatelessWidget {
     required this.buttonKey,
     required this.label,
     required this.color,
-    required this.result,
+    required this.onPressed,
     required this.maxTextWidth,
   });
 
-  final Key buttonKey;
+  final Key? buttonKey;
   final String label;
   final Color color;
-  final bool result;
+  final VoidCallback onPressed;
   final double maxTextWidth;
 
   @override
@@ -201,7 +234,7 @@ class _ConfirmationAction extends StatelessWidget {
         ),
         shape: const RoundedRectangleBorder(),
       ),
-      onPressed: () => Navigator.of(context).pop(result),
+      onPressed: onPressed,
       child: _ConfirmationText(
         label,
         maxWidth: maxTextWidth,
@@ -227,7 +260,7 @@ class _ConfirmationText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedStyle = DefaultTextStyle.of(context).style.merge(style);
-    // Wrap before intrinsic sizing so the dialog can hug its text without a fixed width.
+    // Resolve word wrapping before the dialog's intrinsic layout.
     final displayText = keepWordsTogether(
       text,
       maxTextWidth: maxWidth,
