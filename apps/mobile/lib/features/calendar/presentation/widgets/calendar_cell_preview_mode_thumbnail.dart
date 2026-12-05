@@ -23,8 +23,7 @@ class CalendarCellPreviewModeThumbnail extends StatelessWidget {
         child: CustomPaint(
           painter: _PreviewPainter(
             mode: mode,
-            foreground: colors.onSurface,
-            muted: colors.onSurfaceVariant,
+            ink: colors.onSurfaceVariant,
             surface: colors.surface,
             photo: colors.surfaceContainerHighest,
           ),
@@ -37,16 +36,23 @@ class CalendarCellPreviewModeThumbnail extends StatelessWidget {
 class _PreviewPainter extends CustomPainter {
   const _PreviewPainter({
     required this.mode,
-    required this.foreground,
-    required this.muted,
+    required this.ink,
     required this.surface,
     required this.photo,
   });
   final CalendarCellPreviewMode mode;
-  final Color foreground;
-  final Color muted;
+  final Color ink;
   final Color surface;
   final Color photo;
+
+  static const _strokeWidth = 1.4;
+
+  Paint get _outline => Paint()
+    ..color = ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = _strokeWidth
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -68,13 +74,7 @@ class _PreviewPainter extends CustomPainter {
   void _drawCard(Canvas canvas, Rect bounds) {
     final frame = RRect.fromRectAndRadius(bounds, const Radius.circular(2));
     canvas.drawRRect(frame, Paint()..color = surface);
-    canvas.drawRRect(
-      frame,
-      Paint()
-        ..color = muted
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
+    canvas.drawRRect(frame, _outline);
     final image = Rect.fromLTRB(
       bounds.left + 3,
       bounds.top + 3,
@@ -82,38 +82,41 @@ class _PreviewPainter extends CustomPainter {
       bounds.bottom - 8,
     );
     canvas.drawRect(image, Paint()..color = photo);
-    canvas.drawCircle(
-      Offset(image.right - 5, image.top + 5),
-      2,
-      Paint()..color = muted,
-    );
+    canvas.drawCircle(Offset(image.right - 5, image.top + 5), 2, _outline);
     canvas.drawPath(
       Path()
         ..moveTo(image.left + 2, image.bottom - 3)
-        ..lineTo(
+        ..quadraticBezierTo(
+          image.left + image.width * 0.27,
+          image.top + image.height * 0.47,
           image.left + image.width * 0.38,
-          image.top + image.height * 0.5,
+          image.top + image.height * 0.55,
         )
-        ..lineTo(image.left + image.width * 0.62, image.bottom - 5)
-        ..lineTo(image.right - 2, image.top + image.height * 0.62),
-      Paint()
-        ..color = muted
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..strokeJoin = StrokeJoin.round,
+        ..quadraticBezierTo(
+          image.left + image.width * 0.51,
+          image.bottom - 6,
+          image.left + image.width * 0.62,
+          image.bottom - 5,
+        )
+        ..quadraticBezierTo(
+          image.left + image.width * 0.73,
+          image.bottom - 6,
+          image.right - 2,
+          image.top + image.height * 0.62,
+        ),
+      _outline,
     );
   }
 
   void _drawArtwork(Canvas canvas, Rect bounds) {
     canvas.save();
-    canvas.translate(bounds.left, bounds.top);
-    canvas.scale(bounds.width / 48, bounds.height / 58);
-    final ink = Paint()
-      ..color = foreground
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final scale = bounds.width / 48;
+    canvas.translate(
+      bounds.left,
+      bounds.top + (bounds.height - 58 * scale) / 2,
+    );
+    canvas.scale(scale);
+    final outline = _outline..strokeWidth = _strokeWidth / scale;
     canvas.drawPath(
       Path()
         ..moveTo(24, 12)
@@ -123,9 +126,9 @@ class _PreviewPainter extends CustomPainter {
         ..cubicTo(44, 30, 46, 16, 34, 15)
         ..cubicTo(39, 3, 25, 0, 24, 12)
         ..close(),
-      ink,
+      outline,
     );
-    canvas.drawOval(const Rect.fromLTWH(21, 16, 7, 7), ink);
+    canvas.drawOval(const Rect.fromLTWH(21, 16, 7, 7), outline);
     canvas.drawPath(
       Path()
         ..moveTo(25, 33)
@@ -135,7 +138,7 @@ class _PreviewPainter extends CustomPainter {
         ..quadraticBezierTo(23, 37, 24, 46)
         ..quadraticBezierTo(35, 45, 36, 37)
         ..quadraticBezierTo(26, 37, 24, 46),
-      ink,
+      outline,
     );
     canvas.restore();
   }
@@ -143,8 +146,7 @@ class _PreviewPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PreviewPainter oldDelegate) =>
       oldDelegate.mode != mode ||
-      oldDelegate.foreground != foreground ||
-      oldDelegate.muted != muted ||
+      oldDelegate.ink != ink ||
       oldDelegate.surface != surface ||
       oldDelegate.photo != photo;
 }
