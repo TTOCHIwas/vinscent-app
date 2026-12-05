@@ -16,7 +16,7 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_fi
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('필터는 카드 렌더링과 실시간 미리보기의 사진 방향을 보존한다', (tester) async {
+  testWidgets('필터는 카드와 입력 종류별 미리보기의 사진 방향을 보존한다', (tester) async {
     final sourceRecorder = ui.PictureRecorder();
     final sourceCanvas = Canvas(sourceRecorder);
     for (final (rect, color) in [
@@ -61,46 +61,102 @@ void main() {
 
     expect(ui.ImageFilter.isShaderFilterSupported, isTrue);
     final boundaryKey = GlobalKey();
-    for (final look in StoryCardFilmLook.values) {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
-            child: RepaintBoundary(
-              key: boundaryKey,
-              child: SizedBox(
-                width: 100,
-                height: 125,
-                child: StoryCardFilmFilteredPreview(
-                  film: StoryCardFilmState(look: look, seed: 42),
-                  image: source,
-                  child: RawImage(image: source, fit: BoxFit.fill),
+    for (final engineInput in [false, true]) {
+      if (engineInput) {
+        await IntegrationTestWidgetsFlutterBinding.instance
+            .convertFlutterSurfaceToImage();
+      }
+      for (final look in StoryCardFilmLook.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: RepaintBoundary(
+                key: boundaryKey,
+                child: SizedBox(
+                  width: 100,
+                  height: 125,
+                  child: StoryCardFilmFilteredPreview(
+                    film: StoryCardFilmState(look: look, seed: 42),
+                    image: engineInput ? null : source,
+                    child: engineInput
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              RawImage(image: source, fit: BoxFit.fill),
+                              const Positioned(
+                                left: 0,
+                                top: 0,
+                                width: 1,
+                                height: 1,
+                                child: ColoredBox(color: Colors.black),
+                              ),
+                            ],
+                          )
+                        : RawImage(image: source, fit: BoxFit.fill),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.runAsync(StoryCardFilmShaderProgram.load);
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        final boundary =
-            boundaryKey.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await boundary.toImage();
-        final pixels = await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
         );
-        final original = await source.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        );
-        _expectDirection(
-          original!,
-          pixels!,
-          const Size(100, 125),
-          'photo-adjustment/${look.id}',
-        );
-        image.dispose();
-      });
+        await tester.runAsync(StoryCardFilmShaderProgram.load);
+        await tester.pumpAndSettle();
+        if (engineInput) {
+          final rect = tester.getRect(find.byKey(boundaryKey));
+          final screenshot = await IntegrationTestWidgetsFlutterBinding.instance
+              .takeScreenshot('engine-${look.id}');
+          await tester.runAsync(() async {
+            final codec = await ui.instantiateImageCodec(
+              Uint8List.fromList(screenshot),
+            );
+            final image = (await codec.getNextFrame()).image;
+            final pixels = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            final scale =
+                image.width /
+                (tester.view.physicalSize.width / tester.view.devicePixelRatio);
+            final crop = ByteData(100 * 125 * 4);
+            for (var y = 0; y < 125; y++) {
+              for (var x = 0; x < 100; x++) {
+                final from =
+                    (((rect.top + y) * scale).floor() * image.width +
+                        ((rect.left + x) * scale).floor()) *
+                    4;
+                crop.setUint32((y * 100 + x) * 4, pixels.getUint32(from));
+              }
+            }
+            _expectDirection(
+              (await source.toByteData(format: ui.ImageByteFormat.rawRgba))!,
+              crop,
+              const Size(100, 125),
+              'engine-screen/${look.id}',
+            );
+            image.dispose();
+            codec.dispose();
+          });
+          continue;
+        }
+        await tester.runAsync(() async {
+          final boundary =
+              boundaryKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await boundary.toImage();
+          final pixels = await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          final original = await source.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          _expectDirection(
+            original!,
+            pixels!,
+            const Size(100, 125),
+            '${engineInput ? 'composited-input' : 'photo-adjustment'}/${look.id}',
+          );
+          image.dispose();
+        });
+      }
     }
     await tester.pumpWidget(const SizedBox.shrink());
     expect(tester.takeException(), isNull);
