@@ -1,7 +1,7 @@
 # 개발 환경 셋업
 
 작성일: 2026-05-06
-검증 갱신: 2026-08-27
+검증 갱신: 2026-12-05
 
 현재 코드의 책임 경계와 전체 회귀 검증 명령은 `docs/code-architecture-and-verification.md`를 함께 참고한다.
 
@@ -11,7 +11,7 @@
 
 현재 `apps/mobile`은 Flutter 프로젝트로 생성되어 있다. 이전 후보였던 Expo 스캐폴딩은 제거했다.
 
-로컬 Flutter SDK는 프로젝트 내부 `.toolchains/flutter`에 설치했다. 이 폴더는 Git에 커밋하지 않는다.
+로컬 Flutter SDK는 프로젝트 내부 `.toolchains/flutter-glass-sdk`에 설치했다. 이 폴더는 Git에 커밋하지 않는다.
 
 Flutter 명령은 PowerShell에서 직접 실행할 때 lock/snapshot 문제가 발생할 수 있어, Windows `cmd` 래퍼를 사용한다.
 
@@ -26,12 +26,13 @@ cd apps/mobile
 .\flutterw.cmd --version
 ```
 
-`.toolchains\flutter\bin\flutter.bat`를 직접 호출하지 않는다. 직접 호출하면 프로젝트가 의도한 `PUB_CACHE=D:\vinscent\.toolchains\pub-cache`를 우회하게 되고, 생성 파일이 전역 Pub cache를 가리켜 Android 빌드가 불안정해질 수 있다.
+`.toolchains\flutter-glass-sdk\bin\flutter.bat`를 직접 호출하지 않는다. 직접 호출하면 프로젝트가 의도한 `PUB_CACHE=D:\vinscent\.toolchains\pub-cache`를 우회하게 되고, 생성 파일이 전역 Pub cache를 가리켜 Android 빌드가 불안정해질 수 있다.
 
 확인된 버전:
 
-- Flutter 3.41.9
-- Dart 3.11.5
+- Flutter 3.50.2
+- Dart 3.14.2
+- Android Gradle·Lint 실행 JDK 21, Java·Kotlin 컴파일 대상 JVM 17
 
 모바일 의존성을 추가하거나 버전을 올릴 때는 위 기준선 안에서 해석 가능한지 먼저 확인한다.
 
@@ -52,7 +53,7 @@ cd apps/mobile
 
 현재 PC에는 프로젝트 로컬 Flutter SDK가 설치되어 있다.
 
-새 PC에서 다시 셋업한다면 Windows에 Flutter SDK를 설치하거나, 동일하게 `.toolchains/flutter`에 Flutter SDK를 내려받는다.
+새 PC에서 다시 셋업한다면 `.toolchains/flutter-glass-sdk`에 Flutter 3.50.2 SDK를 내려받는다.
 
 설치 후 확인:
 
@@ -68,6 +69,7 @@ Windows에서 실제 개발 루프를 만들려면 Android 환경이 필요하�
 
 - Android Studio 설치
 - Android SDK 설치
+- Android 빌드 JDK 21 준비(현재 PC는 Android Studio의 JBR 21 사용)
 - Android Emulator 생성 또는 Android 실기기 준비
 - 실기기 사용 시 USB debugging 활성화
 

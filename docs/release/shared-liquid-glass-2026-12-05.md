@@ -23,7 +23,9 @@ Impeller 또는 Flutter GPU 미지원 환경은 패키지의 대체 재질로 �
 ## SDK와 호환성
 
 - Flutter 3.50.2 / Dart 3.14.2. 렌더러는 고정 버전을 사용한다.
-- Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 / JVM 17.
+- Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20.
+- Gradle·릴리스 Lint 실행 JDK는 로컬과 CI 모두 21로 맞춘다.
+  Java·Kotlin 컴파일 대상은 기존 JVM 17을 유지한다.
 - 로컬 wrapper, CI, Android·iOS 릴리스 및 iOS Pod 잠금 갱신 경로의 SDK 핀을 맞춘다.
 - Android Manifest와 iOS Info.plist에서 Flutter GPU를 활성화한다.
 - 기존 Material/Cupertino 라이브러리와 패키지 타입의 호환성을 유지한다. 새 SDK의
@@ -40,11 +42,20 @@ SDK가 향후 Built-in Kotlin 이전을 요구한다는 외부 플러그인 경�
 Windows의 사진 필터 셰이더 조기 반환 경고는 기존 필터에 해당하며 이번 Android
 공통 글래스 통합과는 별개다.
 
+첫 원격 릴리스에서 `camera_android_camerax:lintVitalAnalyzeRelease`의
+`JavaDocParser.parseDataItem`이 `List.removeLast()` 호출로 실패했다.
+이 메서드는 [Java 21 API](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#removeLast())이며
+CI의 JDK 17에는 없었다. CI 실행 JDK를 로컬 성공 환경과 같은 21로 맞추며,
+Lint 검사는 유지한다. 실행 JDK와 컴파일 대상은
+[서로 다른 설정](https://developer.android.com/build/jdks)이므로 앱의 JVM 17 대상과
+최소 Android API 24는 변경하지 않는다.
+
 ## 검증
 
 - Flutter 단위·위젯 테스트 1,603개 통과, 기존 Supabase 테스트 설정 의존 항목 1개 건너뜀.
 - Flutter 정적 분석 무오류.
 - Android 네이티브 단위 테스트 통과.
+- Java 21에서 카메라 플러그인 릴리스 Lint를 캐시 재사용 없이 재실행해 통과.
 - 릴리스 계약 Node 테스트 77개 통과.
 - 실제 태블릿에서 서비스 main의 Firebase·위젯 초기화와 로그인 화면 시작 검증 통과.
 - 같은 태블릿에서 실제 공통 컴포넌트의 GPU 렌더링, 독 이동, 도구 선택,
