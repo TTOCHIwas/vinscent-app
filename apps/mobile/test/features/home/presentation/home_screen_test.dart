@@ -31,6 +31,7 @@ import 'package:vinscent/features/couple/data/couple.dart';
 import 'package:vinscent/features/home/application/home_guide.dart';
 import 'package:vinscent/features/home/data/home_feedback_impression_store.dart';
 import 'package:vinscent/features/home/presentation/home_screen.dart';
+import 'package:vinscent/features/story_loops/presentation/story_card_editor_page_builder.dart';
 import 'package:vinscent/features/home/presentation/widgets/home_guide_rotator.dart';
 import 'package:vinscent/features/home/presentation/widgets/transient_home_feedback_presenter.dart';
 import 'package:vinscent/features/profile/application/profile_controller.dart';
@@ -326,7 +327,8 @@ void main() {
     await tester.tap(findTextIgnoringWordJoiners(HomeGuide.card.message));
     await tester.pumpAndSettle();
 
-    expect(router.routeInformationProvider.value.uri.path, '/home/story');
+    expect(find.text('story editor route'), findsOneWidget);
+    expect(router.canPop(), isTrue);
   });
 
   testWidgets('홈을 오른쪽으로 스와이프하면 카드 작성 화면을 연다', (tester) async {
@@ -339,9 +341,11 @@ void main() {
     await tester.dragFrom(const Offset(80, 300), const Offset(180, 0));
     await tester.pumpAndSettle();
 
-    expect(router.routeInformationProvider.value.uri.path, '/home/story');
+    expect(find.text('story editor route'), findsOneWidget);
+    expect(router.canPop(), isTrue);
     expect(
-      router.routeInformationProvider.value.uri.queryParameters['entry'],
+      GoRouterState.of(tester.element(find.text('story editor route')))
+          .uri.queryParameters['entry'],
       'home-swipe-right',
     );
   });
@@ -2349,6 +2353,9 @@ Future<GoRouter> _pumpRoutedHome(
       overrides: [
         coupleControllerProvider.overrideWithBuild(
           (ref, notifier) async => effectiveCouple,
+        ),
+        storyCardEditorPageBuilderProvider.overrideWithValue(
+          (_) => const Scaffold(body: Text('카드 작성 미리보기')),
         ),
         todayControllerProvider.overrideWithBuild((ref, notifier) => _today),
         profileControllerProvider.overrideWithBuild(

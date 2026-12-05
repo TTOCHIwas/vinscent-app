@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/navigation/app_interactive_page_entrance.dart';
 import '../../../core/presentation/widgets/app_media_reveal.dart';
 import '../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../core/questions/daily_question.dart';
@@ -31,6 +33,7 @@ import '../../story_loops/application/today_story_card_stacks_provider.dart';
 import '../../story_loops/data/story_card_stack_preview.dart';
 import '../../story_loops/data/today_story_card_stacks.dart';
 import '../../story_loops/presentation/story_card_editor_route.dart';
+import '../../story_loops/presentation/story_card_editor_page_builder.dart';
 import '../../story_loops/presentation/widgets/story_card_stack_overlay.dart';
 import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
 import '../../story_loops/presentation/widgets/story_card_network_image.dart';
@@ -78,10 +81,13 @@ class HomeScreen extends ConsumerWidget {
         cardStacks?.accessMode != CoupleAccessMode.archivedReadOnly &&
         cardStacks?.canCreateCard == true;
 
-    return _HomeCardCreationSwipeRegion(
-      onSwipeRight: canCreateCard
-          ? () => context.go(storyCardEditorSwipeRightLocation)
-          : null,
+    return AppInteractivePageEntrance(
+      key: const Key('home-card-creation-swipe-region'),
+      enabled: canCreateCard,
+      pageBuilder: ref.watch(storyCardEditorPageBuilderProvider),
+      onCommit: (entrance) => unawaited(
+        context.push<void>(storyCardEditorSwipeRightLocation, extra: entrance),
+      ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           12,
@@ -96,64 +102,6 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _HomeCardCreationSwipeRegion extends StatefulWidget {
-  const _HomeCardCreationSwipeRegion({
-    required this.onSwipeRight,
-    required this.child,
-  });
-
-  final VoidCallback? onSwipeRight;
-  final Widget child;
-
-  @override
-  State<_HomeCardCreationSwipeRegion> createState() =>
-      _HomeCardCreationSwipeRegionState();
-}
-
-class _HomeCardCreationSwipeRegionState
-    extends State<_HomeCardCreationSwipeRegion> {
-  static const _minimumDragDistance = 72.0;
-  static const _minimumFlingDistance = 24.0;
-  static const _minimumFlingVelocity = 650.0;
-
-  var _horizontalDragDistance = 0.0;
-
-  void _resetDrag() {
-    _horizontalDragDistance = 0;
-  }
-
-  void _handleDragEnd(DragEndDetails details) {
-    final distance = _horizontalDragDistance;
-    final velocity = details.primaryVelocity ?? 0;
-    _resetDrag();
-
-    final isDeliberateDrag = distance >= _minimumDragDistance;
-    final isRightFling =
-        distance >= _minimumFlingDistance && velocity >= _minimumFlingVelocity;
-    if (isDeliberateDrag || isRightFling) {
-      widget.onSwipeRight?.call();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isEnabled = widget.onSwipeRight != null;
-    return GestureDetector(
-      key: const Key('home-card-creation-swipe-region'),
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: isEnabled ? (_) => _resetDrag() : null,
-      onHorizontalDragUpdate: isEnabled
-          ? (details) {
-              _horizontalDragDistance += details.primaryDelta ?? 0;
-            }
-          : null,
-      onHorizontalDragEnd: isEnabled ? _handleDragEnd : null,
-      onHorizontalDragCancel: isEnabled ? _resetDrag : null,
-      child: widget.child,
     );
   }
 }
@@ -570,7 +518,7 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
                   questionOpacity: questionOpacity,
                   canAddCard: presentation.canAddCard,
                   onAddCard: presentation.canAddCard
-                      ? () => context.go(storyCardEditorLocation)
+                      ? () => context.push(storyCardEditorLocation)
                       : null,
                   onQuestionTap: onQuestionTap,
                   questionDismissibleKey: questionDismissibleKey,
@@ -596,7 +544,7 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
       case HomeGuideAction.none:
         return;
       case HomeGuideAction.openStoryEditor:
-        context.go(storyCardEditorLocation);
+        context.push(storyCardEditorLocation);
       case HomeGuideAction.openRecordingLibrary:
         context.push('/home/recordings');
       case HomeGuideAction.openAi:

@@ -174,7 +174,7 @@ class _StoryCardEditorContentState
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: _canCloseDirectly,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBack();
@@ -502,13 +502,13 @@ class _StoryCardEditorContentState
           _session = _session.returnToDecorator();
         });
       } else {
-        context.go('/home');
+        _closeEditor();
       }
       return;
     }
 
     if (!_session.hasUnsavedChanges && !_isLocalDraftActive) {
-      context.go('/home');
+      _closeEditor();
       return;
     }
 
@@ -580,6 +580,26 @@ class _StoryCardEditorContentState
           : _cameraFilm;
     });
     _disposeImages(previousImages);
+  }
+
+  bool get _canCloseDirectly =>
+      (_session.stage == StoryCardEditorStage.camera ||
+          _session.stage == StoryCardEditorStage.formatSelection) &&
+      _cameraTargetPhotoIndex == null &&
+      !_isPickingColor &&
+      !_isTextInputActive &&
+      !_isCardTypeGuideMounted &&
+      !_isCardTypeSelectorVisible &&
+      !_isSaving &&
+      !_isSavingLocalDraft &&
+      !_isPickingGallery;
+
+  void _closeEditor() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
+    }
   }
 
   Uint8List? get _selectedPhotoBytes {
@@ -1316,7 +1336,7 @@ class _StoryCardEditorContentState
           .read(storyCardLocalDraftRepositoryProvider)
           .save(draft: _draft, previewImageBytes: preview);
       if (mounted) {
-        context.go('/home');
+        _closeEditor();
       }
     } catch (_) {
       if (mounted) {
@@ -1560,7 +1580,7 @@ class _StoryCardEditorContentState
           .read(storyCardEditorControllerProvider.notifier)
           .save(draft: _draft, previewImageBytes: previewImageBytes);
       if (mounted) {
-        context.go('/home');
+        _closeEditor();
       }
     } catch (error) {
       if (mounted) {

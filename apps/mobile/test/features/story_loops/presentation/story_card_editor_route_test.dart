@@ -5,62 +5,72 @@ import 'package:go_router/go_router.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_route.dart';
 
 void main() {
-  testWidgets('홈 오른쪽 스와이프 진입은 화면을 왼쪽에서 시작한다', (tester) async {
-    const contextKey = ValueKey('route-test-context');
-    await tester.pumpWidget(const MaterialApp(home: SizedBox(key: contextKey)));
-    final controller = AnimationController(
-      vsync: tester,
-      duration: const Duration(milliseconds: 280),
-    );
-    addTearDown(controller.dispose);
-
-    final page = buildStoryCardEditorPage(
-      key: const ValueKey('story-editor'),
-      uri: Uri.parse(storyCardEditorSwipeRightLocation),
-      child: const SizedBox(),
-    );
-
-    expect(page, isA<CustomTransitionPage<void>>());
-    final transitionPage = page as CustomTransitionPage<void>;
-    final transition = transitionPage.transitionsBuilder(
-      tester.element(find.byKey(contextKey)),
-      controller,
-      kAlwaysDismissedAnimation,
-      const SizedBox(),
-    );
-    await tester.pumpWidget(MaterialApp(home: transition));
-
-    expect(
-      tester
-          .widget<SlideTransition>(
-            find.byKey(const Key('story-card-editor-slide-transition')),
-          )
-          .position
-          .value,
-      const Offset(-1, 0),
-    );
-
-    controller.value = 1;
-    await tester.pump();
-
-    expect(
-      tester
-          .widget<SlideTransition>(
-            find.byKey(const Key('story-card-editor-slide-transition')),
-          )
-          .position
-          .value,
-      Offset.zero,
-    );
-  });
-
-  test('버튼 진입은 기존 Material 전환을 유지한다', () {
-    final page = buildStoryCardEditorPage(
-      key: const ValueKey('story-editor'),
-      uri: Uri.parse(storyCardEditorLocation),
-      child: const SizedBox(),
-    );
-
-    expect(page, isA<MaterialPage<void>>());
-  });
+  for (final location in [
+    storyCardEditorLocation,
+    storyCardEditorSwipeRightLocation,
+  ]) {
+    testWidgets('$location 진입과 복귀가 같은 왼쪽 화면 관계를 유지한다', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => context.push(location),
+                  child: const Text('열기'),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: storyCardEditorLocation,
+            pageBuilder: (context, state) => buildStoryCardEditorPage(
+              key: state.pageKey,
+              uri: state.uri,
+              child: Scaffold(
+                key: const Key('editor'),
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('닫기'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.tap(find.text('열기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.getTopLeft(find.byKey(const Key('editor'))).dx,
+        lessThan(0),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byKey(const Key('editor'))).dx,
+        closeTo(0, 1),
+      );
+      expect(
+        Directionality.of(tester.element(find.text('닫기'))),
+        TextDirection.ltr,
+      );
+      await tester.tap(find.text('닫기'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.getTopLeft(find.byKey(const Key('editor'))).dx,
+        lessThan(0),
+      );
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+    });
+  }
 }

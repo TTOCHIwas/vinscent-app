@@ -1,9 +1,13 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart' show CupertinoPage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/date/app_date_policy.dart';
+import '../core/presentation/navigation/app_interactive_page_entrance.dart';
+import '../core/presentation/navigation/app_task_sheet_page.dart';
 import 'application/app_router_refresh_notifier.dart';
 import 'application/app_route_redirect_policy.dart';
 import '../features/ai/presentation/ai_direct_question_screen.dart';
@@ -45,7 +49,7 @@ import '../features/safety/presentation/ugc_safety_policy_screen.dart';
 import '../features/shell/presentation/app_shell.dart';
 import '../features/shell/presentation/home_tab_frame.dart';
 import '../features/shell/presentation/widgets/shell_root_back_scope.dart';
-import '../features/story_loops/presentation/story_card_editor_screen.dart';
+import '../features/story_loops/presentation/story_card_editor_page_builder.dart';
 import '../features/story_loops/presentation/story_card_editor_route.dart';
 
 final appRouterRefreshNotifierProvider = Provider<AppRouterRefreshNotifier>((
@@ -62,8 +66,10 @@ final appRouterRefreshNotifierProvider = Provider<AppRouterRefreshNotifier>((
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = ref.watch(appRouterRefreshNotifierProvider);
+  final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'app-root');
 
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
     overridePlatformDefaultLocation: true,
     refreshListenable: refreshNotifier,
@@ -132,15 +138,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildStoryCardEditorPage(
           key: state.pageKey,
           uri: state.uri,
-          child: const StoryCardEditorScreen(),
+          child: ref.read(storyCardEditorPageBuilderProvider)(context),
+          entrance: state.extra is AppPageEntrance
+              ? state.extra as AppPageEntrance
+              : null,
         ),
       ),
       StatefulShellRoute.indexedStack(
-        pageBuilder: (context, state, navigationShell) => MaterialPage<void>(
+        pageBuilder: (context, state, navigationShell) => CupertinoPage<void>(
           key: state.pageKey,
           canPop: false,
           child: AppShell(
-            location: state.uri.path,
+            location: state.uri.path.startsWith('/calendar/event')
+                ? '/calendar'
+                : state.uri.path,
             navigationShell: navigationShell,
             observeAttention: true,
             child: navigationShell,
@@ -234,15 +245,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'event/new',
                     name: 'calendarEventCreate',
-                    builder: (context, state) {
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) {
                       final initialDate = parseCalendarDate(
                         state.uri.queryParameters['date'],
                       );
-                      return CoupleCalendarEventEditorScreen.create(
-                        initialDate: initialDate ?? DateTime.now(),
-                        quickInput: state.extra is CalendarQuickEventInput
-                            ? state.extra as CalendarQuickEventInput
-                            : null,
+                      return AppTaskSheetPage<bool>(
+                        key: state.pageKey,
+                        child: CoupleCalendarEventEditorScreen.create(
+                          initialDate: initialDate ?? DateTime.now(),
+                          quickInput: state.extra is CalendarQuickEventInput
+                              ? state.extra as CalendarQuickEventInput
+                              : null,
+                        ),
                       );
                     },
                   ),
@@ -266,10 +281,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'event/:eventId',
                     name: 'calendarEventEdit',
-                    builder: (context, state) =>
-                        CoupleCalendarEventEditorScreen.edit(
-                          eventId: state.pathParameters['eventId']!,
-                        ),
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => AppTaskSheetPage<bool>(
+                      key: state.pageKey,
+                      child: CoupleCalendarEventEditorScreen.edit(
+                        eventId: state.pathParameters['eventId']!,
+                      ),
+                    ),
                   ),
                   GoRoute(
                     path: 'question',
