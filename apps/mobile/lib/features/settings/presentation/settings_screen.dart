@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/assets/app_icons.dart';
+import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../application/policy_document_links.dart';
 import '../data/policy_document_launcher.dart';
 import 'widgets/settings_group.dart';
@@ -30,8 +31,7 @@ class SettingsScreen extends StatelessWidget {
         }
         context.go('/home');
       },
-      child: ListView(
-        padding: EdgeInsets.zero,
+      child: AppPortraitSectionList(
         children: [
           SettingsGroup(
             key: const Key('settings-group-notifications'),
@@ -52,7 +52,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             key: const Key('settings-group-couple'),
             label: '커플',
@@ -72,7 +71,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             key: const Key('settings-group-safety'),
             label: '안전',
@@ -86,7 +84,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             key: const Key('settings-group-account'),
             label: '계정',
@@ -100,7 +97,6 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             key: const Key('settings-group-policy'),
             label: '서비스 정보',

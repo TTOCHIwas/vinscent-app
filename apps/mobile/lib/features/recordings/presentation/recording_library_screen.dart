@@ -2,6 +2,8 @@ import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 
 import 'dart:async';
 
+import '../../../core/presentation/layout/app_portrait_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -194,8 +196,7 @@ class _RecordingLibraryScreenState
               : null,
         ),
         const SizedBox(height: 8),
-        SettingsGroup(
-          dividerIndent: 84,
+        _RecordingSlotCollection(
           children: [
             for (var index = 1; index <= overview.slotLimit; index++)
               _RecordingSlotTile(
@@ -611,6 +612,25 @@ class _RecordingLibraryScreenState
   }
 }
 
+class _RecordingSlotCollection extends StatelessWidget {
+  const _RecordingSlotCollection({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppPortraitLayout.of(context).isTablet) {
+      return SettingsGroup(dividerIndent: 84, children: children);
+    }
+    return AppPortraitSections(
+      spacing: 16,
+      children: [
+        for (final child in children) SettingsGroup(children: [child]),
+      ],
+    );
+  }
+}
+
 class _LibrarySectionHeader extends StatelessWidget {
   const _LibrarySectionHeader({
     required this.title,
@@ -827,14 +847,16 @@ class _EmptySlotContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 76),
+      constraints: BoxConstraints(
+        minHeight: AppPortraitLayout.of(context).isTablet ? 112 : 76,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            const SizedBox.square(
-              dimension: 56,
-              child: Icon(
+            SizedBox.square(
+              dimension: AppPortraitLayout.of(context).isTablet ? 84 : 56,
+              child: const Icon(
                 Icons.mic_none_rounded,
                 color: AppColors.textMuted,
                 size: 28,
@@ -880,12 +902,13 @@ class _SlotArtworkThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final artwork = slot.artwork;
+    final extent = AppPortraitLayout.of(context).isTablet ? 84.0 : 56.0;
 
     return SizedBox.square(
       key: artwork == null
           ? null
           : ValueKey('recording-slot-artwork-${slot.slotId}'),
-      dimension: 56,
+      dimension: extent,
       child: artwork == null
           ? const Icon(
               Icons.mic_none_rounded,
@@ -894,7 +917,7 @@ class _SlotArtworkThumbnail extends StatelessWidget {
             )
           : AppSizedNetworkImage(
               url: artwork.previewUrl,
-              logicalSize: const Size.square(56),
+              logicalSize: Size.square(extent),
               gaplessPlayback: true,
               fallbackBuilder: (context) => const Icon(
                 Icons.broken_image_outlined,
@@ -950,7 +973,9 @@ class _FilledSlotContent extends StatelessWidget {
         splashColor: AppColors.settingsPressed,
         highlightColor: AppColors.settingsPressed,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 76),
+          constraints: BoxConstraints(
+            minHeight: AppPortraitLayout.of(context).isTablet ? 112 : 76,
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(

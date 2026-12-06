@@ -22,6 +22,49 @@ import 'package:vinscent/features/safety/data/safety_report_repository.dart';
 import '../../../support/couple_fixtures.dart';
 
 void main() {
+  testWidgets(
+    'tablet portrait keeps slot artwork and actions usable in two columns',
+    (tester) async {
+      tester.view.physicalSize = const Size(790, 1240);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final harness = await _pumpLibrary(
+        tester,
+        overview: CoupleRecordingOverview(
+          slotLimit: 2,
+          currentRecording: _currentRecording(),
+          savedSlots: [_slot(), _slot(slotIndex: 2)],
+        ),
+      );
+      final first = tester.getRect(
+        find.byKey(const ValueKey('recording-library-slot-slot-1')),
+      );
+      final second = tester.getRect(
+        find.byKey(const ValueKey('recording-library-slot-slot-2')),
+      );
+      expect(first.top, closeTo(second.top, .1));
+      expect(first.right, lessThan(second.left));
+      expect(
+        tester
+            .getSize(
+              find.byKey(const ValueKey('recording-slot-artwork-slot-1')),
+            )
+            .width,
+        84,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('recording-library-slot-slot-2')),
+      );
+      await tester.pump();
+      expect(
+        harness.playbackController.toggledTargetKey,
+        'library-slot:slot-2:recording-1',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('long pressing an illustrated slot starts home placement', (
     tester,
   ) async {
@@ -558,13 +601,14 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
 }
 
 CoupleRecordingSlot _slot({
+  int slotIndex = 1,
   String senderUserId = 'user-id',
   String? updatedByUserId = 'user-id',
 }) {
   final timestamp = DateTime.utc(2026, 7, 18);
   return CoupleRecordingSlot(
-    slotId: 'slot-1',
-    slotIndex: 1,
+    slotId: 'slot-$slotIndex',
+    slotIndex: slotIndex,
     title: '첫 녹음',
     recordingId: 'recording-1',
     senderUserId: senderUserId,

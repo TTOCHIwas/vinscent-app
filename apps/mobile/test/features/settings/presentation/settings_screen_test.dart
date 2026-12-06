@@ -11,6 +11,32 @@ import 'package:vinscent/features/settings/presentation/widgets/settings_page_he
 import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
 void main() {
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'tablet portrait groups use columns only with room at scale $scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(790, 1240);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await _pumpSettings(tester, textScaleFactor: scale);
+        final left = tester.getRect(
+          find.byKey(const Key('settings-group-notifications')),
+        );
+        final right = tester.getRect(
+          find.byKey(const Key('settings-group-couple')),
+        );
+        if (scale == 1) {
+          expect(left.top, closeTo(right.top, .1));
+          expect(left.right, lessThan(right.left));
+        } else {
+          expect(right.top, greaterThan(left.bottom));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('커플 설정 영역에서 캐릭터 편집 화면을 연다', (tester) async {
     await _pumpSettings(tester);
 
