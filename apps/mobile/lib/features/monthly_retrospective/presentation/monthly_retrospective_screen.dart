@@ -5,6 +5,9 @@ import 'dart:math' as math;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
+import '../../story_loops/data/story_loop_card_preview.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -327,6 +330,8 @@ class MonthlyRetrospectiveScreenState
                 cards: selectMonthlyScatterCards(data.gallery),
                 compact: true,
                 onOpenCard: _openCard,
+                onOpenWithTransition: (entry, tag, url) =>
+                    _openCard(entry, transitionTag: tag, previewUrl: url),
               ),
         information: Column(
           key: const Key('monthly-overview-information'),
@@ -412,6 +417,8 @@ class MonthlyRetrospectiveScreenState
                         (date: moment.date, card: card),
                     ],
                     onOpenCard: _openCard,
+                    onOpenWithTransition: (entry, tag, url) =>
+                        _openCard(entry, transitionTag: tag, previewUrl: url),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -452,7 +459,11 @@ class MonthlyRetrospectiveScreenState
     context.push('${widget.recordLocation}?date=$formatted');
   }
 
-  Future<void> _openCard(MonthlyScatterCard entry) async {
+  Future<void> _openCard(
+    MonthlyScatterCard entry, {
+    Object? transitionTag,
+    String? previewUrl,
+  }) async {
     final userId = ref.read(profileControllerProvider).asData?.value?.id;
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -466,6 +477,18 @@ class MonthlyRetrospectiveScreenState
       authorUserId: entry.card.authorUserId,
       cardId: entry.card.id,
       isMine: entry.card.authorUserId == userId,
+      transitionTag: transitionTag,
+      preview: transitionTag == null
+          ? null
+          : StoryLoopCardPreview(
+              id: entry.card.id,
+              authorUserId: entry.card.authorUserId,
+              previewPath: entry.card.previewPath,
+              submittedAt: entry.date,
+              cardType: entry.card.cardType,
+              layoutVersion: entry.card.layoutVersion,
+              previewUrl: previewUrl,
+            ),
     );
   }
 

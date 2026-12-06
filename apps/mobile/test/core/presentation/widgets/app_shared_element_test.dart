@@ -17,6 +17,7 @@ void main() {
                 padding: const EdgeInsets.all(30),
                 child: AppSharedElement(
                   tag: tag,
+                  rotation: -0.2,
                   child: SizedBox(
                     key: const Key('source-card'),
                     width: 80,
@@ -64,10 +65,29 @@ void main() {
         .width;
     expect(flyingWidth, greaterThan(80));
     expect(flyingWidth, lessThan(280));
+    final flightTransform = tester.widget<Transform>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('source-card')),
+            matching: find.byType(Transform),
+          )
+          .first,
+    );
+    expect(flightTransform.transform.storage[1], greaterThan(-0.2));
+    expect(flightTransform.transform.storage[1], lessThan(0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('닫기'));
     await tester.pumpAndSettle();
     expect(tester.element(find.byKey(const Key('source-page'))), same(source));
+    final restored = tester.widget<Transform>(
+      find
+          .ancestor(
+            of: find.byKey(const Key('source-card')),
+            matching: find.byType(Transform),
+          )
+          .first,
+    );
+    expect(restored.transform.storage[1], closeTo(-0.198669, 0.0001));
     expect(tester.takeException(), isNull);
   });
 }

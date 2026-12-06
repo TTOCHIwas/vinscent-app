@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../../core/presentation/navigation/app_shared_element.dart';
+import '../../../../core/presentation/navigation/app_motion.dart';
 import '../../../../core/presentation/widgets/app_glass_icon_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/widgets/home_hanging_story_cards.dart';
@@ -50,6 +51,8 @@ Future<void> showStoryCardByIdOverlay({
   required String authorUserId,
   required String cardId,
   required bool isMine,
+  Object? transitionTag,
+  StoryLoopCardPreview? preview,
 }) => _showStoryCardOverlay(
   context: context,
   date: date,
@@ -57,6 +60,8 @@ Future<void> showStoryCardByIdOverlay({
   isMine: isMine,
   initialCardId: cardId,
   requireInitialCard: true,
+  transitionTag: transitionTag,
+  preview: preview,
 );
 
 Future<void> _showStoryCardOverlay({
@@ -181,93 +186,102 @@ class _StoryCardStackOverlayState
     return KeyedSubtree(
       key: const Key('story-card-stack-overlay'),
       child: StoryCardSwipeDismissSurface(
+        appearance: widget.transitionTag == null
+            ? const AlwaysStoppedAnimation<double>(1)
+            : ModalRoute.of(context)!.animation!
+                  .drive(CurveTween(curve: AppMotion.curve)),
         animateDismissal: widget.transitionTag == null,
         enabled: !_isCurrentCardZoomed && !_isViewportInteracting,
         onDismissed: () => Navigator.of(context).pop(),
-        child: SafeArea(
-          minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          child: Material(
-            color: Colors.transparent,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: _cardControlClearance,
+        child: BackdropGroup(
+          child: SafeArea(
+            minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            child: Material(
+              color: Colors.transparent,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: _cardControlClearance,
+                    ),
+                    child: _buildCardArea(itemsAsync, items),
                   ),
-                  child: _buildCardArea(itemsAsync, items),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: AppGlassIconButton(
-                    standalone: true,
-                    buttonKey: const Key('story-card-stack-close'),
-                    tooltip: '카드 상세 닫기',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, size: 28),
-                  ),
-                ),
-                if (items != null && items.length > 1)
                   Positioned(
-                    top: 13,
-                    left: 64,
-                    right: 64,
-                    child: Center(
-                      child: Text(
-                        '${_currentIndex + 1} / ${items.length}',
-                        style: const TextStyle(
-                          color: AppColors.textInverse,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    top: 0,
+                    left: 0,
+                    child: AppGlassIconButton(
+                      shareBackdrop: true,
+                      standalone: true,
+                      buttonKey: const Key('story-card-stack-close'),
+                      tooltip: '카드 상세 닫기',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded, size: 28),
                     ),
                   ),
-                if (currentItem != null)
-                  Positioned(
-                    left: 0,
-                    bottom: 0,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 160),
-                      opacity: currentItem.canFeature ? 1 : 0,
-                      child: IgnorePointer(
-                        ignoring: !currentItem.canFeature || _isMutating,
-                        child: AppGlassIconButton(
-                          standalone: true,
-                          buttonKey: const Key('story-card-stack-feature'),
-                          selected: currentItem.isFeatured,
-                          tooltip: currentItem.isFeatured
-                              ? '오늘의 사진으로 선택됨'
-                              : '오늘의 사진으로 선택',
-                          onPressed: () => _feature(currentItem),
-                          icon: Icon(
-                            currentItem.isFeatured
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            size: 30,
+                  if (items != null && items.length > 1)
+                    Positioned(
+                      top: 13,
+                      left: 64,
+                      right: 64,
+                      child: Center(
+                        child: Text(
+                          '${_currentIndex + 1} / ${items.length}',
+                          style: const TextStyle(
+                            color: AppColors.textInverse,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                if (currentItem != null)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: AppGlassIconButton(
-                      standalone: true,
-                      buttonKey: const Key('story-card-stack-menu'),
-                      tooltip: '카드 메뉴',
-                      onPressed: _isMutating
-                          ? null
-                          : () => unawaited(
-                              _openActions(currentItem, items!.length),
+                  if (currentItem != null)
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 160),
+                        opacity: currentItem.canFeature ? 1 : 0,
+                        child: IgnorePointer(
+                          ignoring: !currentItem.canFeature || _isMutating,
+                          child: AppGlassIconButton(
+                            shareBackdrop: true,
+                            standalone: true,
+                            buttonKey: const Key('story-card-stack-feature'),
+                            selected: currentItem.isFeatured,
+                            tooltip: currentItem.isFeatured
+                                ? '오늘의 사진으로 선택됨'
+                                : '오늘의 사진으로 선택',
+                            onPressed: () => _feature(currentItem),
+                            icon: Icon(
+                              currentItem.isFeatured
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded,
+                              size: 30,
                             ),
-                      icon: const Icon(Icons.more_vert_rounded, size: 28),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                  if (currentItem != null)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: AppGlassIconButton(
+                        shareBackdrop: true,
+                        standalone: true,
+                        buttonKey: const Key('story-card-stack-menu'),
+                        tooltip: '카드 메뉴',
+                        onPressed: _isMutating
+                            ? null
+                            : () => unawaited(
+                                _openActions(currentItem, items!.length),
+                              ),
+                        icon: const Icon(Icons.more_vert_rounded, size: 28),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

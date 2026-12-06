@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/presentation/navigation/app_shared_element.dart';
+
 import '../../../story_loops/presentation/widgets/story_card_preview_surface.dart';
 import '../../data/monthly_retrospective.dart';
 import '../../data/monthly_retrospective_repository.dart';
@@ -59,12 +61,15 @@ class MonthlyCardScatter extends ConsumerStatefulWidget {
     required this.onOpenCard,
     this.compact = false,
     this.maxHeight,
+    this.onOpenWithTransition,
   });
 
   final List<MonthlyScatterCard> cards;
   final ValueChanged<MonthlyScatterCard> onOpenCard;
   final bool compact;
   final double? maxHeight;
+  final void Function(MonthlyScatterCard entry, Object tag, String? previewUrl)?
+  onOpenWithTransition;
 
   @override
   ConsumerState<MonthlyCardScatter> createState() => _MonthlyCardScatterState();
@@ -191,13 +196,11 @@ class _MonthlyCardScatterState extends ConsumerState<MonthlyCardScatter> {
                 for (var index = 0; index < layout.placements.length; index++)
                   Positioned.fromRect(
                     rect: layout.placements[index].rect,
-                    child: Transform.rotate(
-                      angle: layout.placements[index].angle,
-                      child: _surface(
-                        widget.cards[index],
-                        layout.placements[index].rect.width,
-                        urls,
-                      ),
+                    child: _surface(
+                      widget.cards[index],
+                      layout.placements[index].rect.width,
+                      urls,
+                      rotation: layout.placements[index].angle,
                     ),
                   ),
               ],
@@ -240,9 +243,11 @@ class _MonthlyCardScatterState extends ConsumerState<MonthlyCardScatter> {
     return Positioned(
       left: width * x - cardWidth / 2,
       top: height * y - actualHeight / 2 + (index.isEven ? -3 : 3),
-      child: Transform.rotate(
-        angle: angles[index % angles.length],
-        child: _surface(entry, cardWidth, urls),
+      child: _surface(
+        entry,
+        cardWidth,
+        urls,
+        rotation: angles[index % angles.length],
       ),
     );
   }
@@ -250,16 +255,28 @@ class _MonthlyCardScatterState extends ConsumerState<MonthlyCardScatter> {
   Widget _surface(
     MonthlyScatterCard entry,
     double cardWidth,
-    _ScatterUrls urls,
-  ) => StoryCardPreviewSurface(
-    surfaceKey: ValueKey('monthly-card-${entry.card.id}'),
-    previewUrl: urls.values[entry.card.previewPath],
-    isLoading: urls.pending && !urls.values.containsKey(entry.card.previewPath),
-    width: cardWidth,
-    cardType: entry.card.cardType,
-    layoutVersion: entry.card.layoutVersion,
-    aspectRatioOverride: entry.card.aspectRatio,
-    semanticsLabel: '${entry.date.month}월 ${entry.date.day}일 카드 상세 보기',
-    onTap: () => widget.onOpenCard(entry),
+    _ScatterUrls urls, {
+    double rotation = 0,
+  }) => AppSharedElementSource(
+    key: ValueKey(entry.card.id),
+    rotation: rotation,
+    builder: (context, tag) => StoryCardPreviewSurface(
+      surfaceKey: ValueKey('monthly-card-${entry.card.id}'),
+      previewUrl: urls.values[entry.card.previewPath],
+      isLoading:
+          urls.pending && !urls.values.containsKey(entry.card.previewPath),
+      width: cardWidth,
+      cardType: entry.card.cardType,
+      layoutVersion: entry.card.layoutVersion,
+      aspectRatioOverride: entry.card.aspectRatio,
+      semanticsLabel: '${entry.date.month}월 ${entry.date.day}일 카드 상세 보기',
+      onTap: () => widget.onOpenWithTransition == null
+          ? widget.onOpenCard(entry)
+          : widget.onOpenWithTransition!(
+              entry,
+              tag,
+              urls.values[entry.card.previewPath],
+            ),
+    ),
   );
 }

@@ -23,6 +23,98 @@ import 'package:vinscent/core/storage/image_bytes_cache.dart';
 import '../../../support/controlled_image_client.dart';
 
 void main() {
+  testWidgets('원본 로딩 중 닫아도 확대 복귀는 캐시 썸네일을 유지한다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final bytes = (await tester.runAsync(testImageBytes))!;
+    final original = Completer<HttpClientResponse>();
+    final client = ControlledImageClient(
+      Future.value(ImageBytesResponse(bytes)),
+      responses: {'/original.png': original.future},
+    );
+    debugNetworkImageHttpClientProvider = () => client;
+    addTearDown(() => debugNetworkImageHttpClientProvider = null);
+    final item = _item(id: 'card-1', minute: 1);
+    final preview = StoryLoopCardPreview(
+      id: item.card.id,
+      authorUserId: item.card.authorUserId,
+      previewPath: item.card.previewPath,
+      submittedAt: item.card.submittedAt,
+      previewUrl: 'https://cache.invalid/thumbnail.png',
+    );
+    final tag = Object();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storyCardStackProvider.overrideWith(
+            (ref, request) async => [
+              StoryCardStackItem(
+                position: 1,
+                card: item.card.copyWith(
+                  previewUrl: 'https://cache.invalid/original.png',
+                ),
+                isFeatured: false,
+                canDelete: false,
+                canFeature: false,
+                isRead: true,
+              ),
+            ],
+          ),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  StoryCardPreviewSurface(
+                    transitionTag: tag,
+                    previewUrl: preview.previewUrl,
+                    width: 147,
+                    cacheLogicalSize: const Size(147, 183.75),
+                  ),
+                  TextButton(
+                    onPressed: () => showStoryCardStackOverlay(
+                      context: context,
+                      date: DateTime(2026, 9, 14),
+                      stack: StoryCardStackPreview(
+                        authorUserId: item.card.authorUserId,
+                        latestCard: preview,
+                        latestCardIsFeatured: false,
+                        cardCount: 1,
+                        isMine: true,
+                      ),
+                      transitionTag: tag,
+                    ),
+                    child: const Text('open'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => waitForImageFrame(tester.widget<Image>(find.byType(Image)).image),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(original.isCompleted, isFalse);
+    await tester.tap(find.byKey(const Key('story-card-stack-close')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(RawImage), findsWidgets);
+    original.complete(ImageBytesResponse(bytes));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('확대 중 메타데이터가 도착해도 같은 Hero 상태를 유지한다', (tester) async {
     final metadata = Completer<List<StoryCardStackItem>>();
     final tag = Object();
@@ -47,6 +139,12 @@ void main() {
                 child: StoryCardPreviewSurface(
                   surfaceKey: const Key('open-card'),
                   transitionTag: tag,
+                  surfaceBuilder: (context, surface) => Stack(
+                    children: [
+                      surface,
+                      const Icon(Icons.add, key: Key('thumbnail-decoration')),
+                    ],
+                  ),
                   previewUrl: null,
                   width: 100,
                   onTap: () => showStoryCardStackOverlay(
@@ -77,6 +175,7 @@ void main() {
       matching: find.byType(Hero),
     );
     final state = tester.state(hero);
+    expect(find.byKey(const Key('thumbnail-decoration')), findsNothing);
     metadata.complete([item, _item(id: 'card-2', minute: 2)]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 30));

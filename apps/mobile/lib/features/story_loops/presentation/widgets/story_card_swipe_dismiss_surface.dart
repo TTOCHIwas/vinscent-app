@@ -8,12 +8,14 @@ class StoryCardSwipeDismissSurface extends StatefulWidget {
     required this.child,
     this.enabled = true,
     this.animateDismissal = true,
+    this.appearance = const AlwaysStoppedAnimation<double>(1),
   });
 
   final VoidCallback onDismissed;
   final Widget child;
   final bool enabled;
   final bool animateDismissal;
+  final Animation<double> appearance;
 
   @override
   State<StoryCardSwipeDismissSurface> createState() =>
@@ -66,7 +68,10 @@ class _StoryCardSwipeDismissSurfaceState
         builder: (context, constraints) {
           _viewportHeight = constraints.maxHeight;
           return AnimatedBuilder(
-            animation: _progressController,
+            animation: Listenable.merge([
+              _progressController,
+              widget.appearance,
+            ]),
             child: widget.child,
             builder: (context, child) {
               final progress = _progressController.value;
@@ -86,7 +91,8 @@ class _StoryCardSwipeDismissSurfaceState
                     child: IgnorePointer(
                       child: ColoredBox(
                         color: Colors.black.withValues(
-                          alpha: 0.55 * (1 - progress),
+                          alpha:
+                              0.55 * (1 - progress) * widget.appearance.value,
                         ),
                       ),
                     ),

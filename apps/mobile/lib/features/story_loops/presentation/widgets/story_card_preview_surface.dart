@@ -82,6 +82,23 @@ class StoryCardPreviewSurface extends StatelessWidget {
     return AppSharedElement(
       tag: transitionTag,
       heroKey: transitionKey,
+      flightChild: transitionTag == null
+          ? null
+          : StoryCardPreviewSurface(
+              previewUrl: previewUrl,
+              imageProvider: imageProvider,
+              cacheLogicalSize: cacheLogicalSize,
+              width: width,
+              cardType: cardType,
+              layoutVersion: layoutVersion,
+              cornerRadius: cornerRadius,
+              showShadow: showShadow,
+              aspectRatioOverride: aspectRatioOverride,
+              gaplessPlayback: gaplessPlayback,
+              animateReveal: false,
+              isLoading: isLoading,
+              loadingBuilder: loadingBuilder,
+            ),
       child: Semantics(
         label: semanticsLabel,
         button: onTap != null,
