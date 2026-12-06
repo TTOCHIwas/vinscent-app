@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
+import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../application/ai_attention_state.dart';
@@ -87,7 +88,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
         Expanded(
           child: ListenableBuilder(
             listenable: _questionComposerController.focusNode,
-            child: content,
+            child: AppPortraitContent(child: content),
             builder: (context, child) => AppKeyboardAccessoryLayout(
               isActive: _questionComposerController.focusNode.hasFocus,
               accessory: AiDirectQuestionKeyboardAccessory(

@@ -3,6 +3,8 @@ import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../core/presentation/layout/app_portrait_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -226,75 +228,79 @@ class MonthlyRetrospectiveScreenState
                 '${data.month.year}년 ${data.month.month.toString().padLeft(2, '0')}월',
               ),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final bottomClearance = MediaQuery.paddingOf(context)
-                        .bottom;
-                    return SingleChildScrollView(
-                      key: PageStorageKey(
-                        'monthly-retrospective-${data.month}',
-                      ),
-                      primary: false,
-                      physics: const ClampingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        _contentTopSpacing,
-                        24,
-                        bottomClearance + 24,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (!data.hasRecords)
-                            const Text(
-                              '지난달에는 남긴 기록이 없어요',
-                              style: AppTextStyles.homeBody,
-                            )
-                          else ...[
-                            _overview(
-                              data,
-                              math.max(
-                                0,
-                                constraints.maxHeight - bottomClearance - 24,
-                              ),
-                            ),
-                            if (data.conversation case final conversation?) ...[
-                              const SizedBox(height: 64),
-                              Column(
-                                key: const Key('monthly-conversation'),
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: _conversation(conversation),
-                              ),
-                            ],
-                            const SizedBox(height: 64),
-                            MonthlyRetrospectiveSection(
-                              key: const Key('monthly-memories'),
-                              title: '그날의 기억',
-                              description: data.moments.isEmpty
-                                  ? '지난달 사진이 담긴 날의 기록을 돌아봐요.'
-                                  : '사진이 남아 있는 날 중 최대 세 날의 기록을 골랐어요.',
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: _moments(data),
-                              ),
-                            ),
-                            if (data.reflection != null) ...[
-                              const SizedBox(height: 64),
-                              MonthlyRetrospectiveSection(
-                                key: const Key('monthly-reflection'),
-                                title: '마음 남기기',
-                                description: '같은 질문에 각자의 답을 남기며 한 달을 마무리해요.',
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: _reflection(data),
+                child: AppPortraitContent(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bottomClearance = MediaQuery.paddingOf(context)
+                          .bottom;
+                      return SingleChildScrollView(
+                        key: PageStorageKey(
+                          'monthly-retrospective-${data.month}',
+                        ),
+                        primary: false,
+                        physics: const ClampingScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          24,
+                          _contentTopSpacing,
+                          24,
+                          bottomClearance + 24,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!data.hasRecords)
+                              const Text(
+                                '지난달에는 남긴 기록이 없어요',
+                                style: AppTextStyles.homeBody,
+                              )
+                            else ...[
+                              _overview(
+                                data,
+                                math.max(
+                                  0,
+                                  constraints.maxHeight - bottomClearance - 24,
                                 ),
                               ),
+                              if (data.conversation
+                                  case final conversation?) ...[
+                                const SizedBox(height: 64),
+                                Column(
+                                  key: const Key('monthly-conversation'),
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: _conversation(conversation),
+                                ),
+                              ],
+                              const SizedBox(height: 64),
+                              MonthlyRetrospectiveSection(
+                                key: const Key('monthly-memories'),
+                                title: '그날의 기억',
+                                description: data.moments.isEmpty
+                                    ? '지난달 사진이 담긴 날의 기록을 돌아봐요.'
+                                    : '사진이 남아 있는 날 중 최대 세 날의 기록을 골랐어요.',
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: _moments(data),
+                                ),
+                              ),
+                              if (data.reflection != null) ...[
+                                const SizedBox(height: 64),
+                                MonthlyRetrospectiveSection(
+                                  key: const Key('monthly-reflection'),
+                                  title: '마음 남기기',
+                                  description: '같은 질문에 각자의 답을 남기며 한 달을 마무리해요.',
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: _reflection(data),
+                                  ),
+                                ),
+                              ],
                             ],
                           ],
-                        ],
-                      ),
-                    );
-                  },
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ],

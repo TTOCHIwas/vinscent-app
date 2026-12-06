@@ -6,6 +6,7 @@ import '../../../../core/presentation/widgets/character_speech_row.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 import 'ai_generated_content_indicator.dart';
 
@@ -54,6 +55,7 @@ class AiCharacterSpeechRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = semanticLabel ?? speechText!;
+    final layout = AppPortraitLayout.of(context);
     final message = _content == null
         ? CharacterSpeechMessage(
             key: bubbleKey,
@@ -61,7 +63,9 @@ class AiCharacterSpeechRow extends StatelessWidget {
             semanticLabel: label,
             maxWidth: double.infinity,
             maxLines: maxLines,
-            textStyle: AppTextStyles.homeQuestionBubble,
+            textStyle: layout.isTablet
+                ? AppTextStyles.homeQuestionBubble.copyWith(fontSize: 20)
+                : AppTextStyles.homeQuestionBubble,
             textAlign: textAlign,
           )
         : CharacterSpeechMessage.custom(
@@ -83,7 +87,10 @@ class AiCharacterSpeechRow extends StatelessWidget {
       messageLeadingExtent: showGeneratedIndicator
           ? AiGeneratedContent.leadingExtent
           : 0,
-      character: CoupleCharacterAvatar(key: characterKey, size: characterSize),
+      character: CoupleCharacterAvatar(
+        key: characterKey,
+        size: layout.characterExtent(characterSize),
+      ),
       message: presentedMessage,
     );
   }

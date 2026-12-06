@@ -18,6 +18,30 @@ import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
 
 void main() {
+  testWidgets('tablet portrait widens the answer with the input area', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(790, 1240);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pump(
+      tester,
+      _FakeDirectQuestionRepository(
+        history: _history(questions: [_completedQuestion]),
+      ),
+    );
+    final character = tester.getRect(
+      find.byKey(const Key('ai-direct-answer-character-completed-question')),
+    );
+    final messageArea = tester.getRect(
+      find.byKey(const Key('character-speech-message-area')),
+    );
+    expect(character.width, greaterThan(120));
+    expect(messageArea.right - character.left, greaterThan(420));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows only the current exchange when a question exists', (
     tester,
   ) async {

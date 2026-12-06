@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_keyboard_accessory.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -149,7 +150,9 @@ class _DirectQuestionComposerContent extends StatelessWidget {
                                 child: latestQuestion == null
                                     ? Center(
                                         child: _DirectQuestionGuide(
-                                          characterSize: guideCharacterSize,
+                                          characterSize: AppPortraitLayout.of(
+                                            context,
+                                          ).characterExtent(guideCharacterSize),
                                           canAsk: history.remainingCount > 0,
                                           onSuggestionPressed:
                                               controller.useStarterQuestion,
@@ -215,7 +218,9 @@ class _DirectQuestionGuide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420),
+      constraints: BoxConstraints(
+        maxWidth: AppPortraitLayout.of(context).contentWidth(420),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -228,7 +233,9 @@ class _DirectQuestionGuide extends StatelessWidget {
             canAsk ? '우리 둘에 관해 궁금한 걸 물어봐' : '오늘은 여기까지 물어봤어',
             key: const Key('ai-direct-guide-prompt'),
             textAlign: TextAlign.center,
-            style: AppTextStyles.homeQuestionBubble,
+            style: AppPortraitLayout.of(context).isTablet
+                ? AppTextStyles.homeQuestionBubble.copyWith(fontSize: 20)
+                : AppTextStyles.homeQuestionBubble,
           ),
           if (canAsk) ...[
             const SizedBox(height: 22),

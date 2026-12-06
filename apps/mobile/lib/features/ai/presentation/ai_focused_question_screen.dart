@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_answer_input.dart';
+import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/word_boundary_text.dart';
@@ -145,39 +146,52 @@ class _AiFocusedQuestionScreenState
     AsyncValue<List<AiFocusedQuestionHistoryEntry>> history,
   ) {
     final question = flow.question!;
-    return ListView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.only(bottom: 32),
-      children: [
-        _FocusedQuestionProgressView(progress: flow.progress),
-        const SizedBox(height: 44),
-        WordBoundaryText(
-          question.text,
-          key: const Key('ai-focused-question-text'),
-          style: AppTypography.withFontSize(
-            AppTextStyles.homeQuestionBubble,
-            24,
-          ),
-        ),
-        if (question.partnerAnswered) ...[
-          const SizedBox(height: 16),
-          Text(
-            '상대방은 이미 답했어. 네 답을 남기면 함께 완료돼',
-            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
-          ),
-        ],
-        const SizedBox(height: 32),
-        AppAnswerInput(
-          key: const Key('ai-focused-answer-input'),
-          controller: _answerController,
-          focusNode: _answerFocusNode,
-          enabled: !_isSubmitting,
-          minLines: 5,
-          maxLines: 8,
-          maxLength: 500,
-        ),
-        _FocusedQuestionHistory(history: history),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tablet = AppPortraitLayout.of(context).isTablet;
+        return ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            _FocusedQuestionProgressView(progress: flow.progress),
+            const SizedBox(height: 44),
+            WordBoundaryText(
+              question.text,
+              key: const Key('ai-focused-question-text'),
+              style: AppTypography.withFontSize(
+                AppTextStyles.homeQuestionBubble,
+                24,
+              ),
+            ),
+            if (question.partnerAnswered) ...[
+              const SizedBox(height: 16),
+              Text(
+                '상대방은 이미 답했어. 네 답을 남기면 함께 완료돼',
+                style: AppTextStyles.homeBody.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+            const SizedBox(height: 32),
+            SizedBox(
+              height: tablet
+                  ? (constraints.maxHeight * .32).clamp(180.0, 360.0)
+                  : null,
+              child: AppAnswerInput(
+                key: const Key('ai-focused-answer-input'),
+                controller: _answerController,
+                focusNode: _answerFocusNode,
+                enabled: !_isSubmitting,
+                expands: tablet,
+                minLines: tablet ? null : 5,
+                maxLines: tablet ? null : 8,
+                maxLength: 500,
+              ),
+            ),
+            _FocusedQuestionHistory(history: history),
+          ],
+        );
+      },
     );
   }
 

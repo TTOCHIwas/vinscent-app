@@ -13,6 +13,24 @@ import 'package:vinscent/features/ai/presentation/ai_focused_question_screen.dar
 import 'package:vinscent/features/settings/presentation/widgets/settings_page_header.dart';
 
 void main() {
+  testWidgets(
+    'tablet portrait keeps a useful focused answer area with the keyboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(790, 1240);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await _pump(tester, _flow());
+      expect(
+        tester.getSize(find.byKey(const Key('ai-focused-answer-input'))).height,
+        inInclusiveRange(180, 360),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('shows one question and separate progress values', (
     tester,
   ) async {
