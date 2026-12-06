@@ -100,7 +100,7 @@ void main() {
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-      'tablet answers share a row only when text has enough room, scale $scale',
+      'tablet answers keep the full detail width in a column, scale $scale',
       (tester) async {
         _setViewport(tester, const Size(790, 1240));
         final date = DateTime(2026, 5, 5);
@@ -116,12 +116,9 @@ void main() {
         final partner = tester.getRect(
           find.byType(PartnerQuestionAnswerSection),
         );
-        if (scale == 1) {
-          expect(mine.top, closeTo(partner.top, .1));
-          expect(mine.right, lessThan(partner.left));
-        } else {
-          expect(partner.top, greaterThan(mine.bottom));
-        }
+        expect(partner.top, greaterThan(mine.bottom));
+        expect(mine.width, 726);
+        expect(partner.width, mine.width);
         expect(tester.takeException(), isNull);
       },
     );

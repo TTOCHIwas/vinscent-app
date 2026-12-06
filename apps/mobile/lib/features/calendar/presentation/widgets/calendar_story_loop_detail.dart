@@ -113,7 +113,6 @@ class _LoadedDetailSection extends StatelessWidget {
             QuestionAnswerOverview(
               answerState: question.answerState,
               displayStyle: QuestionAnswerDisplayStyle.plain,
-              allowColumns: tablet,
               spacing: tablet ? 32 : 28,
               textStyles: tablet
                   ? QuestionAnswerTextStyles(

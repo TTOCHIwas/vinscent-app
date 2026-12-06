@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -31,7 +30,6 @@ class QuestionAnswerOverview extends StatelessWidget {
     this.partnerHiddenMessage = PartnerQuestionAnswerSection.todayHiddenMessage,
     this.onMyAnswerPressed,
     this.textStyles,
-    this.allowColumns = false,
     this.spacing = 28,
   });
 
@@ -41,7 +39,6 @@ class QuestionAnswerOverview extends StatelessWidget {
   final String partnerHiddenMessage;
   final VoidCallback? onMyAnswerPressed;
   final QuestionAnswerTextStyles? textStyles;
-  final bool allowColumns;
   final double spacing;
 
   @override
@@ -72,12 +69,6 @@ class QuestionAnswerOverview extends StatelessWidget {
             ),
     );
 
-    if (allowColumns && answerState?.canRevealPartnerAnswer == true) {
-      return AppPortraitSections(
-        spacing: spacing,
-        children: [myAnswer, partnerAnswer],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
