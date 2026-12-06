@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../story_loops/data/story_loop_card_detail.dart';
+import '../../../../core/presentation/navigation/app_shared_element.dart';
 import '../../../story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 class CalendarStoryCardStack extends StatelessWidget {
@@ -12,6 +13,7 @@ class CalendarStoryCardStack extends StatelessWidget {
     required this.cards,
     this.currentUserId,
     this.onCardTap,
+    this.onCardOpen,
   });
 
   static const _fallbackContentWidth = 360.0;
@@ -20,6 +22,7 @@ class CalendarStoryCardStack extends StatelessWidget {
   final List<StoryLoopCardDetail> cards;
   final String? currentUserId;
   final ValueChanged<StoryLoopCardDetail>? onCardTap;
+  final void Function(StoryLoopCardDetail card, Object tag)? onCardOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,7 @@ class CalendarStoryCardStack extends StatelessWidget {
               card: visibleCards.first,
               width: cardWidth,
               onTap: _cardTapHandler(visibleCards.first),
+              onOpen: onCardOpen,
             ),
           );
         }
@@ -55,12 +59,14 @@ class CalendarStoryCardStack extends StatelessWidget {
                 card: visibleCards.first,
                 width: cardWidth,
                 onTap: _cardTapHandler(visibleCards.first),
+                onOpen: onCardOpen,
               ),
               SizedBox(width: gap),
               _CalendarStoryCard(
                 card: visibleCards[1],
                 width: cardWidth,
                 onTap: _cardTapHandler(visibleCards[1]),
+                onOpen: onCardOpen,
               ),
             ],
           ),
@@ -100,11 +106,13 @@ class _CalendarStoryCard extends StatelessWidget {
     required this.card,
     required this.width,
     this.onTap,
+    this.onOpen,
   });
 
   final StoryLoopCardDetail card;
   final double width;
   final VoidCallback? onTap;
+  final void Function(StoryLoopCardDetail card, Object tag)? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -116,14 +124,17 @@ class _CalendarStoryCard extends StatelessWidget {
     return SizedBox(
       width: width,
       child: Center(
-        child: StoryCardPreviewSurface(
-          surfaceKey: ValueKey('calendar-story-card-${card.id}'),
-          previewUrl: card.previewUrl,
-          width: previewWidth,
-          cardType: card.cardType,
-          layoutVersion: card.layoutVersion,
-          onTap: onTap,
-          semanticsLabel: '스토리 카드',
+        child: AppSharedElementSource(
+          key: ValueKey(card.id),
+          builder: (context, tag) => StoryCardPreviewSurface(
+            surfaceKey: ValueKey('calendar-story-card-${card.id}'),
+            previewUrl: card.previewUrl,
+            width: previewWidth,
+            cardType: card.cardType,
+            layoutVersion: card.layoutVersion,
+            onTap: onOpen == null ? onTap : () => onOpen!(card, tag),
+            semanticsLabel: '스토리 카드',
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
+import '../../../../core/presentation/navigation/app_shared_element.dart';
 import '../../../../core/presentation/widgets/app_glass_icon_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../home/presentation/widgets/home_hanging_story_cards.dart';
@@ -32,6 +33,7 @@ Future<void> showStoryCardStackOverlay({
   required DateTime date,
   required StoryCardStackPreview stack,
   String? initialCardId,
+  Object? transitionTag,
 }) => _showStoryCardOverlay(
   context: context,
   date: date,
@@ -39,6 +41,7 @@ Future<void> showStoryCardStackOverlay({
   isMine: stack.isMine,
   preview: stack.latestCard,
   initialCardId: initialCardId,
+  transitionTag: transitionTag,
 );
 
 Future<void> showStoryCardByIdOverlay({
@@ -64,31 +67,47 @@ Future<void> _showStoryCardOverlay({
   StoryLoopCardPreview? preview,
   String? initialCardId,
   bool requireInitialCard = false,
+  Object? transitionTag,
 }) {
   final barrierLabel = MaterialLocalizations.of(context)
       .modalBarrierDismissLabel;
-  return showGeneralDialog<void>(
-    context: context,
-    useRootNavigator: true,
-    barrierDismissible: true,
-    barrierLabel: barrierLabel,
-    barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (context, animation, secondaryAnimation) =>
-        _StoryCardStackOverlay(
-          date: date,
-          authorUserId: authorUserId,
-          isMine: isMine,
-          preview: preview,
-          initialCardId: initialCardId,
-          requireInitialCard: requireInitialCard,
-        ),
-    transitionBuilder: (context, animation, secondaryAnimation, child) {
-      return FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-        child: child,
-      );
-    },
+  if (transitionTag == null) {
+    return showGeneralDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: true,
+      barrierLabel: barrierLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          _StoryCardStackOverlay(
+            date: date,
+            authorUserId: authorUserId,
+            isMine: isMine,
+            preview: preview,
+            initialCardId: initialCardId,
+            requireInitialCard: requireInitialCard,
+          ),
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
+  }
+  return Navigator.of(context, rootNavigator: true).push<void>(
+    AppSharedElementRoute<void>(
+      barrierLabel: barrierLabel,
+      reducedMotion: MediaQuery.disableAnimationsOf(context),
+      builder: (context) => _StoryCardStackOverlay(
+        date: date,
+        authorUserId: authorUserId,
+        isMine: isMine,
+        preview: preview,
+        initialCardId: initialCardId,
+        requireInitialCard: requireInitialCard,
+        transitionTag: transitionTag,
+      ),
+    ),
   );
 }
 
@@ -100,6 +119,7 @@ class _StoryCardStackOverlay extends ConsumerStatefulWidget {
     this.preview,
     this.initialCardId,
     this.requireInitialCard = false,
+    this.transitionTag,
   });
 
   final DateTime date;
@@ -108,6 +128,7 @@ class _StoryCardStackOverlay extends ConsumerStatefulWidget {
   final StoryLoopCardPreview? preview;
   final String? initialCardId;
   final bool requireInitialCard;
+  final Object? transitionTag;
 
   @override
   ConsumerState<_StoryCardStackOverlay> createState() =>
@@ -124,6 +145,7 @@ class _StoryCardStackOverlayState
   var _isCurrentCardZoomed = false;
   var _isViewportInteracting = false;
   final _acknowledgedCardIds = <String>{};
+  final GlobalKey _transitionKey = GlobalKey();
 
   StoryCardStackRequest get _request => StoryCardStackRequest(
     date: widget.date,
@@ -159,6 +181,7 @@ class _StoryCardStackOverlayState
     return KeyedSubtree(
       key: const Key('story-card-stack-overlay'),
       child: StoryCardSwipeDismissSurface(
+        animateDismissal: widget.transitionTag == null,
         enabled: !_isCurrentCardZoomed && !_isViewportInteracting,
         onDismissed: () => Navigator.of(context).pop(),
         child: SafeArea(
@@ -279,6 +302,13 @@ class _StoryCardStackOverlayState
               return _InteractiveStoryCardPage(
                 key: ValueKey('story-card-viewport-${item.card.id}'),
                 active: index == _currentIndex,
+                transitionTag: index == _currentIndex
+                    ? widget.transitionTag
+                    : null,
+                transitionKey:
+                    index == _currentIndex && widget.transitionTag != null
+                    ? _transitionKey
+                    : null,
                 card: item.card,
                 preview: widget.preview?.id == item.card.id
                     ? widget.preview
@@ -348,6 +378,10 @@ class _StoryCardStackOverlayState
             alignment: Alignment.center,
             children: [
               StoryCardPreviewSurface(
+                transitionTag: widget.transitionTag,
+                transitionKey: widget.transitionTag == null
+                    ? null
+                    : _transitionKey,
                 surfaceKey: Key('story-card-stack-${preview.id}'),
                 previewUrl: preview.previewUrl,
                 imageProvider: _cachedHomeImage(context, preview),
@@ -584,6 +618,8 @@ class _InteractiveStoryCardPage extends StatefulWidget {
     this.onPrevious,
     this.onNext,
     this.preview,
+    this.transitionTag,
+    this.transitionKey,
   });
 
   final bool active;
@@ -594,6 +630,8 @@ class _InteractiveStoryCardPage extends StatefulWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final StoryLoopCardPreview? preview;
+  final Object? transitionTag;
+  final GlobalKey? transitionKey;
 
   @override
   State<_InteractiveStoryCardPage> createState() =>
@@ -641,6 +679,8 @@ class _InteractiveStoryCardPageState extends State<_InteractiveStoryCardPage> {
             fit: StackFit.expand,
             children: [
               StoryCardPreviewSurface(
+                transitionTag: widget.transitionTag,
+                transitionKey: widget.transitionKey,
                 surfaceKey: Key('story-card-stack-${widget.card.id}'),
                 previewUrl: widget.card.previewUrl,
                 imageProvider: storyCardOriginalNetworkImage(

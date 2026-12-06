@@ -1,5 +1,8 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
+import '../../../core/presentation/navigation/app_shared_element.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -711,19 +714,23 @@ class _QuestionAnswerStoryCard extends StatelessWidget {
       layoutVersion: card.layoutVersion,
     );
     return Center(
-      child: StoryCardPreviewSurface(
-        surfaceKey: ValueKey('question-answer-card-${card.id}'),
-        previewUrl: card.previewUrl,
-        width: previewWidth,
-        cardType: card.cardType,
-        layoutVersion: card.layoutVersion,
-        onTap: () => showStoryCardDetailOverlay(
-          context: context,
-          date: date,
-          card: card,
-          isMine: !canReport,
+      child: AppSharedElementSource(
+        key: ValueKey(card.id),
+        builder: (context, tag) => StoryCardPreviewSurface(
+          surfaceKey: ValueKey('question-answer-card-${card.id}'),
+          previewUrl: card.previewUrl,
+          width: previewWidth,
+          cardType: card.cardType,
+          layoutVersion: card.layoutVersion,
+          onTap: () => showStoryCardDetailOverlay(
+            context: context,
+            date: date,
+            card: card,
+            isMine: !canReport,
+            transitionTag: tag,
+          ),
+          semanticsLabel: '스토리 카드',
         ),
-        semanticsLabel: '스토리 카드',
       ),
     );
   }

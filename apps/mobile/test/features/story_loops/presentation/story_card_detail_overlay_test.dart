@@ -23,6 +23,77 @@ import 'package:vinscent/core/storage/image_bytes_cache.dart';
 import '../../../support/controlled_image_client.dart';
 
 void main() {
+  testWidgets('확대 중 메타데이터가 도착해도 같은 Hero 상태를 유지한다', (tester) async {
+    final metadata = Completer<List<StoryCardStackItem>>();
+    final tag = Object();
+    final item = _item(id: 'card-1', minute: 1);
+    final preview = StoryLoopCardPreview(
+      id: item.card.id,
+      authorUserId: item.card.authorUserId,
+      previewPath: item.card.previewPath,
+      submittedAt: item.card.submittedAt,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storyCardStackProvider.overrideWith(
+            (ref, request) => metadata.future,
+          ),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: StoryCardPreviewSurface(
+                  surfaceKey: const Key('open-card'),
+                  transitionTag: tag,
+                  previewUrl: null,
+                  width: 100,
+                  onTap: () => showStoryCardStackOverlay(
+                    context: context,
+                    date: DateTime(2026, 9, 14),
+                    stack: StoryCardStackPreview(
+                      authorUserId: preview.authorUserId,
+                      latestCard: preview,
+                      latestCardIsFeatured: false,
+                      cardCount: 2,
+                      isMine: true,
+                    ),
+                    transitionTag: tag,
+                    initialCardId: item.card.id,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('open-card')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final hero = find.descendant(
+      of: find.byKey(const Key('story-card-stack-overlay')),
+      matching: find.byType(Hero),
+    );
+    final state = tester.state(hero);
+    metadata.complete([item, _item(id: 'card-2', minute: 2)]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(tester.state(hero), same(state));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const Key('story-card-stack-pages')),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(tester.state(hero), same(state));
+    await tester.tap(find.byKey(const Key('story-card-stack-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('open-card')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'cached home image stays visible while detail metadata and original load',
     (tester) async {

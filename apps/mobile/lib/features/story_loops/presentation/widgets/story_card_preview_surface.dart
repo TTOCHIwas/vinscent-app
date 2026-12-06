@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_sized_network_image.dart';
+import '../../../../core/presentation/navigation/app_shared_element.dart';
 import '../../../../core/presentation/widgets/app_media_reveal.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/story_card_scene.dart';
@@ -29,6 +30,8 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.gaplessPlayback = false,
     this.animateReveal = true,
     this.onImageReady,
+    this.transitionTag,
+    this.transitionKey,
   });
 
   final String? previewUrl;
@@ -50,6 +53,8 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final bool gaplessPlayback;
   final bool animateReveal;
   final VoidCallback? onImageReady;
+  final Object? transitionTag;
+  final GlobalKey? transitionKey;
 
   static const defaultCornerRadius = 0.8;
 
@@ -74,56 +79,60 @@ class StoryCardPreviewSurface extends StatelessWidget {
     final height = width / aspectRatio;
     final borderRadius = BorderRadius.circular(cornerRadius);
 
-    return Semantics(
-      label: semanticsLabel,
-      button: onTap != null,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: surfaceKey,
-          onTap: onTap,
-          borderRadius: borderRadius,
-          child: SizedBox(
-            width: width,
-            child: AspectRatio(
-              aspectRatio: aspectRatio,
-              child: isLoading
-                  ? AppMediaReveal(
-                      ready: false,
-                      loadingBuilder: loadingBuilder,
-                      child: const SizedBox.shrink(),
-                    )
-                  : AppSizedNetworkImage(
-                      url: previewUrl,
-                      imageProvider: imageProvider,
-                      cacheLogicalSize: cacheLogicalSize,
-                      gaplessPlayback: gaplessPlayback,
-                      animateReveal: animateReveal,
-                      onImageReady: onImageReady,
-                      logicalSize: Size(width, height),
-                      loadingBuilder: loadingBuilder,
-                      revealMotion: revealMotion,
-                      fallbackBuilder: (_) =>
-                          const _StoryCardPreviewPlaceholder(),
-                      surfaceBuilder: (context, image) {
-                        final surface = DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: borderRadius,
-                            border: Border.all(
-                              color: AppColors.wireframeBorder,
+    return AppSharedElement(
+      tag: transitionTag,
+      heroKey: transitionKey,
+      child: Semantics(
+        label: semanticsLabel,
+        button: onTap != null,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: surfaceKey,
+            onTap: onTap,
+            borderRadius: borderRadius,
+            child: SizedBox(
+              width: width,
+              child: AspectRatio(
+                aspectRatio: aspectRatio,
+                child: isLoading
+                    ? AppMediaReveal(
+                        ready: false,
+                        loadingBuilder: loadingBuilder,
+                        child: const SizedBox.shrink(),
+                      )
+                    : AppSizedNetworkImage(
+                        url: previewUrl,
+                        imageProvider: imageProvider,
+                        cacheLogicalSize: cacheLogicalSize,
+                        gaplessPlayback: gaplessPlayback,
+                        animateReveal: animateReveal,
+                        onImageReady: onImageReady,
+                        logicalSize: Size(width, height),
+                        loadingBuilder: loadingBuilder,
+                        revealMotion: revealMotion,
+                        fallbackBuilder: (_) =>
+                            const _StoryCardPreviewPlaceholder(),
+                        surfaceBuilder: (context, image) {
+                          final surface = DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: borderRadius,
+                              border: Border.all(
+                                color: AppColors.wireframeBorder,
+                              ),
+                              boxShadow: showShadow ? shadows : null,
                             ),
-                            boxShadow: showShadow ? shadows : null,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: borderRadius,
-                            child: image,
-                          ),
-                        );
-                        return surfaceBuilder?.call(context, surface) ??
-                            surface;
-                      },
-                    ),
+                            child: ClipRRect(
+                              borderRadius: borderRadius,
+                              child: image,
+                            ),
+                          );
+                          return surfaceBuilder?.call(context, surface) ??
+                              surface;
+                        },
+                      ),
+              ),
             ),
           ),
         ),

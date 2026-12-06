@@ -7,11 +7,13 @@ class StoryCardSwipeDismissSurface extends StatefulWidget {
     required this.onDismissed,
     required this.child,
     this.enabled = true,
+    this.animateDismissal = true,
   });
 
   final VoidCallback onDismissed;
   final Widget child;
   final bool enabled;
+  final bool animateDismissal;
 
   @override
   State<StoryCardSwipeDismissSurface> createState() =>
@@ -57,60 +59,66 @@ class _StoryCardSwipeDismissSurfaceState
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _viewportHeight = constraints.maxHeight;
-        return AnimatedBuilder(
-          animation: _progressController,
-          child: widget.child,
-          builder: (context, child) {
-            final progress = _progressController.value;
-            final easedProgress = Curves.easeOut.transform(progress);
-            final scale = 1 - (0.04 * easedProgress);
-            final cornerRadius = 18 * easedProgress;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerCancel: (_) => _restore(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _viewportHeight = constraints.maxHeight;
+          return AnimatedBuilder(
+            animation: _progressController,
+            child: widget.child,
+            builder: (context, child) {
+              final progress = _progressController.value;
+              final easedProgress = Curves.easeOut.transform(progress);
+              final scale = 1 - (0.04 * easedProgress);
+              final cornerRadius = 18 * easedProgress;
 
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onTap: !widget.enabled || _isDismissing
-                      ? null
-                      : widget.onDismissed,
-                  child: IgnorePointer(
-                    child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: 0.55 * (1 - progress),
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    excludeFromSemantics: true,
+                    onTap: !widget.enabled || _isDismissing
+                        ? null
+                        : widget.onDismissed,
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        color: Colors.black.withValues(
+                          alpha: 0.55 * (1 - progress),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                GestureDetector(
-                  excludeFromSemantics: true,
-                  onVerticalDragStart: widget.enabled ? _handleDragStart : null,
-                  onVerticalDragUpdate: widget.enabled
-                      ? _handleDragUpdate
-                      : null,
-                  onVerticalDragEnd: widget.enabled ? _handleDragEnd : null,
-                  onVerticalDragCancel: widget.enabled ? _restore : null,
-                  child: Transform.translate(
-                    key: const Key('story-card-stack-dismiss-translation'),
-                    offset: Offset(0, progress * _viewportHeight),
-                    child: Transform.scale(
-                      scale: scale,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(cornerRadius),
-                        child: child,
+                  GestureDetector(
+                    excludeFromSemantics: true,
+                    onVerticalDragStart: widget.enabled
+                        ? _handleDragStart
+                        : null,
+                    onVerticalDragUpdate: widget.enabled
+                        ? _handleDragUpdate
+                        : null,
+                    onVerticalDragEnd: widget.enabled ? _handleDragEnd : null,
+                    onVerticalDragCancel: widget.enabled ? _restore : null,
+                    child: Transform.translate(
+                      key: const Key('story-card-stack-dismiss-translation'),
+                      offset: Offset(0, progress * _viewportHeight),
+                      child: Transform.scale(
+                        scale: scale,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(cornerRadius),
+                          child: child,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -164,7 +172,7 @@ class _StoryCardSwipeDismissSurfaceState
 
   Future<void> _dismiss() async {
     _isDismissing = true;
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    if (widget.animateDismissal && !MediaQuery.disableAnimationsOf(context)) {
       try {
         await _progressController
             .animateTo(1, curve: Curves.easeOutCubic)

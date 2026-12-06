@@ -11,6 +11,7 @@ Future<void> showStoryCardDetailOverlay({
   required DateTime date,
   required StoryLoopCardDetail card,
   required bool isMine,
+  Object? transitionTag,
 }) {
   return showStoryCardStackOverlay(
     context: context,
@@ -30,5 +31,6 @@ Future<void> showStoryCardDetailOverlay({
       isMine: isMine,
     ),
     initialCardId: card.id,
+    transitionTag: transitionTag,
   );
 }

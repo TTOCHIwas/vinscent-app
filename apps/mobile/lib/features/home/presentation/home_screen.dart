@@ -523,11 +523,12 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
                   onQuestionTap: onQuestionTap,
                   questionDismissibleKey: questionDismissibleKey,
                   onQuestionDismissed: dismissSuggestion,
-                  onCardTap: (stack) {
+                  onCardTap: (stack, transitionTag) {
                     showStoryCardStackOverlay(
                       context: context,
                       date: cards!.coupleDate,
                       stack: stack,
+                      transitionTag: transitionTag,
                     );
                   },
                 );
@@ -645,7 +646,8 @@ class _HomeStoryLoopContent extends StatelessWidget {
   final VoidCallback? onQuestionTap;
   final Key? questionDismissibleKey;
   final VoidCallback? onQuestionDismissed;
-  final ValueChanged<StoryCardStackPreview> onCardTap;
+  final void Function(StoryCardStackPreview stack, Object transitionTag)
+  onCardTap;
 
   static const _entryGap = 8.0;
 
@@ -721,7 +723,8 @@ class _HomeStoryEntry extends StatelessWidget {
   final StoryCardStackPreview? partnerStack;
   final bool canAddCard;
   final VoidCallback? onAddCard;
-  final ValueChanged<StoryCardStackPreview> onCardTap;
+  final void Function(StoryCardStackPreview stack, Object transitionTag)
+  onCardTap;
 
   @override
   Widget build(BuildContext context) {
@@ -743,7 +746,7 @@ class _HomeStoryEntry extends StatelessWidget {
               stack: myStack,
               width: cardWidth,
               entranceMotion: AppMediaRevealMotion.slideFromLeft,
-              onTap: () => onCardTap(myStack),
+              onTap: (tag) => onCardTap(myStack, tag),
               onAddCard: canAddCard ? onAddCard : null,
             ),
       rightCardBuilder: partnerStack == null
@@ -752,7 +755,7 @@ class _HomeStoryEntry extends StatelessWidget {
               stack: partnerStack,
               width: cardWidth,
               entranceMotion: AppMediaRevealMotion.slideFromRight,
-              onTap: () => onCardTap(partnerStack),
+              onTap: (tag) => onCardTap(partnerStack, tag),
             ),
     );
 
@@ -959,7 +962,7 @@ class _HomeStoryCardStackThumbnail extends ConsumerStatefulWidget {
 
   final StoryCardStackPreview stack;
   final double width;
-  final VoidCallback? onTap;
+  final ValueChanged<Object>? onTap;
   final AppMediaRevealMotion entranceMotion;
   final VoidCallback? onAddCard;
 
@@ -972,6 +975,7 @@ class _HomeStoryCardStackThumbnailState
     extends ConsumerState<_HomeStoryCardStackThumbnail> {
   late String _identity;
   late bool _animateEntrance;
+  final Object _transitionTag = Object();
 
   @override
   void initState() {
@@ -1026,7 +1030,8 @@ class _HomeStoryCardStackThumbnailState
             cardType: card.cardType,
             layoutVersion: card.layoutVersion,
             showShadow: false,
-            onTap: widget.onTap,
+            onTap: () => widget.onTap?.call(_transitionTag),
+            transitionTag: _transitionTag,
             semanticsLabel:
                 '$_homeStoryCardSemantics, ${widget.stack.cardCount}장',
             imageProvider: homeStoryCardNetworkImage(

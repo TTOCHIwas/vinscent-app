@@ -81,10 +81,11 @@ class _LoadedDetailSection extends StatelessWidget {
             CalendarStoryCardStack(
               cards: detail.cards,
               currentUserId: currentUserId,
-              onCardTap: (card) => showStoryCardDetailOverlay(
+              onCardOpen: (card, tag) => showStoryCardDetailOverlay(
                 context: context,
                 date: detail.coupleDate,
                 card: card,
+                transitionTag: tag,
                 isMine:
                     currentUserId == null || card.authorUserId == currentUserId,
               ),
