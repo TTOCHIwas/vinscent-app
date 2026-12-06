@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/date/app_date_policy.dart';
@@ -9,9 +11,12 @@ import '../data/story_loop_detail_state.dart';
 import '../data/story_loop_read_repository.dart';
 import 'story_loop_realtime_controller.dart';
 
+final _detailRetentionProvider = Provider((ref) => _DetailRetention());
+
 final storyLoopDetailProvider = FutureProvider.autoDispose
     .family<StoryLoopDetailState, DateTime?>((ref, targetDate) async {
       ref.watch(storyLoopReadRevisionProvider);
+      final retention = ref.watch(_detailRetentionProvider);
       final fallbackToday = calendarDateOnly(
         ref.watch(todayControllerProvider),
       );
@@ -50,6 +55,19 @@ final storyLoopDetailProvider = FutureProvider.autoDispose
 
       final repository = ref.watch(storyLoopReadRepositoryProvider);
       final detail = await repository.fetchDetail(normalizedTargetDate);
+      if (ref.mounted) {
+        final link = ref.keepAlive();
+        final token = Object();
+        retention.retain(token, link.close);
+        final timer = Timer(
+          const Duration(minutes: 2),
+          () => retention.release(token),
+        );
+        ref.onDispose(() {
+          timer.cancel();
+          retention.forget(token);
+        });
+      }
       final resolvedDetail =
           detail ??
           _buildEmptyDetail(
@@ -73,6 +91,21 @@ final storyLoopDetailProvider = FutureProvider.autoDispose
         detail: resolvedDetail,
       );
     }, retry: (_, _) => null);
+
+class _DetailRetention {
+  final _entries = <Object, void Function()>{};
+
+  void retain(Object token, void Function() close) {
+    _entries[token] = close;
+    while (_entries.length > 8) {
+      release(_entries.keys.first);
+    }
+  }
+
+  void release(Object token) => _entries.remove(token)?.call();
+
+  void forget(Object token) => _entries.remove(token);
+}
 
 StoryLoopDetail _buildEmptyDetail({
   required String coupleId,

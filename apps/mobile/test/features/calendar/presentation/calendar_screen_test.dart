@@ -57,6 +57,40 @@ MonthlyRetrospective _retrospective({
 });
 
 void main() {
+  testWidgets(
+    'a visible month card opens detail before its detail request finishes',
+    (tester) async {
+      final pending = Completer<StoryLoopDetail?>();
+      final date = DateTime(2026, 5, 5);
+      final repository = _DelayedStoryRepository(
+        pending.future,
+        hasMonthCard: true,
+      );
+      await pumpCalendar(tester, repository: repository);
+      final scroll = find.byKey(const Key('calendar-scroll-view'));
+      await tester.drag(scroll, const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      final metrics = CalendarMonthLayoutMetrics.forViewport(
+        tester.getSize(scroll).height,
+      );
+      expect(
+        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        closeTo(metrics.weeklyScrollOffset, 0.5),
+      );
+      expect(pending.isCompleted, isFalse);
+      pending.complete(sampleStoryLoopDetail(coupleDate: date));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('calendar-story-card-card-1')),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('주간 모드에서 아래쪽 주의 날짜가 보이고 눌린다', (tester) async {
     final router = await pumpCalendar(
       tester,
@@ -721,7 +755,6 @@ void main() {
     expect(repository.requestedDetailDates, [
       DateTime(2026, 5, 10),
       DateTime(2026, 5, 9),
-      DateTime(2026, 5, 10),
     ]);
     expect(
       circularDecorations(
@@ -937,7 +970,6 @@ void main() {
     expect(repository.requestedDetailDates, [
       DateTime(2026, 5, 10),
       DateTime(2026, 5, 9),
-      DateTime(2026, 5, 10),
     ]);
     expect(
       circularDecorations(
@@ -954,7 +986,6 @@ void main() {
     expect(repository.requestedDetailDates, [
       DateTime(2026, 5, 10),
       DateTime(2026, 5, 9),
-      DateTime(2026, 5, 10),
     ]);
     expect(
       circularDecorations(
@@ -1700,7 +1731,15 @@ void main() {
 }
 
 class _DelayedStoryRepository extends FakeStoryLoopReadRepository {
-  _DelayedStoryRepository(this.pending);
+  _DelayedStoryRepository(this.pending, {bool hasMonthCard = false})
+    : super(
+        monthSummaries: {
+          if (hasMonthCard)
+            DateTime(2026, 5): [
+              sampleMonthSummaryDay(coupleDate: DateTime(2026, 5, 5)),
+            ],
+        },
+      );
 
   final Future<StoryLoopDetail?> pending;
 
