@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -110,7 +112,7 @@ class HomeCharacterRecordingControl extends ConsumerWidget {
             ? constraints.maxHeight
             : preferredControlSize;
         final controlSize = math.min(
-          preferredControlSize,
+          AppPortraitLayout.of(context).homeControlSize,
           math.min(availableWidth, availableHeight),
         );
         final characterSize = math.max(0.0, controlSize - characterSpacing);

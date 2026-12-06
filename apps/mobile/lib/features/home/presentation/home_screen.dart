@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../core/presentation/layout/app_portrait_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,6 +115,7 @@ class _HomeStageLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final layout = AppPortraitLayout.of(context);
         final halfHeight = constraints.maxHeight / 2;
         final availableWidth = constraints.hasBoundedWidth
             ? constraints.maxWidth
@@ -122,7 +125,9 @@ class _HomeStageLayout extends StatelessWidget {
           math.min(availableWidth, halfHeight),
         );
         final characterOffset = (halfHeight - controlSize) / 2;
-        final mainStageHeight = halfHeight + characterOffset;
+        final mainStageHeight = layout.isTablet
+            ? constraints.maxHeight * .58
+            : halfHeight + characterOffset;
         return Stack(
           children: [
             Column(
@@ -225,8 +230,8 @@ class _HomeMainStage extends StatelessWidget {
           Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: HomeHangingStoryCards.maximumContentWidth,
+              constraints: BoxConstraints(
+                maxWidth: AppPortraitLayout.of(context).homeContentWidth,
               ),
               child: const SizedBox(
                 width: double.infinity,
@@ -662,7 +667,9 @@ class _HomeStoryLoopContent extends StatelessWidget {
     );
     final questionText = this.questionText;
     final hasStoryEntry = myStack != null || partnerStack != null || canAddCard;
-    const maximumCardHeight = HomeHangingStoryCards.maximumStandardHeight;
+    final maximumCardHeight = AppPortraitLayout.of(context).isTablet
+        ? 36 + AppPortraitLayout.of(context).homeCardWidth / .8
+        : HomeHangingStoryCards.maximumStandardHeight;
 
     if (questionText == null) {
       return LayoutBuilder(
@@ -925,7 +932,10 @@ class _HomeQuestionMessage extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         child: ConstrainedBox(
           key: messageKey,
-          constraints: const BoxConstraints(maxWidth: 320),
+          constraints: BoxConstraints(
+            maxWidth: AppPortraitLayout.of(context)
+                .contentWidth(320, maximum: 720),
+          ),
           child: Align(
             alignment: Alignment.center,
             heightFactor: 1,
@@ -940,8 +950,11 @@ class _HomeQuestionMessage extends StatelessWidget {
                     ),
               child: CharacterSpeechMessage(
                 speechText: questionText,
-                maxWidth: 320,
-                textStyle: AppTextStyles.homeQuestionBubble,
+                maxWidth: AppPortraitLayout.of(context)
+                    .contentWidth(320, maximum: 720),
+                textStyle: AppPortraitLayout.of(context).isTablet
+                    ? AppTextStyles.homeQuestionBubble.copyWith(fontSize: 20)
+                    : AppTextStyles.homeQuestionBubble,
               ),
             ),
           ),
@@ -1016,6 +1029,7 @@ class _HomeStoryCardStackThumbnailState
     );
     final cacheSize = HomeHangingStoryCards.previewCacheSize(
       card.canvasAspectRatio,
+      standardCardWidth: AppPortraitLayout.of(context).homeCardWidth,
     );
     return Padding(
       padding: const EdgeInsets.only(top: 5, right: 5),

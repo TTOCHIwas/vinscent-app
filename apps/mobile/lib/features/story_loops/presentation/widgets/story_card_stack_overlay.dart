@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -399,7 +401,7 @@ class _StoryCardStackOverlayState
                 surfaceKey: Key('story-card-stack-${preview.id}'),
                 previewUrl: preview.previewUrl,
                 imageProvider: _cachedHomeImage(context, preview),
-                cacheLogicalSize: _homeCacheSize(preview),
+                cacheLogicalSize: _homeCacheSize(context, preview),
                 animateReveal: false,
                 width: cardWidth,
                 cardType: preview.cardType,
@@ -711,7 +713,10 @@ class _InteractiveStoryCardPageState extends State<_InteractiveStoryCardPage> {
                           context,
                           widget.preview!,
                         ),
-                        cacheLogicalSize: _homeCacheSize(widget.preview!),
+                        cacheLogicalSize: _homeCacheSize(
+                          context,
+                          widget.preview!,
+                        ),
                         width: contentSize.width,
                         cardType: widget.preview!.cardType,
                         layoutVersion: widget.preview!.layoutVersion,
@@ -762,8 +767,11 @@ class _InteractiveStoryCardPageState extends State<_InteractiveStoryCardPage> {
   }
 }
 
-Size _homeCacheSize(StoryLoopCardPreview card) {
-  return HomeHangingStoryCards.previewCacheSize(card.canvasAspectRatio);
+Size _homeCacheSize(BuildContext context, StoryLoopCardPreview card) {
+  return HomeHangingStoryCards.previewCacheSize(
+    card.canvasAspectRatio,
+    standardCardWidth: AppPortraitLayout.of(context).homeCardWidth,
+  );
 }
 
 ImageProvider? _cachedHomeImage(
@@ -771,6 +779,6 @@ ImageProvider? _cachedHomeImage(
   StoryLoopCardPreview card,
 ) => homeStoryCardNetworkImage(
   card: card,
-  maximumLogicalSize: _homeCacheSize(card),
+  maximumLogicalSize: _homeCacheSize(context, card),
   pixelRatio: MediaQuery.devicePixelRatioOf(context),
 );

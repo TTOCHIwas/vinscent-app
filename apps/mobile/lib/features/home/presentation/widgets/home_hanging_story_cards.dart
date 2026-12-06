@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../story_loops/data/story_card_scene.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 
 typedef HomeHangingStoryCardBuilder = Widget Function(
   BuildContext context,
@@ -47,11 +48,12 @@ class HomeHangingStoryCards extends StatelessWidget {
       _cardTop + (maximumStandardCardWidth / storyCardCanvasAspectRatio);
   static const maximumCompactHeight = 148.0;
 
-  static Size previewCacheSize(double aspectRatio) {
+  static Size previewCacheSize(
+    double aspectRatio, {
+    double standardCardWidth = maximumStandardCardWidth,
+  }) {
     final width =
-        (maximumStandardCardWidth - 5) *
-        aspectRatio /
-        storyCardCanvasAspectRatio;
+        (standardCardWidth - 5) * aspectRatio / storyCardCanvasAspectRatio;
     return Size(width, width / aspectRatio);
   }
 
@@ -82,9 +84,11 @@ class HomeHangingStoryCards extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final layout = AppPortraitLayout.of(context);
+        final maximumWidth = layout.homeContentWidth;
         final contentWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth.clamp(0.0, maximumContentWidth).toDouble()
-            : maximumContentWidth;
+            ? constraints.maxWidth.clamp(0.0, maximumWidth).toDouble()
+            : maximumWidth;
         final slotCount = _gallerySlotCount ?? (leadingBuilder == null ? 2 : 3);
         final resolvedSlotGap = slotCount == 3 ? 10.0 : slotGap;
         final slotWidth = math.max(
@@ -92,8 +96,9 @@ class HomeHangingStoryCards extends StatelessWidget {
           (contentWidth - (resolvedSlotGap * (slotCount - 1))) / slotCount,
         );
         final maximumCardWidth = switch (size) {
-          HomeHangingStoryCardSize.standard => maximumStandardCardWidth,
-          HomeHangingStoryCardSize.compact => maximumCompactCardWidth,
+          HomeHangingStoryCardSize.standard => layout.homeCardWidth,
+          HomeHangingStoryCardSize.compact =>
+            layout.isTablet ? 128.0 : maximumCompactCardWidth,
         };
         final bottomClearance = switch (size) {
           HomeHangingStoryCardSize.standard => 0.0,
@@ -113,8 +118,10 @@ class HomeHangingStoryCards extends StatelessWidget {
         final cardHeight = cardWidth / storyCardCanvasAspectRatio;
         final preferredHeight = _cardTop + cardHeight + bottomClearance;
         final maximumHeight = switch (size) {
-          HomeHangingStoryCardSize.standard => maximumStandardHeight,
-          HomeHangingStoryCardSize.compact => maximumCompactHeight,
+          HomeHangingStoryCardSize.standard =>
+            _cardTop + layout.homeCardWidth / storyCardCanvasAspectRatio,
+          HomeHangingStoryCardSize.compact =>
+            layout.isTablet ? 208.0 : maximumCompactHeight,
         };
         final contentHeight = constraints.hasBoundedHeight
             ? math.min(preferredHeight, constraints.maxHeight)
