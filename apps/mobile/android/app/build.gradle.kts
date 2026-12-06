@@ -83,7 +83,10 @@ android {
     }
 
     defaultConfig {
-        applicationId = if (motionTestApp) "com.vinscent.vinscent.motiontest" else "com.vinscent.vinscent"
+        applicationId = "com.vinscent.vinscent"
+        if (motionTestApp) {
+            applicationId = "com.vinscent.vinscent.motiontest"
+        }
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
