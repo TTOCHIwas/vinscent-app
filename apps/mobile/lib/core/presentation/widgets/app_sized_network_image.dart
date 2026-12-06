@@ -16,6 +16,7 @@ class AppSizedNetworkImage extends StatefulWidget {
     required this.logicalSize,
     required this.fallbackBuilder,
     this.imageProvider,
+    this.placeholderImageProvider,
     this.cacheLogicalSize,
     this.gaplessPlayback = false,
     this.fit = BoxFit.contain,
@@ -28,6 +29,7 @@ class AppSizedNetworkImage extends StatefulWidget {
 
   final String? url;
   final ImageProvider? imageProvider;
+  final ImageProvider? placeholderImageProvider;
   final Size logicalSize;
   final AppNetworkImageFallbackBuilder fallbackBuilder;
   final Size? cacheLogicalSize;
@@ -154,14 +156,19 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
     required bool ready,
     required bool synchronous,
   }) {
+    final hasPlaceholder =
+        widget.placeholderImageProvider != null &&
+        widget.loadingBuilder == null;
+    final loadingBuilder =
+        widget.loadingBuilder ?? (hasPlaceholder ? _buildPlaceholder : null);
     final group = _loadingGroup;
     if (group == null) {
       return AppMediaReveal(
         ready: ready,
         synchronous: synchronous,
         motion: widget.revealMotion,
-        animate: widget.animateReveal,
-        loadingBuilder: widget.loadingBuilder,
+        animate: widget.animateReveal && !hasPlaceholder,
+        loadingBuilder: loadingBuilder,
         child: surface,
       );
     }
@@ -174,13 +181,29 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
           ready: canReveal,
           synchronous: synchronous,
           motion: widget.revealMotion,
-          animate: widget.animateReveal,
-          loadingBuilder:
-              widget.loadingBuilder ?? (_) => const SizedBox.expand(),
+          animate: widget.animateReveal && !hasPlaceholder,
+          loadingBuilder: loadingBuilder ?? (_) => const SizedBox.expand(),
           child: surface,
         );
       },
     );
+  }
+
+  Widget _buildPlaceholder(BuildContext context) {
+    final size = widget.logicalSize;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    final image = Image(
+      image: ResizeImage.resizeIfNeeded(
+        math.max(1, (size.width * ratio).round()),
+        math.max(1, (size.height * ratio).round()),
+        widget.placeholderImageProvider!,
+      ),
+      width: size.width,
+      height: size.height,
+      fit: widget.fit,
+      errorBuilder: (context, error, stack) => widget.fallbackBuilder(context),
+    );
+    return widget.surfaceBuilder?.call(context, image) ?? image;
   }
 }
 

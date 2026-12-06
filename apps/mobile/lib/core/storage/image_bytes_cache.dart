@@ -16,25 +16,28 @@ class ImageBytesCache {
   final DateTime Function() _clock;
   final _entries = <String, _Entry>{};
   final _pending = <String, Future<Uint8List>>{};
+  final _groups = <String, String>{};
   var _bytes = 0;
   var _generation = 0;
 
-  Future<Uint8List> resolve(String url, Future<Uint8List> Function() load) {
-    final now = _clock();
-    _entries.removeWhere((key, entry) {
-      if (entry.expiresAt.isAfter(now)) return false;
-      _bytes -= entry.bytes.lengthInBytes;
-      return true;
-    });
+  Future<Uint8List> resolve(
+    String url,
+    Future<Uint8List> Function() load, {
+    String? cacheGroup,
+  }) {
+    _expire();
     final cached = _entries.remove(url);
     if (cached != null) {
       _entries[url] = cached;
+      if (cacheGroup != null) _groups[cacheGroup] = url;
       return Future.value(cached.bytes);
     }
-    final pending = _pending[url];
-    if (pending != null) return pending;
-
     final generation = _generation;
+    final pending = _pending[url];
+    if (pending != null) {
+      return _associate(pending, url, cacheGroup, generation);
+    }
+
     late final Future<Uint8List> request;
     request = Future.sync(load)
         .then((bytes) {
@@ -44,10 +47,7 @@ class ImageBytesCache {
               size <= maximumEntryBytes &&
               size <= maximumBytes) {
             while (_bytes + size > maximumBytes && _entries.isNotEmpty) {
-              _bytes -= _entries
-                  .remove(_entries.keys.first)!
-                  .bytes
-                  .lengthInBytes;
+              evict(_entries.keys.first);
             }
             _entries[url] = _Entry(bytes, _clock().add(lifetime));
             _bytes += size;
@@ -58,19 +58,55 @@ class ImageBytesCache {
           if (identical(_pending[url], request)) _pending.remove(url);
         });
     _pending[url] = request;
-    return request;
+    return _associate(request, url, cacheGroup, generation);
+  }
+
+  Uint8List? peekGroup(String group) {
+    _expire();
+    final key = _groups[group];
+    final entry = _entries.remove(key);
+    if (entry == null) return null;
+    _entries[key!] = entry;
+    return entry.bytes;
+  }
+
+  Future<Uint8List> _associate(
+    Future<Uint8List> request,
+    String url,
+    String? group,
+    int generation,
+  ) {
+    if (group == null) return request;
+    return request.then((bytes) {
+      if (generation == _generation && _entries.containsKey(url)) {
+        _groups[group] = url;
+      }
+      return bytes;
+    });
+  }
+
+  void _expire() {
+    final now = _clock();
+    for (final key
+        in _entries.keys
+            .where((key) => !_entries[key]!.expiresAt.isAfter(now))
+            .toList()) {
+      evict(key);
+    }
   }
 
   void clear() {
     _generation++;
     _entries.clear();
     _pending.clear();
+    _groups.clear();
     _bytes = 0;
   }
 
   void evict(String url) {
     final entry = _entries.remove(url);
     if (entry != null) _bytes -= entry.bytes.lengthInBytes;
+    _groups.removeWhere((_, key) => key == url);
   }
 }
 

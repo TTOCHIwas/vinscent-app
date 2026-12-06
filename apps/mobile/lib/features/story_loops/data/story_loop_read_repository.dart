@@ -83,6 +83,7 @@ class SupabaseStoryLoopReadRepository implements StoryLoopReadRepository {
       }
 
       final detail = _mapper.mapDetail(row);
+      if (AppConfig.calendarStorageImageTransforms) return detail;
       final previewUrlsByPath = await _createPreviewUrlsByPath(
         detail.cards.map((card) => card.previewPath),
       );

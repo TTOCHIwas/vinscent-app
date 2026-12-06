@@ -26,6 +26,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.revealMotion = AppMediaRevealMotion.scale,
     this.surfaceBuilder,
     this.imageProvider,
+    this.placeholderImageProvider,
     this.cacheLogicalSize,
     this.gaplessPlayback = false,
     this.animateReveal = true,
@@ -49,6 +50,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final AppMediaRevealMotion revealMotion;
   final Widget Function(BuildContext context, Widget surface)? surfaceBuilder;
   final ImageProvider? imageProvider;
+  final ImageProvider? placeholderImageProvider;
   final Size? cacheLogicalSize;
   final bool gaplessPlayback;
   final bool animateReveal;
@@ -87,6 +89,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
           : StoryCardPreviewSurface(
               previewUrl: previewUrl,
               imageProvider: imageProvider,
+              placeholderImageProvider: placeholderImageProvider,
               cacheLogicalSize: cacheLogicalSize,
               width: width,
               cardType: cardType,
@@ -121,6 +124,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
                     : AppSizedNetworkImage(
                         url: previewUrl,
                         imageProvider: imageProvider,
+                        placeholderImageProvider: placeholderImageProvider,
                         cacheLogicalSize: cacheLogicalSize,
                         gaplessPlayback: gaplessPlayback,
                         animateReveal: animateReveal,

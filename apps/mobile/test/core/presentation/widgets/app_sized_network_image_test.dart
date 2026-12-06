@@ -1,9 +1,65 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_sized_network_image.dart';
+import 'package:vinscent/core/presentation/widgets/app_network_image.dart';
+import 'package:vinscent/core/presentation/widgets/app_media_reveal.dart';
+
+import '../../../support/controlled_image_client.dart';
 
 void main() {
+  testWidgets(
+    'shows a cached thumbnail until the sized image finishes without replaying reveal',
+    (tester) async {
+      final bytes = await tester.runAsync(testImageBytes);
+      final thumbnail = MemoryImage(bytes!);
+      await tester.runAsync(() => waitForImageFrame(thumbnail));
+      final pending = Completer<Uint8List>();
+      var ready = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppSizedNetworkImage(
+            url: null,
+            imageProvider: AppNetworkImage.withLoader(
+              'sized-upgrade-test',
+              () => pending.future,
+            ),
+            placeholderImageProvider: thumbnail,
+            logicalSize: const Size(40, 50),
+            fallbackBuilder: (_) => const Text('fallback'),
+            onImageReady: () => ready++,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is ResizeImage &&
+              (widget.image as ResizeImage).imageProvider == thumbnail,
+        ),
+        findsOneWidget,
+      );
+      expect(ready, 0);
+      final sizedProvider = tester
+          .widget<Image>(find.byType(Image).first)
+          .image;
+      pending.complete(bytes);
+      await tester.runAsync(() => waitForImageFrame(sizedProvider));
+      await tester.pump();
+      await tester.pump();
+      expect(ready, 1);
+      expect(
+        tester.widget<AppMediaReveal>(find.byType(AppMediaReveal)).animate,
+        isFalse,
+      );
+    },
+  );
+
   testWidgets('decodes a valid image at its rendered pixel size', (
     tester,
   ) async {

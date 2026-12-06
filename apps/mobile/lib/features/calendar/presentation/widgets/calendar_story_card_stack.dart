@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../story_loops/data/story_loop_card_detail.dart';
 import '../../../../core/presentation/navigation/app_shared_element.dart';
 import '../../../story_loops/presentation/widgets/story_card_preview_surface.dart';
+import '../../../story_loops/presentation/widgets/story_card_network_image.dart';
 
 class CalendarStoryCardStack extends StatelessWidget {
   const CalendarStoryCardStack({
@@ -129,6 +130,21 @@ class _CalendarStoryCard extends StatelessWidget {
           builder: (context, tag) => StoryCardPreviewSurface(
             surfaceKey: ValueKey('calendar-story-card-${card.id}'),
             previewUrl: card.previewUrl,
+            imageProvider: storyCardSizedNetworkImage(
+              previewPath: card.previewPath,
+              previewUrl: card.previewUrl,
+              sourceSize: card.cardType.previewSizeFor(card.layoutVersion),
+              maximumLogicalSize: Size(
+                previewWidth,
+                previewWidth /
+                    card.cardType.canvasAspectRatioFor(card.layoutVersion),
+              ),
+              pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            ),
+            placeholderImageProvider: storyCardCachedPreviewImage(
+              previewPath: card.previewPath,
+              previewUrl: card.previewUrl,
+            ),
             width: previewWidth,
             cardType: card.cardType,
             layoutVersion: card.layoutVersion,

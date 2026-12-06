@@ -8,12 +8,17 @@ import '../../storage/image_bytes_cache.dart';
 
 @immutable
 class AppNetworkImage extends ImageProvider<AppNetworkImage> {
-  const AppNetworkImage(this.url) : _loadBytes = null;
+  const AppNetworkImage(this.url, {this.cacheGroup}) : _loadBytes = null;
 
-  const AppNetworkImage.withLoader(this.url, this._loadBytes);
+  const AppNetworkImage.withLoader(
+    this.url,
+    this._loadBytes, {
+    this.cacheGroup,
+  });
 
   // Also identifies encoded and decoded images when a custom loader is used.
   final String url;
+  final String? cacheGroup;
   final Future<Uint8List> Function()? _loadBytes;
 
   static final _client = HttpClient()..autoUncompress = false;
@@ -34,6 +39,7 @@ class AppNetworkImage extends ImageProvider<AppNetworkImage> {
     final bytes = await ImageBytesCache.shared.resolve(
       url,
       _loadBytes ?? _download,
+      cacheGroup: cacheGroup,
     );
     if (bytes.isEmpty) throw StateError('Empty image response');
     try {

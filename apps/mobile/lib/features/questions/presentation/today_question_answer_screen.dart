@@ -25,6 +25,7 @@ import '../../story_loops/data/story_loop_detail_state.dart';
 import '../../story_loops/presentation/widgets/story_card_pair_layout.dart';
 import '../../story_loops/presentation/widgets/story_card_detail_overlay.dart';
 import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
+import '../../story_loops/presentation/widgets/story_card_network_image.dart';
 import '../application/question_answer_submit_controller.dart';
 import '../application/daily_question_detail_provider.dart';
 import '../application/question_detail_provider.dart';
@@ -719,6 +720,21 @@ class _QuestionAnswerStoryCard extends StatelessWidget {
         builder: (context, tag) => StoryCardPreviewSurface(
           surfaceKey: ValueKey('question-answer-card-${card.id}'),
           previewUrl: card.previewUrl,
+          imageProvider: storyCardSizedNetworkImage(
+            previewPath: card.previewPath,
+            previewUrl: card.previewUrl,
+            sourceSize: card.cardType.previewSizeFor(card.layoutVersion),
+            maximumLogicalSize: Size(
+              previewWidth,
+              previewWidth /
+                  card.cardType.canvasAspectRatioFor(card.layoutVersion),
+            ),
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+          placeholderImageProvider: storyCardCachedPreviewImage(
+            previewPath: card.previewPath,
+            previewUrl: card.previewUrl,
+          ),
           width: previewWidth,
           cardType: card.cardType,
           layoutVersion: card.layoutVersion,

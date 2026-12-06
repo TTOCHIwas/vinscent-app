@@ -5,6 +5,63 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/storage/image_bytes_cache.dart';
 
 void main() {
+  test(
+    'reuses a downloaded thumbnail by asset group without another request',
+    () async {
+      final cache = ImageBytesCache();
+      final small = Uint8List.fromList([1]);
+      final full = Completer<Uint8List>();
+      await cache.resolve('small', () async => small, cacheGroup: 'user/asset');
+      final request = cache.resolve(
+        'large',
+        () => full.future,
+        cacheGroup: 'user/asset',
+      );
+      expect(cache.peekGroup('user/asset'), same(small));
+      expect(cache.peekGroup('other-user/asset'), isNull);
+      full.complete(Uint8List.fromList([2, 3]));
+      await request;
+      expect(cache.peekGroup('user/asset'), [2, 3]);
+      cache.evict('small');
+      expect(cache.peekGroup('user/asset'), [2, 3]);
+      cache.evict('large');
+      expect(cache.peekGroup('user/asset'), isNull);
+    },
+  );
+
+  test('group aliases respect expiry, eviction and cache clearing', () async {
+    var now = DateTime(2026);
+    final cache = ImageBytesCache(clock: () => now, maximumBytes: 2);
+    await cache.resolve('a', () async => Uint8List(2), cacheGroup: 'a');
+    await cache.resolve('b', () async => Uint8List(2), cacheGroup: 'b');
+    expect(cache.peekGroup('a'), isNull);
+    now = now.add(const Duration(minutes: 6));
+    expect(cache.peekGroup('b'), isNull);
+    final pending = Completer<Uint8List>();
+    final request = cache.resolve('c', () => pending.future, cacheGroup: 'c');
+    cache.clear();
+    pending.complete(Uint8List(2));
+    await request;
+    expect(cache.peekGroup('c'), isNull);
+  });
+
+  test(
+    'joining a pending request records its group after completion',
+    () async {
+      final cache = ImageBytesCache();
+      final pending = Completer<Uint8List>();
+      final first = cache.resolve('image', () => pending.future);
+      final second = cache.resolve(
+        'image',
+        () async => throw StateError('duplicate'),
+        cacheGroup: 'asset',
+      );
+      pending.complete(Uint8List(1));
+      await Future.wait([first, second]);
+      expect(cache.peekGroup('asset'), [0]);
+    },
+  );
+
   test('shares in-flight bytes and reuses the completed download', () async {
     final cache = ImageBytesCache();
     final gate = Completer<Uint8List>();
