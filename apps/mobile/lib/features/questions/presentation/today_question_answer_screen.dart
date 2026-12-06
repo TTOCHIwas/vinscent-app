@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_action_button.dart';
+import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_action_tone.dart';
 import '../../../core/presentation/widgets/app_answer_input.dart';
 import '../../../core/presentation/widgets/app_horizontal_swipe_region.dart';
@@ -354,7 +355,7 @@ class _QuestionPageFrame extends StatelessWidget {
           assignedDate: question?.assignedDate,
           onBackPressed: onBackPressed,
         ),
-        Expanded(child: child),
+        Expanded(child: AppPortraitContent(child: child)),
       ],
     );
   }
@@ -509,9 +510,28 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
       onBackPressed: () => _goBackToQuestion(context, widget.routeContext),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final layout = AppPortraitLayout.of(context);
+          final cardPairWidth = constraints.maxWidth.clamp(
+            0.0,
+            layout.cardPairWidth,
+          );
+          final cardHeight =
+              (cardPairWidth - 16).clamp(0.0, double.infinity) / 2 / .8;
+          final minimumHeight = layout.isTablet && cardPair.hasCard
+              ? cardHeight + layout.characterExtent(96) + 240
+              : _compactLayoutHeight;
           final compactLayout =
               constraints.hasBoundedHeight &&
-              constraints.maxHeight < _compactLayoutHeight;
+              constraints.maxHeight < minimumHeight;
+          final prompt = QuestionAnswerPromptRow(
+            questionText: widget.question.questionText,
+            compact: compactLayout,
+            showGeneratedIndicator: _isAiGeneratedQuestion(widget.question),
+            onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
+              context,
+              widget.question,
+            ),
+          );
 
           return Padding(
             padding: EdgeInsets.fromLTRB(12, compactLayout ? 8 : 16, 12, 12),
@@ -524,17 +544,21 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
                   ),
                   const SizedBox(height: 16),
                 ],
-                QuestionAnswerPromptRow(
-                  questionText: widget.question.questionText,
-                  compact: compactLayout,
-                  showGeneratedIndicator: _isAiGeneratedQuestion(
-                    widget.question,
-                  ),
-                  onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
-                    context,
-                    widget.question,
-                  ),
-                ),
+                if (layout.isTablet)
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight:
+                          (constraints.maxHeight -
+                                  (!compactLayout && cardPair.hasCard
+                                      ? cardHeight
+                                      : 0) -
+                                  156)
+                              .clamp(0.0, 240.0),
+                    ),
+                    child: SingleChildScrollView(child: prompt),
+                  )
+                else
+                  prompt,
                 SizedBox(height: compactLayout ? 8 : 16),
                 Expanded(
                   child: Padding(

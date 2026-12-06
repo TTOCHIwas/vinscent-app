@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../layout/app_portrait_layout.dart';
+
 class CharacterSpeechRow extends StatelessWidget {
   const CharacterSpeechRow({
     super.key,
@@ -24,7 +26,10 @@ class CharacterSpeechRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maximumContentWidth),
+        constraints: BoxConstraints(
+          maxWidth: AppPortraitLayout.of(context)
+              .contentWidth(maximumContentWidth),
+        ),
         child: Row(
           mainAxisSize: expandMessage ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: messageLeadingExtent == 0

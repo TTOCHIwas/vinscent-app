@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../layout/app_portrait_layout.dart';
 
 class AppPageLayout extends StatelessWidget {
   const AppPageLayout({
@@ -17,6 +18,8 @@ class AppPageLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final layout = AppPortraitLayout.of(context);
+    final padding = bodyPadding.resolve(Directionality.of(context));
     return ColoredBox(
       color: AppColors.background,
       child: SafeArea(
@@ -25,7 +28,14 @@ class AppPageLayout extends StatelessWidget {
           children: [
             header,
             Expanded(
-              child: Padding(padding: bodyPadding, child: child),
+              child: AppPortraitContent(
+                child: Padding(
+                  padding: layout.isTablet
+                      ? padding.copyWith(left: 32, right: 32)
+                      : bodyPadding,
+                  child: child,
+                ),
+              ),
             ),
           ],
         ),

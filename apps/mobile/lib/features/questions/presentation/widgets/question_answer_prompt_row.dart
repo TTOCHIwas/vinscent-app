@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../../core/presentation/widgets/character_speech_row.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../ai/presentation/widgets/ai_generated_content_indicator.dart';
 import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 
@@ -23,13 +24,14 @@ class QuestionAnswerPromptRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const characterSize = 96.0;
+    final layout = AppPortraitLayout.of(context);
+    final characterSize = compact ? 96.0 : layout.characterExtent(96);
 
     return CharacterSpeechRow(
       messageLeadingExtent: showGeneratedIndicator
           ? AiGeneratedContent.leadingExtent
           : 0,
-      character: const CoupleCharacterAvatar(
+      character: CoupleCharacterAvatar(
         key: Key('question-answer-character'),
         size: characterSize,
       ),
@@ -47,7 +49,9 @@ class QuestionAnswerPromptRow extends StatelessWidget {
             speechText: questionText,
             maxWidth: double.infinity,
             maxLines: compact ? 2 : 4,
-            textStyle: AppTextStyles.homeQuestionBubble,
+            textStyle: layout.isTablet
+                ? AppTextStyles.homeQuestionBubble.copyWith(fontSize: 20)
+                : AppTextStyles.homeQuestionBubble,
           ),
         ),
       ),

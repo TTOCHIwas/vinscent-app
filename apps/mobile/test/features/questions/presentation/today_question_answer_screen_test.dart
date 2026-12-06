@@ -557,7 +557,7 @@ void main() {
           );
           expect(
             area.right - characterRect.left,
-            lessThanOrEqualTo(360),
+            lessThanOrEqualTo(layout.width >= 600 ? 840 : 360),
             reason: 'feedback row should keep a readable maximum width',
           );
         }

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/story_card_scene.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 
 typedef StoryCardSlotBuilder = Widget Function(
   BuildContext context,
@@ -34,15 +35,17 @@ class StoryCardPairLayout extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final maximumWidth = AppPortraitLayout.of(context).cardPairWidth;
+        final maximumCard = (maximumWidth - slotGap) / 2;
         final contentWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth.clamp(0.0, maximumContentWidth).toDouble()
-            : maximumContentWidth;
+            ? constraints.maxWidth.clamp(0.0, maximumWidth).toDouble()
+            : maximumWidth;
         final availableCardWidth = math.max(0.0, (contentWidth - slotGap) / 2);
         final heightBoundCardWidth = constraints.hasBoundedHeight
             ? math.max(0.0, constraints.maxHeight) * storyCardCanvasAspectRatio
-            : maximumCardWidth;
+            : maximumCard;
         final cardWidth = math.min(
-          maximumCardWidth,
+          maximumCard,
           math.min(availableCardWidth, heightBoundCardWidth),
         );
         final cardHeight = cardWidth / storyCardCanvasAspectRatio;
