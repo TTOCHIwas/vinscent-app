@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../ai/presentation/widgets/ai_question_feedback_section.dart';
 import '../../../questions/data/daily_question.dart';
 import '../../../questions/data/daily_question_answer_state.dart';
@@ -68,6 +70,7 @@ class _LoadedDetailSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final question = detail.question;
+    final tablet = AppPortraitLayout.of(context).isTablet;
 
     return SizedBox(
       key: const Key('calendar-story-detail-content'),
@@ -90,12 +93,15 @@ class _LoadedDetailSection extends StatelessWidget {
                     currentUserId == null || card.authorUserId == currentUserId,
               ),
             ),
-            const SizedBox(height: 32),
+            SizedBox(height: tablet ? 40 : 32),
           ],
           if (question == null)
             _CardOnlyMessage(detail: detail)
           else ...[
             QuestionDetailTitle(
+              textStyle: tablet
+                  ? AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 20)
+                  : null,
               questionText: question.question.questionText,
               textAlign: TextAlign.start,
               semanticsLabel:
@@ -103,10 +109,21 @@ class _LoadedDetailSection extends StatelessWidget {
                   ? 'AI 생성 질문: ${question.question.questionText}'
                   : null,
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: tablet ? 24 : 20),
             QuestionAnswerOverview(
               answerState: question.answerState,
               displayStyle: QuestionAnswerDisplayStyle.plain,
+              allowColumns: tablet,
+              spacing: tablet ? 32 : 28,
+              textStyles: tablet
+                  ? QuestionAnswerTextStyles(
+                      label: AppTextStyles.homeBodyMedium,
+                      body: AppTypography.withFontSize(
+                        AppTextStyles.homeBody,
+                        18,
+                      ),
+                    )
+                  : null,
               partnerHiddenMessage:
                   PartnerQuestionAnswerSection.historyHiddenMessage,
               onMyAnswerPressed: _buildQuestionPressed(

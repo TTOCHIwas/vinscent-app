@@ -1,9 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../data/couple_calendar_event.dart';
 import 'calendar_event_artwork.dart';
 import 'calendar_event_action_sheet.dart';
@@ -93,6 +95,7 @@ class _EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderRadius = BorderRadius.circular(6);
+    final tablet = AppPortraitLayout.of(context).isTablet;
 
     return Material(
       key: ValueKey('calendar-event-row-surface-${event.id}'),
@@ -110,17 +113,22 @@ class _EventRow extends StatelessWidget {
         borderRadius: borderRadius,
         child: Padding(
           key: ValueKey('calendar-event-row-padding-${event.id}'),
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(tablet ? 16 : 12),
           child: Row(
             children: [
-              CalendarEventArtwork(event: event, size: 44),
+              CalendarEventArtwork(event: event, size: tablet ? 64 : 44),
               const SizedBox(width: 12),
               Expanded(
                 child: WordBoundaryText(
                   event.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.homeBodyMedium,
+                  style: tablet
+                      ? AppTypography.withFontSize(
+                          AppTextStyles.homeBodyMedium,
+                          18,
+                        )
+                      : AppTextStyles.homeBodyMedium,
                 ),
               ),
               if (canEdit || onReport != null) ...[

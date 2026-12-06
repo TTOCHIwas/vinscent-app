@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -9,6 +10,14 @@ import '../../../safety/presentation/safety_report_sheet.dart';
 import '../../data/daily_question_answer_state.dart';
 
 enum QuestionAnswerDisplayStyle { boxed, plain }
+
+@immutable
+class QuestionAnswerTextStyles {
+  const QuestionAnswerTextStyles({required this.label, required this.body});
+
+  final TextStyle label;
+  final TextStyle body;
+}
 
 const _partnerAnswerReportTooltip =
     '\uc0c1\ub300\ubc29 \ub2f5\ubcc0 \uc2e0\uace0';
@@ -21,6 +30,9 @@ class QuestionAnswerOverview extends StatelessWidget {
     this.myEmptyMessage = '아직 답변하지 않았어요',
     this.partnerHiddenMessage = PartnerQuestionAnswerSection.todayHiddenMessage,
     this.onMyAnswerPressed,
+    this.textStyles,
+    this.allowColumns = false,
+    this.spacing = 28,
   });
 
   final DailyQuestionAnswerState? answerState;
@@ -28,6 +40,9 @@ class QuestionAnswerOverview extends StatelessWidget {
   final String myEmptyMessage;
   final String partnerHiddenMessage;
   final VoidCallback? onMyAnswerPressed;
+  final QuestionAnswerTextStyles? textStyles;
+  final bool allowColumns;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) {
@@ -39,11 +54,13 @@ class QuestionAnswerOverview extends StatelessWidget {
       displayStyle: displayStyle,
       emptyMessage: myEmptyMessage,
       onPressed: onMyAnswerPressed,
+      textStyles: textStyles,
     );
     final partnerAnswer = PartnerQuestionAnswerSection(
       answerState: answerState,
       hiddenMessage: partnerHiddenMessage,
       displayStyle: displayStyle,
+      textStyles: textStyles,
       onReportPressed: partnerAnswerId == null
           ? null
           : () => showSafetyReportSheet(
@@ -55,9 +72,19 @@ class QuestionAnswerOverview extends StatelessWidget {
             ),
     );
 
+    if (allowColumns && answerState?.canRevealPartnerAnswer == true) {
+      return AppPortraitSections(
+        spacing: spacing,
+        children: [myAnswer, partnerAnswer],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [myAnswer, const SizedBox(height: 28), partnerAnswer],
+      children: [
+        myAnswer,
+        SizedBox(height: spacing),
+        partnerAnswer,
+      ],
     );
   }
 }
@@ -70,6 +97,7 @@ class MyQuestionAnswerSection extends StatelessWidget {
     this.emptyMessage = '아직 답변하지 않았어요',
     this.displayStyle = QuestionAnswerDisplayStyle.boxed,
     this.onPressed,
+    this.textStyles,
   });
 
   final DailyQuestionAnswerState? answerState;
@@ -77,6 +105,7 @@ class MyQuestionAnswerSection extends StatelessWidget {
   final String emptyMessage;
   final QuestionAnswerDisplayStyle displayStyle;
   final VoidCallback? onPressed;
+  final QuestionAnswerTextStyles? textStyles;
 
   bool get _hasAnswer {
     final state = answerState;
@@ -99,6 +128,7 @@ class MyQuestionAnswerSection extends StatelessWidget {
       body: _body,
       isMuted: !_hasAnswer,
       displayStyle: displayStyle,
+      textStyles: textStyles,
     );
 
     final onPressed = this.onPressed;
@@ -130,6 +160,7 @@ class PartnerQuestionAnswerSection extends StatelessWidget {
     this.waitingMessage = '상대방은 아직 답변하지 않았어요',
     this.displayStyle = QuestionAnswerDisplayStyle.boxed,
     this.onReportPressed,
+    this.textStyles,
   });
 
   static const todayHiddenMessage = '내 답변을 저장하면 상대방 답변을 확인할 수 있어요';
@@ -141,6 +172,7 @@ class PartnerQuestionAnswerSection extends StatelessWidget {
   final String waitingMessage;
   final QuestionAnswerDisplayStyle displayStyle;
   final VoidCallback? onReportPressed;
+  final QuestionAnswerTextStyles? textStyles;
 
   bool get _showsPartnerAnswer {
     final state = answerState;
@@ -168,6 +200,7 @@ class PartnerQuestionAnswerSection extends StatelessWidget {
       body: _body,
       isMuted: !_showsPartnerAnswer,
       displayStyle: displayStyle,
+      textStyles: textStyles,
       onReportPressed: _showsPartnerAnswer ? onReportPressed : null,
     );
   }
@@ -181,6 +214,7 @@ class QuestionAnswerDisplaySection extends StatelessWidget {
     required this.isMuted,
     this.displayStyle = QuestionAnswerDisplayStyle.boxed,
     this.onReportPressed,
+    this.textStyles,
   });
 
   final String title;
@@ -188,6 +222,7 @@ class QuestionAnswerDisplaySection extends StatelessWidget {
   final bool isMuted;
   final QuestionAnswerDisplayStyle displayStyle;
   final VoidCallback? onReportPressed;
+  final QuestionAnswerTextStyles? textStyles;
 
   @override
   Widget build(BuildContext context) {
@@ -197,12 +232,14 @@ class QuestionAnswerDisplaySection extends StatelessWidget {
         body: body,
         isMuted: isMuted,
         onReportPressed: onReportPressed,
+        textStyles: textStyles,
       ),
       QuestionAnswerDisplayStyle.plain => _PlainAnswerDisplaySection(
         title: title,
         body: body,
         isMuted: isMuted,
         onReportPressed: onReportPressed,
+        textStyles: textStyles,
       ),
     };
   }
@@ -214,19 +251,21 @@ class _BoxedAnswerDisplaySection extends StatelessWidget {
     required this.body,
     required this.isMuted,
     required this.onReportPressed,
+    this.textStyles,
   });
 
   final String title;
   final String body;
   final bool isMuted;
   final VoidCallback? onReportPressed;
+  final QuestionAnswerTextStyles? textStyles;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: AppTextStyles.homeBodyMedium),
+        Text(title, style: textStyles?.label ?? AppTextStyles.homeBodyMedium),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
@@ -237,7 +276,16 @@ class _BoxedAnswerDisplaySection extends StatelessWidget {
           ),
           child: _AnswerBodyWithReport(
             onReportPressed: onReportPressed,
-            child: Text(body, style: _boxedBodyStyle(isMuted)),
+            child: Text(
+              body,
+              style: textStyles == null
+                  ? _boxedBodyStyle(isMuted)
+                  : textStyles!.body.copyWith(
+                      color: isMuted
+                          ? AppColors.textMuted
+                          : AppColors.textPrimary,
+                    ),
+            ),
           ),
         ),
       ],
@@ -251,12 +299,14 @@ class _PlainAnswerDisplaySection extends StatelessWidget {
     required this.body,
     required this.isMuted,
     required this.onReportPressed,
+    this.textStyles,
   });
 
   final String title;
   final String body;
   final bool isMuted;
   final VoidCallback? onReportPressed;
+  final QuestionAnswerTextStyles? textStyles;
 
   @override
   Widget build(BuildContext context) {
@@ -267,17 +317,18 @@ class _PlainAnswerDisplaySection extends StatelessWidget {
         children: [
           Text(
             title,
-            style: AppTextStyles.homeCharacterLabel.copyWith(
-              color: AppColors.textMuted,
-              fontWeight: FontWeight.w500,
-            ),
+            style: (textStyles?.label ?? AppTextStyles.homeCharacterLabel)
+                .copyWith(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
           ),
           const SizedBox(height: 8),
           _AnswerBodyWithReport(
             onReportPressed: onReportPressed,
             child: WordBoundaryText(
               body,
-              style: AppTextStyles.homeBody.copyWith(
+              style: (textStyles?.body ?? AppTextStyles.homeBody).copyWith(
                 color: isMuted ? AppColors.textMuted : AppColors.textPrimary,
               ),
             ),

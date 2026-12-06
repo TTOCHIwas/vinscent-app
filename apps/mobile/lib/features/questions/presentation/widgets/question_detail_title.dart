@@ -14,6 +14,7 @@ class QuestionDetailTitle extends StatelessWidget {
     this.showGeneratedIndicator = false,
     this.onGeneratedIndicatorPressed,
     this.semanticsLabel,
+    this.textStyle,
   });
 
   final String questionText;
@@ -21,6 +22,7 @@ class QuestionDetailTitle extends StatelessWidget {
   final bool showGeneratedIndicator;
   final VoidCallback? onGeneratedIndicatorPressed;
   final String? semanticsLabel;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +50,9 @@ class QuestionDetailTitle extends StatelessWidget {
                       ? 'AI 생성 질문: $questionText'
                       : questionText),
               textAlign: textAlign,
-              style: AppTypography.withFontSize(
-                AppTextStyles.homeBodyMedium,
-                18,
-              ),
+              style:
+                  textStyle ??
+                  AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 18),
             ),
           ),
         ),
