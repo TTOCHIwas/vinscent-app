@@ -33,6 +33,9 @@ fun dartDefine(key: String, defaultValue: String = ""): String {
 }
 
 val releaseSigningProperties = Properties()
+val flutterTarget = project.findProperty("target")?.toString()?.replace('\\', '/') ?: ""
+val integrationTestTarget = Regex("(^|/)integration_test/").containsMatchIn(flutterTarget)
+val motionTestApp = integrationTestTarget || dartDefine("MOTION_TEST_APP") == "true"
 val releaseSigningPropertiesFile = rootProject.file("key.properties")
 if (releaseSigningPropertiesFile.isFile) {
     releaseSigningPropertiesFile.inputStream().use(releaseSigningProperties::load)
@@ -80,13 +83,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vinscent.vinscent"
+        applicationId = if (motionTestApp) "com.vinscent.vinscent.motiontest" else "com.vinscent.vinscent"
         minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["kakaoNativeAppKey"] =
             dartDefine("KAKAO_NATIVE_APP_KEY")
+        manifestPlaceholders["firebaseInitEnabled"] = (!motionTestApp).toString()
     }
 
     signingConfigs {
@@ -117,10 +121,15 @@ kotlin {
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
+        check(!motionTestApp) { "Motion test app must not be built for release." }
         releaseSigningConfigurationError?.let { message ->
             throw GradleException(message)
         }
     }
+}
+
+tasks.matching { it.name.endsWith("GoogleServices") }.configureEach {
+    onlyIf { !motionTestApp }
 }
 
 flutter {

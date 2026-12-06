@@ -24,15 +24,24 @@ import 'package:vinscent/features/shell/application/app_attention_summary.dart';
 import 'package:vinscent/features/story_loops/application/today_story_card_stacks_provider.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_read_repository.dart';
 import 'package:vinscent/features/story_loops/data/today_story_card_stacks.dart';
+import 'package:vinscent/features/story_loops/data/story_card_stack_preview.dart';
+import 'package:vinscent/features/story_loops/data/story_card_stack_item.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_page_builder.dart';
 
 import 'couple_fixtures.dart';
 import 'safety_fixtures.dart';
 import 'story_loop_fixtures.dart';
 
-Widget navigationMotionTestApp({WidgetBuilder? cameraBuilder}) {
+Widget navigationMotionTestApp({
+  WidgetBuilder? cameraBuilder,
+  bool withCards = false,
+}) {
   final date = DateTime(2026, 12, 6);
   final couple = activeCouple(currentDate: date);
+  final card = sampleDetailCard(authorUserId: 'user-id')
+      .copyWith(previewUrl: 'https://motion.invalid/card.png');
+  final preview = samplePreviewCard(authorUserId: 'user-id')
+      .copyWith(previewUrl: 'https://motion.invalid/card.png');
   return ProviderScope(
     overrides: [
       authControllerProvider.overrideWithBuild(
@@ -63,7 +72,29 @@ Widget navigationMotionTestApp({WidgetBuilder? cameraBuilder}) {
         ),
       ),
       storyLoopReadRepositoryProvider.overrideWithValue(
-        FakeStoryLoopReadRepository(),
+        FakeStoryLoopReadRepository(
+          details: withCards
+              ? {
+                  for (var day = 1; day <= 14; day++)
+                    DateTime(2026, 12, day): sampleStoryLoopDetail(
+                      coupleDate: DateTime(2026, 12, day),
+                      cards: [card],
+                      cardCount: 1,
+                    ),
+                }
+              : {},
+          monthSummaries: withCards
+              ? {
+                  DateTime(2026, 12): [
+                    for (var day = 1; day <= 14; day++)
+                      sampleMonthSummaryDay(
+                        coupleDate: DateTime(2026, 12, day),
+                        cards: [preview],
+                      ),
+                  ],
+                }
+              : {},
+        ),
       ),
       todayStoryCardStacksProvider.overrideWith(
         (ref) async => TodayStoryCardStacks(
@@ -71,9 +102,32 @@ Widget navigationMotionTestApp({WidgetBuilder? cameraBuilder}) {
           coupleDate: date,
           accessMode: couple.accessMode,
           canCreateCard: true,
-          stacks: const [],
+          stacks: withCards
+              ? [
+                  StoryCardStackPreview(
+                    authorUserId: 'user-id',
+                    latestCard: preview,
+                    latestCardIsFeatured: false,
+                    cardCount: 1,
+                    isMine: true,
+                  ),
+                ]
+              : const [],
         ),
       ),
+      if (withCards)
+        storyCardStackProvider.overrideWith(
+          (ref, request) async => [
+            StoryCardStackItem(
+              position: 1,
+              card: card,
+              isFeatured: false,
+              canDelete: false,
+              canFeature: false,
+              isRead: true,
+            ),
+          ],
+        ),
       todayDailyQuestionProvider.overrideWith((ref) async => null),
       coupleRecordingOverviewControllerProvider.overrideWithBuild(
         (ref, notifier) async => null,
