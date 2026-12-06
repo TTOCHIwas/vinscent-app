@@ -17,6 +17,11 @@ class AppPortraitLayout {
 
   double get cardPairWidth => contentWidth(360, maximum: 720);
 
+  double get calendarDetailWidth => contentWidth(520);
+
+  double get calendarSingleCardWidth =>
+      math.min(calendarDetailWidth * .72, 420);
+
   double contentWidth(double phoneWidth, {double maximum = 840}) => isTablet
       ? math.max(phoneWidth, math.min(viewport.width - 64, maximum))
       : phoneWidth;

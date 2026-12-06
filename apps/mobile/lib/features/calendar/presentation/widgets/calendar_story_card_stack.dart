@@ -3,8 +3,9 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../../story_loops/data/story_loop_card_detail.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/navigation/app_shared_element.dart';
+import '../../../story_loops/data/story_loop_card_detail.dart';
 import '../../../story_loops/presentation/widgets/story_card_preview_surface.dart';
 import '../../../story_loops/presentation/widgets/story_card_network_image.dart';
 
@@ -34,9 +35,13 @@ class CalendarStoryCardStack extends StatelessWidget {
     final visibleCards = _orderedVisibleCards();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final contentWidth = constraints.hasBoundedWidth
+        final layout = AppPortraitLayout.of(context);
+        final availableWidth = constraints.hasBoundedWidth
             ? math.max(0.0, constraints.maxWidth)
             : _fallbackContentWidth;
+        final contentWidth = layout.isTablet
+            ? math.min(availableWidth, layout.cardPairWidth)
+            : availableWidth;
         final gap = math.min(_slotGap, contentWidth);
         final cardWidth = math.max(0.0, (contentWidth - gap) / 2);
 
@@ -44,7 +49,9 @@ class CalendarStoryCardStack extends StatelessWidget {
           return Center(
             child: _CalendarStoryCard(
               card: visibleCards.first,
-              width: cardWidth,
+              width: layout.isTablet
+                  ? math.min(availableWidth, layout.calendarSingleCardWidth)
+                  : cardWidth,
               onTap: _cardTapHandler(visibleCards.first),
               onOpen: onCardOpen,
             ),

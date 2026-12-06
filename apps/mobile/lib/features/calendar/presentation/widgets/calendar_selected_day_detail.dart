@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/date/app_date_policy.dart';
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/widgets/app_action_button.dart';
 import '../../../../core/presentation/widgets/app_action_tone.dart';
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
@@ -95,7 +96,8 @@ class _CalendarSelectedDayDetailState
                     onReport: currentUserId == null ? null : _reportEvent,
                   ),
           ),
-        if (hasScheduleSection && hasStorySection) const SizedBox(height: 36),
+        if (hasScheduleSection && hasStorySection)
+          SizedBox(height: AppPortraitLayout.of(context).isTablet ? 44 : 36),
         if (!hasStorySection) ...[
           if (!hasCalendarEntries) ...[
             const SizedBox(height: 28),
@@ -196,7 +198,11 @@ class _CalendarDetailSection extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maximumContentWidth),
+        constraints: BoxConstraints(
+          maxWidth: AppPortraitLayout.of(context).isTablet
+              ? AppPortraitLayout.of(context).calendarDetailWidth
+              : _maximumContentWidth,
+        ),
         child: SizedBox(
           width: double.infinity,
           child: Column(
@@ -217,7 +223,9 @@ class _CalendarDetailSection extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 18),
+              SizedBox(
+                height: AppPortraitLayout.of(context).isTablet ? 24 : 18,
+              ),
               child,
             ],
           ),

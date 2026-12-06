@@ -4,9 +4,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../../core/presentation/layout/app_portrait_layout.dart';
+import '../../../../core/presentation/widgets/record_date_label.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/presentation/widgets/record_date_label.dart';
 import '../../application/couple_default_calendar_event_resolver.dart';
 import '../../data/public_holiday.dart';
 
@@ -73,39 +74,48 @@ class CalendarDetailDateHeader extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: height,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: _horizontalPadding,
-          vertical: _verticalPadding,
-        ),
-        child: usesStackedLayout
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  dateBlock,
-                  const SizedBox(height: _sectionGap),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: defaultEventBlock,
-                  ),
-                ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  dateBlock,
-                  if (defaultEvents.isNotEmpty) ...[
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: defaultEventBlock,
-                      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppPortraitLayout.of(context).isTablet
+                ? math.max(
+                    0,
+                    (constraints.maxWidth -
+                            AppPortraitLayout.of(context).calendarDetailWidth) /
+                        2,
+                  )
+                : _horizontalPadding,
+            vertical: _verticalPadding,
+          ),
+          child: usesStackedLayout
+              ? Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    dateBlock,
+                    const SizedBox(height: _sectionGap),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: defaultEventBlock,
                     ),
                   ],
-                ],
-              ),
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    dateBlock,
+                    if (defaultEvents.isNotEmpty) ...[
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: defaultEventBlock,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -118,8 +128,10 @@ class CalendarDetailDateHeader extends StatelessWidget {
       return false;
     }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final availableWidth =
-        MediaQuery.sizeOf(context).width - (_horizontalPadding * 2);
+    final layout = AppPortraitLayout.of(context);
+    final availableWidth = layout.isTablet
+        ? layout.calendarDetailWidth
+        : MediaQuery.sizeOf(context).width - (_horizontalPadding * 2);
     return availableWidth / math.max(1, textScale) < _stackedLayoutWidth;
   }
 }
