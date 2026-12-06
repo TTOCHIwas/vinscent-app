@@ -57,6 +57,39 @@ MonthlyRetrospective _retrospective({
 });
 
 void main() {
+  testWidgets('주간 모드에서 아래쪽 주의 날짜가 보이고 눌린다', (tester) async {
+    final router = await pumpCalendar(
+      tester,
+      repository: FakeStoryLoopReadRepository(),
+    );
+    await tester.tap(find.text('10').first);
+    await tester.pumpAndSettle();
+    final nextDay = find.byKey(
+      const ValueKey('calendar-month-story-cell-empty-2026-05-11'),
+    );
+    final dayLabel = find.descendant(of: nextDay, matching: find.text('11'));
+    expect(dayLabel.hitTestable(), findsOneWidget);
+    await tester.tap(dayLabel);
+    await tester.pumpAndSettle();
+    expect(
+      router.routeInformationProvider.value.uri.queryParameters['date'],
+      '2026-05-11',
+    );
+  });
+  testWidgets('확장 드래그 입력이 취소되면 시작 크기로 복원한다', (tester) async {
+    await pumpCalendar(tester, repository: FakeStoryLoopReadRepository());
+    final scroll = find.byKey(const Key('calendar-scroll-view'));
+    final controller = tester.widget<CustomScrollView>(scroll).controller!;
+    final startOffset = controller.offset;
+    final gesture = await tester.startGesture(
+      tester.getTopLeft(scroll) + const Offset(200, 120),
+    );
+    await gesture.moveBy(const Offset(0, 220));
+    await tester.pump();
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(controller.offset, closeTo(startOffset, 1));
+  });
   testWidgets(
     'keeps expansion on a load failure and retries the selected date',
     (tester) async {

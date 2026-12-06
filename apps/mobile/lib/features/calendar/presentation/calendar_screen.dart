@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/date/app_date_policy.dart';
 import '../../../core/presentation/widgets/app_horizontal_page_transition.dart';
+import '../../../core/presentation/navigation/app_motion.dart';
 import '../../../core/presentation/widgets/app_horizontal_swipe_region.dart';
 import '../../../core/presentation/widgets/app_initial_reveal.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
@@ -52,8 +53,8 @@ class CalendarScreen extends ConsumerStatefulWidget {
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   static const _dateNavigation = CalendarDateNavigation();
-  static const _viewportSnapDuration = Duration(milliseconds: 180);
-  static const _viewportSnapCurve = Cubic(0.22, 0.25, 0, 1);
+  static const _viewportSnapDuration = AppMotion.stepDuration;
+  static const _viewportSnapCurve = AppMotion.curve;
 
   late final CalendarStepScrollController _scrollController;
   late final CalendarScrollBoundaryController _scrollBoundaryController;
@@ -266,96 +267,102 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
                   return NotificationListener<ScrollNotification>(
                     onNotification: _handleScrollNotification,
-                    child: CustomScrollView(
-                      key: const Key('calendar-scroll-view'),
-                      controller: _scrollController,
-                      physics: CalendarStepScrollPhysics(
-                        boundaryController: _scrollBoundaryController,
-                        motionController: _viewportMotionController,
-                      ),
-                      slivers: [
-                        CalendarResponsiveMonth(
-                          visibleMonth: _visibleMonth,
-                          relationshipStartDate: couple.relationshipStartDate!,
-                          selectedDate: _selectedDate,
-                          selectedDefaultEvents: selectedDefaultEvents,
-                          publicHolidays: publicHolidays,
-                          memberBirthdays: memberBirthdays,
-                          previewMode: previewMode,
-                          calendarTransitionKey: _calendarPageRevision,
-                          calendarTransitionDirection: _calendarPageDirection,
-                          detailTransitionKey: _detailPageRevision,
-                          detailTransitionDirection: _detailPageDirection,
-                          onDatePressed: _handleDatePressed,
-                          metrics: metrics,
-                          onSwipeRight: () => _moveCalendarPeriod(
-                            -1,
-                            relationshipStartDate:
-                                couple.relationshipStartDate!,
-                          ),
-                          onSwipeLeft: () => _moveCalendarPeriod(
-                            1,
-                            relationshipStartDate:
-                                couple.relationshipStartDate!,
-                          ),
-                          onDetailSwipeRight: () => _moveSelectedDate(
-                            -1,
-                            relationshipStartDate:
-                                couple.relationshipStartDate!,
-                          ),
-                          onDetailSwipeLeft: () => _moveSelectedDate(
-                            1,
-                            relationshipStartDate:
-                                couple.relationshipStartDate!,
-                          ),
-                          detailHeaderExtent: detailHeaderExtent,
+                    child: Listener(
+                      onPointerCancel: (_) {
+                        _activeGesture?.cancelled = true;
+                      },
+                      child: CustomScrollView(
+                        key: const Key('calendar-scroll-view'),
+                        controller: _scrollController,
+                        physics: CalendarStepScrollPhysics(
+                          boundaryController: _scrollBoundaryController,
+                          motionController: _viewportMotionController,
                         ),
-                        SliverToBoxAdapter(
-                          child: AppHorizontalSwipeRegion(
-                            key: const Key('calendar-detail-swipe-region'),
-                            onSwipeRight: () => _moveSelectedDate(
+                        slivers: [
+                          CalendarResponsiveMonth(
+                            visibleMonth: _visibleMonth,
+                            relationshipStartDate:
+                                couple.relationshipStartDate!,
+                            selectedDate: _selectedDate,
+                            selectedDefaultEvents: selectedDefaultEvents,
+                            publicHolidays: publicHolidays,
+                            memberBirthdays: memberBirthdays,
+                            previewMode: previewMode,
+                            calendarTransitionKey: _calendarPageRevision,
+                            calendarTransitionDirection: _calendarPageDirection,
+                            detailTransitionKey: _detailPageRevision,
+                            detailTransitionDirection: _detailPageDirection,
+                            onDatePressed: _handleDatePressed,
+                            metrics: metrics,
+                            onSwipeRight: () => _moveCalendarPeriod(
                               -1,
                               relationshipStartDate:
                                   couple.relationshipStartDate!,
                             ),
-                            onSwipeLeft: () => _moveSelectedDate(
+                            onSwipeLeft: () => _moveCalendarPeriod(
                               1,
                               relationshipStartDate:
                                   couple.relationshipStartDate!,
                             ),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: detailMinHeight,
+                            onDetailSwipeRight: () => _moveSelectedDate(
+                              -1,
+                              relationshipStartDate:
+                                  couple.relationshipStartDate!,
+                            ),
+                            onDetailSwipeLeft: () => _moveSelectedDate(
+                              1,
+                              relationshipStartDate:
+                                  couple.relationshipStartDate!,
+                            ),
+                            detailHeaderExtent: detailHeaderExtent,
+                          ),
+                          SliverToBoxAdapter(
+                            child: AppHorizontalSwipeRegion(
+                              key: const Key('calendar-detail-swipe-region'),
+                              onSwipeRight: () => _moveSelectedDate(
+                                -1,
+                                relationshipStartDate:
+                                    couple.relationshipStartDate!,
                               ),
-                              child: Padding(
-                                key: const Key('calendar-detail-padding'),
-                                padding: EdgeInsets.fromLTRB(
-                                  20,
-                                  16,
-                                  20,
-                                  40 + bottomNavigationClearance,
+                              onSwipeLeft: () => _moveSelectedDate(
+                                1,
+                                relationshipStartDate:
+                                    couple.relationshipStartDate!,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: detailMinHeight,
                                 ),
-                                child: AppHorizontalPageTransition(
-                                  key: const Key(
-                                    'calendar-detail-content-transition',
+                                child: Padding(
+                                  key: const Key('calendar-detail-padding'),
+                                  padding: EdgeInsets.fromLTRB(
+                                    20,
+                                    16,
+                                    20,
+                                    40 + bottomNavigationClearance,
                                   ),
-                                  transitionKey: _detailPageRevision,
-                                  direction: _detailPageDirection,
-                                  duration:
-                                      calendarHorizontalTransitionDuration,
-                                  child: _CalendarDetail(
-                                    selectedDate: _selectedDate,
-                                    today: today,
-                                    hasDefaultEvent:
-                                        selectedDefaultEvents.isNotEmpty,
-                                    canEdit: couple.canEditSharedData,
+                                  child: AppHorizontalPageTransition(
+                                    key: const Key(
+                                      'calendar-detail-content-transition',
+                                    ),
+                                    transitionKey: _detailPageRevision,
+                                    direction: _detailPageDirection,
+                                    duration:
+                                        calendarHorizontalTransitionDuration,
+                                    child: _CalendarDetail(
+                                      selectedDate: _selectedDate,
+                                      today: today,
+                                      hasDefaultEvent:
+                                          selectedDefaultEvents.isNotEmpty,
+                                      canEdit: couple.canEditSharedData,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -420,10 +427,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final selectionGeneration = ++_dateSelectionGeneration;
     final wasExpanded = _viewportState == CalendarViewportState.expanded;
     FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _selectedDate = selectedDate;
-    });
-    _replaceCalendarRoute(selectedDate);
+    final previousDate = _selectedDate;
+    if (previousDate != selectedDate) {
+      _selectDate(
+        selectedDate,
+        direction: previousDate != null && selectedDate.isBefore(previousDate)
+            ? AppHorizontalPageDirection.previous
+            : AppHorizontalPageDirection.next,
+        animateCalendar: !isSameCalendarMonth(selectedDate, _visibleMonth),
+        animateDetail: true,
+      );
+    }
     if (wasExpanded) {
       unawaited(
         _openExpandedDateIfHasContent(selectedDate, selectionGeneration),
@@ -484,11 +498,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
     try {
       if ((target - _scrollController.offset).abs() > 0.5) {
-        await _scrollController.animateTo(
-          target,
-          duration: _viewportSnapDuration,
-          curve: _viewportSnapCurve,
-        );
+        await _animateViewportTo(target);
       }
     } finally {
       if (generation == _gestureGeneration) {
@@ -811,12 +821,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ? gesture.startOffset +
               _viewportMotionController.effectiveScrollDisplacement
         : _scrollController.offset;
-    final decision = metrics.resolveSnap(
-      startState: gesture.startState,
-      startOffset: gesture.startOffset,
-      currentOffset: currentOffset,
-      startedInDetail: gesture.boundary.startedInDetail,
-    );
+    final decision =
+        gesture.cancelled && _viewportMotionController.isViewportTransition
+        ? CalendarViewportSnap(
+            state: gesture.startState,
+            offset: gesture.startOffset,
+          )
+        : metrics.resolveSnap(
+            startState: gesture.startState,
+            startOffset: gesture.startOffset,
+            currentOffset: currentOffset,
+            startedInDetail: gesture.boundary.startedInDetail,
+          );
     if (decision == null) {
       _clearCalendarGesture();
       return;
@@ -834,11 +850,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
     try {
       if ((target - _scrollController.offset).abs() > 0.5) {
-        await _scrollController.animateTo(
-          target,
-          duration: _viewportSnapDuration,
-          curve: _viewportSnapCurve,
-        );
+        await _animateViewportTo(target);
       }
     } finally {
       if (gesture.generation == _gestureGeneration) {
@@ -851,10 +863,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _scrollBoundaryController.clear();
     _viewportMotionController.clear();
   }
+
+  Future<void> _animateViewportTo(double offset) async {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scrollController.jumpTo(offset);
+      return;
+    }
+    await _scrollController.animateTo(
+      offset,
+      duration: _viewportSnapDuration,
+      curve: _viewportSnapCurve,
+    );
+  }
 }
 
 class _CalendarGestureSession {
-  const _CalendarGestureSession({
+  _CalendarGestureSession({
     required this.generation,
     required this.startState,
     required this.startOffset,
@@ -865,6 +889,7 @@ class _CalendarGestureSession {
   final CalendarViewportState startState;
   final double startOffset;
   final CalendarScrollBoundary boundary;
+  bool cancelled = false;
 }
 
 class _CalendarMonthHeader extends StatelessWidget {

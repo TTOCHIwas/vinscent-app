@@ -4,6 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_horizontal_swipe_region.dart';
 
 void main() {
+  testWidgets('입력이 취소되면 임계점 이후에도 날짜를 바꾸지 않는다', (tester) async {
+    var moved = false;
+    await _pump(tester, onSwipeRight: () => moved = true);
+    final gesture = await tester.startGesture(const Offset(80, 150));
+    await gesture.moveBy(const Offset(180, 0));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(moved, isFalse);
+  });
   testWidgets('ignores a short fast horizontal flick', (tester) async {
     var rightSwipeCount = 0;
 

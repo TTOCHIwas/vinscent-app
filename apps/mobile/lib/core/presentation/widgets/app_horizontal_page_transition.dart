@@ -36,6 +36,7 @@ class _AppHorizontalPageTransitionState
   GlobalKey? _outgoingPageKey;
   double? _outgoingHeight;
   late AppHorizontalPageDirection _direction;
+  ({Object key, Widget child, AppHorizontalPageDirection direction})? _pending;
 
   @override
   void initState() {
@@ -59,9 +60,28 @@ class _AppHorizontalPageTransitionState
 
     if (widget.transitionKey == _currentKey) {
       _currentChild = widget.child;
+      _pending = null;
       return;
     }
 
+    if (_controller.isAnimating && !MediaQuery.disableAnimationsOf(context)) {
+      _pending = (
+        key: widget.transitionKey,
+        child: widget.child,
+        direction: widget.direction,
+      );
+      return;
+    }
+
+    _beginTransition(widget.transitionKey, widget.child, widget.direction);
+  }
+
+  void _beginTransition(
+    Object key,
+    Widget child,
+    AppHorizontalPageDirection direction,
+  ) {
+    _pending = null;
     final currentRenderBox = _currentPageKey.currentContext?.findRenderObject();
     _outgoingHeight = currentRenderBox is RenderBox && currentRenderBox.hasSize
         ? currentRenderBox.size.height
@@ -70,9 +90,9 @@ class _AppHorizontalPageTransitionState
     _currentPageKey = GlobalKey();
     _outgoingKey = _currentKey;
     _outgoingChild = _currentChild;
-    _currentKey = widget.transitionKey;
-    _currentChild = widget.child;
-    _direction = widget.direction;
+    _currentKey = key;
+    _currentChild = child;
+    _direction = direction;
 
     final animationsDisabled =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -170,6 +190,11 @@ class _AppHorizontalPageTransitionState
       _outgoingChild = null;
       _outgoingPageKey = null;
       _outgoingHeight = null;
+      final pending = _pending;
+      _pending = null;
+      if (pending != null && pending.key != _currentKey) {
+        _beginTransition(pending.key, pending.child, pending.direction);
+      }
     });
   }
 }

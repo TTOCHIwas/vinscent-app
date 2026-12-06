@@ -4,6 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_horizontal_page_transition.dart';
 
 void main() {
+  testWidgets('연속 이동 중 현재 전환을 유지하고 마지막 요청까지 이어간다', (tester) async {
+    Future<void> page(int number) => _pumpTransition(
+      tester,
+      transitionKey: number,
+      direction: AppHorizontalPageDirection.next,
+      childKey: ValueKey('page-$number'),
+    );
+    await page(1);
+    await page(2);
+    await tester.pump(const Duration(milliseconds: 70));
+    final before = tester.getTopLeft(find.byKey(const ValueKey('page-2'))).dx;
+    await page(3);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('page-2'))).dx,
+      closeTo(before, 1),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('page-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('page-1')), findsNothing);
+    expect(find.byKey(const ValueKey('page-2')), findsNothing);
+  });
   testWidgets(
     'keeps outgoing content at its previous height when the next page is shorter',
     (tester) async {

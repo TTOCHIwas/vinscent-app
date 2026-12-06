@@ -20,6 +20,7 @@ import '../../data/public_holiday.dart';
 import '../calendar_motion.dart';
 import '../calendar_month_layout_metrics.dart';
 import 'calendar_detail_date_header.dart';
+import 'calendar_week_alignment.dart';
 import 'calendar_month_story_cell.dart';
 
 class CalendarResponsiveMonth extends ConsumerWidget {
@@ -192,7 +193,6 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
     final values = metrics.resolve(shrinkOffset);
     final selectedRow = _selectedRow(days);
     final rowPitch = values.rowHeight + values.rowGap;
-    final gridTranslation = -(selectedRow * rowPitch * values.collapseProgress);
     final currentExtent = (maxExtent - shrinkOffset).clamp(
       minExtent,
       maxExtent,
@@ -213,7 +213,7 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
                 values: values,
                 days: days,
                 rowPitch: rowPitch,
-                gridTranslation: gridTranslation,
+                selectedRow: selectedRow,
               ),
             ),
           ),
@@ -249,7 +249,7 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
     required CalendarMonthLayoutValues values,
     required List<DateTime> days,
     required double rowPitch,
-    required double gridTranslation,
+    required int selectedRow,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -290,57 +290,83 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
                   direction: calendarTransitionDirection,
                   duration: calendarHorizontalTransitionDuration,
                   child: ClipRect(
-                    child: Stack(
-                      children: [
-                        for (var index = 0; index < days.length; index++)
-                          Positioned(
-                            left:
-                                values.horizontalPadding +
-                                ((index % DateTime.daysPerWeek) *
-                                    (cellWidth + _columnGap)),
-                            top:
-                                ((index ~/ DateTime.daysPerWeek) * rowPitch) +
-                                gridTranslation,
-                            width: cellWidth,
-                            height: values.rowHeight,
-                            child: _DateCell(
-                              date: days[index],
-                              isCurrentMonth: isSameCalendarMonth(
-                                days[index],
-                                visibleMonth,
-                              ),
-                              isEnabled: _isEnabled(days[index]),
-                              isSelected:
-                                  selectedDate != null &&
-                                  isSameCalendarDate(
-                                    days[index],
-                                    selectedDate!,
-                                  ),
-                              isToday:
-                                  isSameCalendarMonth(
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      minHeight:
+                          ((days.length / DateTime.daysPerWeek).ceil() *
+                          rowPitch),
+                      maxHeight:
+                          ((days.length / DateTime.daysPerWeek).ceil() *
+                          rowPitch),
+                      child: CalendarWeekAlignment(
+                        key: ValueKey(calendarTransitionKey),
+                        row: selectedRow.toDouble(),
+                        rowPitch: rowPitch,
+                        collapseProgress: values.collapseProgress,
+                        reducedMotion: MediaQuery.disableAnimationsOf(context),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            for (var index = 0; index < days.length; index++)
+                              Positioned(
+                                left:
+                                    values.horizontalPadding +
+                                    ((index % DateTime.daysPerWeek) *
+                                        (cellWidth + _columnGap)),
+                                top:
+                                    ((index ~/ DateTime.daysPerWeek) *
+                                    rowPitch),
+                                width: cellWidth,
+                                height: values.rowHeight,
+                                child: _DateCell(
+                                  date: days[index],
+                                  isCurrentMonth: isSameCalendarMonth(
                                     days[index],
                                     visibleMonth,
-                                  ) &&
-                                  _isEnabled(days[index]) &&
-                                  isSameCalendarDate(days[index], currentDate),
-                              summary:
-                                  summaryByDate[calendarDateOnly(days[index])],
-                              events:
-                                  eventsByDate[calendarDateOnly(days[index])] ??
-                                  const [],
-                              defaultEventLabel:
-                                  defaultEventLabels[calendarDateOnly(
-                                    days[index],
-                                  )],
-                              publicHoliday:
-                                  publicHolidays[calendarDateOnly(days[index])],
-                              expandedContentProgress:
-                                  values.expandedContentProgress,
-                              previewCacheExtent: previewCacheExtent,
-                              onPressed: () => onDatePressed(days[index]),
-                            ),
-                          ),
-                      ],
+                                  ),
+                                  isEnabled: _isEnabled(days[index]),
+                                  isSelected:
+                                      selectedDate != null &&
+                                      isSameCalendarDate(
+                                        days[index],
+                                        selectedDate!,
+                                      ),
+                                  isToday:
+                                      isSameCalendarMonth(
+                                        days[index],
+                                        visibleMonth,
+                                      ) &&
+                                      _isEnabled(days[index]) &&
+                                      isSameCalendarDate(
+                                        days[index],
+                                        currentDate,
+                                      ),
+                                  summary:
+                                      summaryByDate[calendarDateOnly(
+                                        days[index],
+                                      )],
+                                  events:
+                                      eventsByDate[calendarDateOnly(
+                                        days[index],
+                                      )] ??
+                                      const [],
+                                  defaultEventLabel:
+                                      defaultEventLabels[calendarDateOnly(
+                                        days[index],
+                                      )],
+                                  publicHoliday:
+                                      publicHolidays[calendarDateOnly(
+                                        days[index],
+                                      )],
+                                  expandedContentProgress:
+                                      values.expandedContentProgress,
+                                  previewCacheExtent: previewCacheExtent,
+                                  onPressed: () => onDatePressed(days[index]),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

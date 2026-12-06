@@ -27,15 +27,19 @@ class _AppHorizontalSwipeRegionState extends State<AppHorizontalSwipeRegion> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Listener(
       behavior: widget.behavior,
-      onHorizontalDragStart: (_) => _dragDistance = 0,
-      onHorizontalDragUpdate: (details) {
-        _dragDistance += details.primaryDelta ?? 0;
-      },
-      onHorizontalDragEnd: (_) => _finishDrag(),
-      onHorizontalDragCancel: _resetDrag,
-      child: widget.child,
+      onPointerCancel: (_) => _resetDrag(),
+      child: GestureDetector(
+        behavior: widget.behavior,
+        onHorizontalDragStart: (_) => _dragDistance = 0,
+        onHorizontalDragUpdate: (details) {
+          _dragDistance += details.primaryDelta ?? 0;
+        },
+        onHorizontalDragEnd: (_) => _finishDrag(),
+        onHorizontalDragCancel: _resetDrag,
+        child: widget.child,
+      ),
     );
   }
 
