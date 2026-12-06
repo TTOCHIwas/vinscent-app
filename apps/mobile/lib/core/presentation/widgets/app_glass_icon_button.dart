@@ -14,6 +14,7 @@ class AppGlassIconButton extends StatelessWidget {
     this.selected = false,
     this.brightness = Brightness.dark,
     this.standalone = false,
+    this.shareBackdrop = false,
   });
 
   final String tooltip;
@@ -23,6 +24,7 @@ class AppGlassIconButton extends StatelessWidget {
   final bool selected;
   final Brightness brightness;
   final bool standalone;
+  final bool shareBackdrop;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +57,11 @@ class AppGlassIconButton extends StatelessWidget {
       ),
     );
     return standalone
-        ? AppGlassSurface(brightness: brightness, child: button)
+        ? AppGlassSurface(
+            brightness: brightness,
+            shareBackdrop: shareBackdrop,
+            child: button,
+          )
         : button;
   }
 }

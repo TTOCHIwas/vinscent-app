@@ -14,6 +14,7 @@ class AppGlassSurface extends StatelessWidget {
     this.brightness = Brightness.light,
     this.material = AppGlassMaterial.regular,
     this.clipChild = true,
+    this.shareBackdrop = false,
   }) : assert(cornerRadius == null || cornerRadius >= 0);
 
   static Future<void> precache() => LiquidGlass.precache();
@@ -23,6 +24,7 @@ class AppGlassSurface extends StatelessWidget {
   final Brightness brightness;
   final AppGlassMaterial material;
   final bool clipChild;
+  final bool shareBackdrop;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,7 @@ class AppGlassSurface extends StatelessWidget {
     } else {
       final clear = material == AppGlassMaterial.clear;
       final layer = LiquidGlassLayer(
+        useBackdropGroup: shareBackdrop,
         settings: clear
             ? LiquidGlassSettings.ios27Clear()
             : LiquidGlassSettings.ios27Regular(brightness: brightness),
