@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_landscape_list_detail.dart';
+
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../core/theme/app_colors.dart';
@@ -133,25 +135,47 @@ class _QuestionHistoryList extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.textMuted,
+    return AppLandscapeListDetail(
       onRefresh: onRefresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        itemCount: history.questions.length,
-        separatorBuilder: (context, index) =>
-            const Divider(height: 1, color: AppColors.settingsDivider),
-        itemBuilder: (context, index) {
-          final question = history.questions[index];
-          return AiDirectQuestionHistoryEntry(
-            key: ValueKey(question.id),
-            entry: question,
-            onDelete: () => onDelete(question.id),
-            onApproveFollowUp: onApproveFollowUp,
-            onDismissFollowUp: onDismissFollowUp,
-          );
-        },
+      entries: [
+        for (final question in history.questions)
+          AppLandscapeEntry(
+            id: question.id,
+            title: question.questionText,
+            detail: ListView(
+              children: [
+                AiDirectQuestionHistoryEntry(
+                  key: ValueKey(question.id),
+                  entry: question,
+                  initiallyExpanded: true,
+                  onDelete: () => onDelete(question.id),
+                  onApproveFollowUp: onApproveFollowUp,
+                  onDismissFollowUp: onDismissFollowUp,
+                ),
+              ],
+            ),
+          ),
+      ],
+      fallback: RefreshIndicator(
+        color: AppColors.textMuted,
+        onRefresh: onRefresh,
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          itemCount: history.questions.length,
+          separatorBuilder: (context, index) =>
+              const Divider(height: 1, color: AppColors.settingsDivider),
+          itemBuilder: (context, index) {
+            final question = history.questions[index];
+            return AiDirectQuestionHistoryEntry(
+              key: ValueKey(question.id),
+              entry: question,
+              onDelete: () => onDelete(question.id),
+              onApproveFollowUp: onApproveFollowUp,
+              onDismissFollowUp: onDismissFollowUp,
+            );
+          },
+        ),
       ),
     );
   }

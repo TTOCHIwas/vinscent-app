@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_landscape_list_detail.dart';
+
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../core/theme/app_colors.dart';
@@ -182,39 +184,68 @@ class _MemoryList extends StatelessWidget {
         .where((memory) => memory.scope == AiMemoryScope.couple)
         .toList(growable: false);
 
-    return RefreshIndicator(
-      color: AppColors.textMuted,
+    return AppLandscapeListDetail(
       onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          if (pendingMemories.isNotEmpty) ...[
-            AiMemorySection(
-              key: const Key('ai-memory-pending-section'),
-              memories: pendingMemories,
-              pendingReviewCount: dashboard.progress.myPendingReviewCount,
-              onDecision: onDecision,
+      entries: [
+        for (final memory in [...pendingMemories, ...confirmedMemories])
+          AppLandscapeEntry(
+            id: memory.id,
+            title: memory.statement,
+            detail: ListView(
+              children: [
+                if (memory.canConfirm)
+                  AiMemorySection(memories: [memory], onDecision: onDecision)
+                else
+                  _MemoryGroup(
+                    title: memory.scope == AiMemoryScope.couple
+                        ? '둘에 대해'
+                        : memory.isMine
+                        ? '너에 대해'
+                        : '상대에 대해',
+                    memories: [memory],
+                  ),
+              ],
             ),
-            if (confirmedMemories.isNotEmpty) const SizedBox(height: 36),
-          ],
-          if (myMemories.isNotEmpty)
-            _MemoryGroup(title: '너에 대해', memories: myMemories),
-          if (partnerMemories.isNotEmpty) ...[
-            if (myMemories.isNotEmpty) const SizedBox(height: 28),
-            _MemoryGroup(title: '상대에 대해', memories: partnerMemories),
-          ],
-          if (coupleMemories.isNotEmpty) ...[
-            if (myMemories.isNotEmpty || partnerMemories.isNotEmpty)
-              const SizedBox(height: 28),
-            _MemoryGroup(title: '둘에 대해', memories: coupleMemories),
-          ],
-          const SizedBox(height: 36),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: AiLearningStopButton(key: Key('ai-learning-stop')),
           ),
-        ],
+      ],
+      footer: const Align(
+        alignment: Alignment.centerLeft,
+        child: AiLearningStopButton(key: Key('ai-learning-stop')),
+      ),
+      fallback: RefreshIndicator(
+        color: AppColors.textMuted,
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            if (pendingMemories.isNotEmpty) ...[
+              AiMemorySection(
+                key: const Key('ai-memory-pending-section'),
+                memories: pendingMemories,
+                pendingReviewCount: dashboard.progress.myPendingReviewCount,
+                onDecision: onDecision,
+              ),
+              if (confirmedMemories.isNotEmpty) const SizedBox(height: 36),
+            ],
+            if (myMemories.isNotEmpty)
+              _MemoryGroup(title: '너에 대해', memories: myMemories),
+            if (partnerMemories.isNotEmpty) ...[
+              if (myMemories.isNotEmpty) const SizedBox(height: 28),
+              _MemoryGroup(title: '상대에 대해', memories: partnerMemories),
+            ],
+            if (coupleMemories.isNotEmpty) ...[
+              if (myMemories.isNotEmpty || partnerMemories.isNotEmpty)
+                const SizedBox(height: 28),
+              _MemoryGroup(title: '둘에 대해', memories: coupleMemories),
+            ],
+            const SizedBox(height: 36),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: AiLearningStopButton(key: Key('ai-learning-stop')),
+            ),
+          ],
+        ),
       ),
     );
   }

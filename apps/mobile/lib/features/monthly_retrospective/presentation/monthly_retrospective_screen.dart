@@ -1,3 +1,4 @@
+import '../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 
 import 'dart:async';
@@ -233,7 +234,12 @@ class MonthlyRetrospectiveScreenState
                     builder: (context, constraints) {
                       final bottomClearance = MediaQuery.paddingOf(context)
                           .bottom;
-                      return SingleChildScrollView(
+                      final split =
+                          AppLandscapeLayout.of(context)
+                                  .panes(constraints.biggest) !=
+                              null &&
+                          data.gallery.isNotEmpty;
+                      final content = SingleChildScrollView(
                         key: PageStorageKey(
                           'monthly-retrospective-${data.month}',
                         ),
@@ -260,6 +266,7 @@ class MonthlyRetrospectiveScreenState
                                   0,
                                   constraints.maxHeight - bottomClearance - 24,
                                 ),
+                                showPhotos: !split,
                               ),
                               if (data.conversation
                                   case final conversation?) ...[
@@ -299,6 +306,21 @@ class MonthlyRetrospectiveScreenState
                           ],
                         ),
                       );
+                      if (!split) return content;
+                      return AppLandscapePanes(
+                        primary: MonthlyCardScatter(
+                          cards: selectMonthlyScatterCards(data.gallery),
+                          compact: true,
+                          onOpenCard: _openCard,
+                          onOpenWithTransition: (entry, tag, url) => _openCard(
+                            entry,
+                            transitionTag: tag,
+                            previewUrl: url,
+                          ),
+                        ),
+                        secondary: content,
+                        fallback: content,
+                      );
                     },
                   ),
                 ),
@@ -325,70 +347,71 @@ class MonthlyRetrospectiveScreenState
     ],
   );
 
-  Widget _overview(MonthlyRetrospective data, double viewportHeight) =>
-      MonthlyOverviewLayout(
-        key: const Key('monthly-overview'),
-        viewportHeight: viewportHeight,
-        spaceAbove: _contentTopSpacing,
-        photos: data.gallery.isEmpty
-            ? null
-            : MonthlyCardScatter(
-                cards: selectMonthlyScatterCards(data.gallery),
-                compact: true,
-                onOpenCard: _openCard,
-                onOpenWithTransition: (entry, tag, url) =>
-                    _openCard(entry, transitionTag: tag, previewUrl: url),
-              ),
-        information: Column(
-          key: const Key('monthly-overview-information'),
-          mainAxisSize: MainAxisSize.min,
+  Widget _overview(
+    MonthlyRetrospective data,
+    double viewportHeight, {
+    bool showPhotos = true,
+  }) => MonthlyOverviewLayout(
+    key: const Key('monthly-overview'),
+    viewportHeight: viewportHeight,
+    spaceAbove: _contentTopSpacing,
+    photos: !showPhotos || data.gallery.isEmpty
+        ? null
+        : MonthlyCardScatter(
+            cards: selectMonthlyScatterCards(data.gallery),
+            compact: true,
+            onOpenCard: _openCard,
+            onOpenWithTransition: (entry, tag, url) =>
+                _openCard(entry, transitionTag: tag, previewUrl: url),
+          ),
+    information: Column(
+      key: const Key('monthly-overview-information'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            data.title,
+            key: const Key('monthly-overview-title'),
+            style: AppTextStyles.contentTitle,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          key: const Key('monthly-overview-statistics'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                data.title,
-                key: const Key('monthly-overview-title'),
-                style: AppTextStyles.contentTitle,
-              ),
+            _stat('${data.recordedDays}일', '기록한 날'),
+            _stat(
+              data.cardCountComplete ? '${data.cardCount}개' : '집계 불가',
+              '남긴 카드',
             ),
-            const SizedBox(height: 24),
-            Row(
-              key: const Key('monthly-overview-statistics'),
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _stat('${data.recordedDays}일', '기록한 날'),
-                _stat(
-                  data.cardCountComplete ? '${data.cardCount}개' : '집계 불가',
-                  '남긴 카드',
-                ),
-                _stat('${data.completedQuestions}개', '함께 답한 질문'),
-              ],
-            ),
-            const SizedBox(height: 32),
-            AiCharacterSpeechRow(
-              key: const Key('monthly-overview-summary'),
-              speechText:
-                  data.summary ??
-                  '지난달 ${data.recordedDays}일에 기록을 남겼어. 함께 남긴 이야기를 돌아볼까?',
-              showGeneratedIndicator: data.summary != null,
-              onGeneratedIndicatorPressed: data.summary == null
-                  ? null
-                  : () => _reportAi(data.reflection!.id),
-            ),
-            if (data.needsGeneration) _generationAction(),
-            if (_generationFailure != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _generationFailure!,
-                style: AppTextStyles.homeBody.copyWith(
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
+            _stat('${data.completedQuestions}개', '함께 답한 질문'),
           ],
         ),
-      );
+        const SizedBox(height: 32),
+        AiCharacterSpeechRow(
+          key: const Key('monthly-overview-summary'),
+          speechText:
+              data.summary ??
+              '지난달 ${data.recordedDays}일에 기록을 남겼어. 함께 남긴 이야기를 돌아볼까?',
+          showGeneratedIndicator: data.summary != null,
+          onGeneratedIndicatorPressed: data.summary == null
+              ? null
+              : () => _reportAi(data.reflection!.id),
+        ),
+        if (data.needsGeneration) _generationAction(),
+        if (_generationFailure != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _generationFailure!,
+            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+          ),
+        ],
+      ],
+    ),
+  );
 
   Widget _stat(String value, String label) => Expanded(
     child: Column(

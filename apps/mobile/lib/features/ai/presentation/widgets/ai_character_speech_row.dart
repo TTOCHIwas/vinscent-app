@@ -1,3 +1,5 @@
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -82,7 +84,11 @@ class AiCharacterSpeechRow extends StatelessWidget {
     );
 
     return CharacterSpeechRow(
-      maximumContentWidth: maximumContentWidth,
+      maximumContentWidth:
+          AppLandscapeLayout.of(context).isLandscape &&
+              maximumContentWidth < 600
+          ? 600
+          : maximumContentWidth,
       expandMessage: true,
       messageLeadingExtent: showGeneratedIndicator
           ? AiGeneratedContent.leadingExtent

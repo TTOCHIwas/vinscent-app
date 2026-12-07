@@ -1,3 +1,4 @@
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../../core/presentation/widgets/app_sheet_content.dart';
 
 import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
@@ -36,54 +37,84 @@ class AiLearningDashboardView extends ConsumerWidget {
     if (dashboard.progress.isEnabled &&
         dashboard.progress.personalizationStatus ==
             AiPersonalizationStatus.ready) {
-      return AiDirectQuestionComposer(
+      final composer = AiDirectQuestionComposer(
         controller: directQuestionComposerController,
+      );
+      return AppLandscapePanes(
+        primaryFraction: .32,
+        primary: ListView(
+          children: [
+            _LearningProgressSection(progress: dashboard.progress),
+            const SizedBox(height: 32),
+            _ConsentSection(progress: dashboard.progress),
+          ],
+        ),
+        secondary: composer,
+        fallback: composer,
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.textMuted,
-      onRefresh: () =>
-          ref.read(aiLearningControllerProvider.notifier).refresh(),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 128),
-        children: [
-          if (!dashboard.progress.foundationComplete) ...[
-            _LearningProgressSection(progress: dashboard.progress),
-            const SizedBox(height: 32),
-          ],
-          if (!dashboard.progress.foundationComplete ||
-              !dashboard.progress.isEnabled)
-            _ConsentSection(progress: dashboard.progress),
-          if (dashboard.progress.isEnabled) ...[
-            if (!dashboard.progress.foundationComplete) ...[
-              const SizedBox(height: 40),
-              _FocusedQuestionSection(dashboard: dashboard),
-              const SizedBox(height: 40),
-            ] else ...[
-              const SizedBox(height: 16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final split =
+            AppLandscapeLayout.of(context).panes(constraints.biggest) != null;
+        final content = RefreshIndicator(
+          color: AppColors.textMuted,
+          onRefresh: () =>
+              ref.read(aiLearningControllerProvider.notifier).refresh(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 128),
+            children: [
+              if (!split && !dashboard.progress.foundationComplete) ...[
+                _LearningProgressSection(progress: dashboard.progress),
+                const SizedBox(height: 32),
+              ],
+              if (!split &&
+                  (!dashboard.progress.foundationComplete ||
+                      !dashboard.progress.isEnabled))
+                _ConsentSection(progress: dashboard.progress),
+              if (dashboard.progress.isEnabled) ...[
+                if (!dashboard.progress.foundationComplete) ...[
+                  const SizedBox(height: 40),
+                  _FocusedQuestionSection(dashboard: dashboard),
+                  const SizedBox(height: 40),
+                ] else ...[
+                  const SizedBox(height: 16),
+                ],
+                _PersonalizationSection(
+                  progress: dashboard.progress,
+                  memories: dashboard.memories,
+                  onDecision: (memory, decision) => _runAction(
+                    context,
+                    () => ref
+                        .read(aiLearningControllerProvider.notifier)
+                        .confirmMemory(memoryId: memory.id, decision: decision),
+                  ),
+                ),
+                if (dashboard.progress.foundationComplete) ...[
+                  const SizedBox(height: 32),
+                  _ConsentSection(
+                    progress: dashboard.progress,
+                    showEnabledStatus: false,
+                  ),
+                ],
+              ],
             ],
-            _PersonalizationSection(
-              progress: dashboard.progress,
-              memories: dashboard.memories,
-              onDecision: (memory, decision) => _runAction(
-                context,
-                () => ref
-                    .read(aiLearningControllerProvider.notifier)
-                    .confirmMemory(memoryId: memory.id, decision: decision),
-              ),
-            ),
-            if (dashboard.progress.foundationComplete) ...[
+          ),
+        );
+        return AppLandscapePanes(
+          primary: ListView(
+            children: [
+              _LearningProgressSection(progress: dashboard.progress),
               const SizedBox(height: 32),
-              _ConsentSection(
-                progress: dashboard.progress,
-                showEnabledStatus: false,
-              ),
+              _ConsentSection(progress: dashboard.progress),
             ],
-          ],
-        ],
-      ),
+          ),
+          secondary: content,
+          fallback: content,
+        );
+      },
     );
   }
 }

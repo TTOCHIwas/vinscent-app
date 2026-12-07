@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/app_keyboard_accessory.dart';
 import '../../../../core/presentation/layout/app_portrait_layout.dart';
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -100,11 +101,13 @@ class _DirectQuestionComposerContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final latestQuestion = history.questions.firstOrNull;
     final keyboardVisible = AppKeyboardVisibility.of(context);
-    final bottomNavigationClearance = AppBottomBar.layoutHeightFor(
-      height: AppShell.bottomBarHeight,
-      platform: Theme.of(context).platform,
-      bottomInset: MediaQuery.viewPaddingOf(context).bottom,
-    );
+    final bottomNavigationClearance = AppLandscapeLayout.of(context).isLandscape
+        ? 0.0
+        : AppBottomBar.layoutHeightFor(
+            height: AppShell.bottomBarHeight,
+            platform: Theme.of(context).platform,
+            bottomInset: MediaQuery.viewPaddingOf(context).bottom,
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {

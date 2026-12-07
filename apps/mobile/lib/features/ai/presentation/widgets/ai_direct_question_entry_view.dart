@@ -62,10 +62,12 @@ class AiDirectQuestionHistoryEntry extends StatefulWidget {
     required this.onDelete,
     required this.onApproveFollowUp,
     required this.onDismissFollowUp,
+    this.initiallyExpanded = false,
   });
 
   final AiDirectQuestionEntry entry;
   final VoidCallback onDelete;
+  final bool initiallyExpanded;
   final Future<void> Function(String questionId) onApproveFollowUp;
   final Future<void> Function(String questionId) onDismissFollowUp;
 
@@ -76,7 +78,7 @@ class AiDirectQuestionHistoryEntry extends StatefulWidget {
 
 class _AiDirectQuestionHistoryEntryState
     extends State<AiDirectQuestionHistoryEntry> {
-  bool _isExpanded = false;
+  late bool _isExpanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
