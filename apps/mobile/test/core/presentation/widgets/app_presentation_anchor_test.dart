@@ -8,6 +8,56 @@ import 'package:vinscent/core/presentation/widgets/app_glass_bottom_sheet.dart';
 import 'package:vinscent/core/presentation/widgets/app_confirmation_dialog.dart';
 
 void main() {
+  testWidgets(
+    'nested portrait-sized pane still uses its landscape window anchor',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      Offset? observed;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              displayFeatures: [
+                const ui.DisplayFeature(
+                  bounds: Rect.fromLTWH(610, 0, 20, 790),
+                  type: ui.DisplayFeatureType.hinge,
+                  state: ui.DisplayFeatureState.postureHalfOpened,
+                ),
+              ],
+            ),
+            child: AppPresentationAnchorScope(child: child!),
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(size: const Size(600, 790), displayFeatures: []),
+                child: Builder(
+                  builder: (paneContext) => Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const Key('nested'),
+                      onPressed: () =>
+                          observed = appPresentationAnchor(paneContext),
+                      child: const Text('열기'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('nested')));
+      expect(observed, isNotNull);
+      expect(observed!.dx, greaterThan(630));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final confirmation in [false, true]) {
     testWidgets(
       'right pane opens the ${confirmation ? 'confirmation' : 'sheet'} on the same side',

@@ -45,7 +45,9 @@ class _AppPresentationAnchorScopeState
 }
 
 Offset? appPresentationAnchor(BuildContext context) {
-  final media = MediaQuery.of(context);
+  final scope = context
+      .findAncestorStateOfType<_AppPresentationAnchorScopeState>();
+  final media = MediaQuery.of(scope?.context ?? context);
   if (media.size.width <= media.size.height || media.displayFeatures.isEmpty) {
     return null;
   }
