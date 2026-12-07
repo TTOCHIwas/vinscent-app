@@ -10,6 +10,7 @@ import '../../../core/presentation/navigation/app_shared_element.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../core/presentation/widgets/app_action_button.dart';
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_action_tone.dart';
@@ -382,7 +383,10 @@ class _QuestionDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomNavigationClearance = MediaQuery.paddingOf(context).bottom;
+    final bottomNavigationClearance = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      ShellFloatingDockScope.bottomOf(context),
+    );
     final cardPair = _QuestionAnswerCardPair.fromCards(
       cards,
       currentUserId: currentUserId,
@@ -407,7 +411,12 @@ class _QuestionDetailContent extends StatelessWidget {
     );
     return AppLandscapePanes(
       primary: SingleChildScrollView(child: contextContent),
-      secondary: SingleChildScrollView(child: child),
+      secondary: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: ShellFloatingDockScope.bottomOf(context),
+        ),
+        child: child,
+      ),
       fallback: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           12,

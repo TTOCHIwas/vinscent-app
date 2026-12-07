@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../../core/presentation/widgets/app_sheet_content.dart';
 
@@ -7,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../../core/presentation/widgets/app_action_button.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -64,7 +67,12 @@ class AiLearningDashboardView extends ConsumerWidget {
               ref.read(aiLearningControllerProvider.notifier).refresh(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 128),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              16,
+              24,
+              math.max(128, ShellFloatingDockScope.bottomOf(context)),
+            ),
             children: [
               if (!split && !dashboard.progress.foundationComplete) ...[
                 _LearningProgressSection(progress: dashboard.progress),

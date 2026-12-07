@@ -16,6 +16,8 @@ import 'package:vinscent/features/ai/presentation/widgets/ai_direct_question_key
 import 'package:vinscent/features/characters/presentation/widgets/couple_character_avatar.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
+import 'package:vinscent/features/shell/presentation/app_shell.dart';
+import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 
 void main() {
   final window = TestWidgetsFlutterBinding.ensureInitialized()
@@ -28,6 +30,28 @@ void main() {
   tearDown(() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
+  });
+
+  testWidgets('landscape input remains usable beside the floating dock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    await _pump(
+      tester,
+      _FakeDirectQuestionRepository(
+        history: _history(questions: [_completedQuestion]),
+      ),
+      withShell: true,
+    );
+    final dock = tester.getRect(find.byType(AppBottomBar));
+    final submit = tester.getRect(
+      find.byKey(const Key('ai-direct-inline-submit')),
+    );
+    expect(submit.overlaps(dock), isFalse);
+    expect(submit.right, lessThan(dock.left));
+    await tester.enterText(find.byType(CupertinoTextField), '오늘의 질문');
+    expect(find.text('오늘의 질문'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tablet portrait widens the answer with the input area', (
@@ -664,6 +688,7 @@ Future<void> _pump(
   TargetPlatform? platform,
   double? bottomViewPadding,
   bool settle = true,
+  bool withShell = false,
 }) async {
   final composerController = AiDirectQuestionComposerController();
   addTearDown(composerController.dispose);
@@ -695,25 +720,27 @@ Future<void> _pump(
             child: child!,
           );
         },
-        home: SizedBox(
-          width: 400,
-          height: 700,
-          child: AppKeyboardDismissScope(
-            child: Scaffold(
-              body: ListenableBuilder(
-                listenable: composerController.focusNode,
-                child: composer,
-                builder: (context, child) => AppKeyboardAccessoryLayout(
-                  isActive: composerController.focusNode.hasFocus,
-                  accessory: AiDirectQuestionKeyboardAccessory(
-                    controller: composerController,
+        home: withShell
+            ? AppShell(location: '/ai', child: composer)
+            : SizedBox(
+                width: 400,
+                height: 700,
+                child: AppKeyboardDismissScope(
+                  child: Scaffold(
+                    body: ListenableBuilder(
+                      listenable: composerController.focusNode,
+                      child: composer,
+                      builder: (context, child) => AppKeyboardAccessoryLayout(
+                        isActive: composerController.focusNode.hasFocus,
+                        accessory: AiDirectQuestionKeyboardAccessory(
+                          controller: composerController,
+                        ),
+                        child: child!,
+                      ),
+                    ),
                   ),
-                  child: child!,
                 ),
               ),
-            ),
-          ),
-        ),
       ),
     ),
   );

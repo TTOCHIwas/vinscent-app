@@ -72,6 +72,41 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
+  testWidgets(
+    'landscape floating dock keeps the body full width and touches outside pass through',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pumpApp(
+        tester,
+        question: _dailyQuestion,
+        todayAnswerState: myAnswerOnlyState(),
+        stubRecordingOverview: true,
+      );
+      final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+      router.go('/calendar?date=2026-05-30');
+      await tester.pumpAndSettle();
+      final calendar = tester.getRect(find.byType(CalendarScreen));
+      final dock = tester.getRect(find.byType(AppBottomBar));
+      expect(calendar.width, 1240);
+      expect(dock.bottom, greaterThan(750));
+      expect(dock.right, lessThanOrEqualTo(1240));
+      expect(dock.top, greaterThan(500));
+      final selected = _selectedCalendarDate(tester);
+      final detail = tester.getRect(
+        find.byKey(const Key('calendar-landscape-detail')),
+      );
+      await tester.dragFrom(
+        Offset(detail.center.dx, dock.top - 40),
+        const Offset(-220, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        _selectedCalendarDate(tester),
+        selected.add(const Duration(days: 1)),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'home icon returns to root after a previously opened question and retains calendar date',

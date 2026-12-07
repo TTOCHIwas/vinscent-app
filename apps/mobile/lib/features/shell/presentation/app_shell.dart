@@ -10,6 +10,7 @@ import '../../../core/presentation/layout/app_landscape_layout.dart';
 import '../application/app_attention_summary.dart';
 import '../application/shell_navigation_guard.dart';
 import 'widgets/app_bottom_bar.dart';
+import 'widgets/shell_floating_dock_scope.dart';
 import 'widgets/shell_bottom_bar_visibility_notification.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -58,14 +59,15 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.paddingOf(context).top;
+    final media = MediaQuery.of(context);
+    final topInset = media.padding.top;
     final showBottomBar = !widget._hidesBottomBar;
     final landscape =
         AppLandscapeLayout.of(context).isLandscape &&
         widget.location != '/home';
-    final showSideBar = landscape && showBottomBar;
+    final useFloatingDock = landscape && showBottomBar;
     final isBottomBarHidden =
-        !showSideBar &&
+        !useFloatingDock &&
         showBottomBar &&
         widget.location == '/calendar' &&
         _isBottomBarRequestedHidden;
@@ -77,7 +79,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: ExcludeSemantics(
           excluding: isBottomBarHidden,
           child: AppBottomBar(
-            vertical: showSideBar,
+            vertical: useFloatingDock,
             height: AppShell.bottomBarHeight,
             currentLocation: widget.location,
             showHomeAttention:
@@ -94,7 +96,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
 
-    final bottomNavigationBar = !showBottomBar || showSideBar
+    final bottomNavigationBar = !showBottomBar || useFloatingDock
         ? null
         : AnimatedSlide(
             key: const Key('shell-bottom-bar-motion'),
@@ -127,42 +129,69 @@ class _AppShellState extends ConsumerState<AppShell> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        extendBody: showBottomBar && !showSideBar,
-        body: NotificationListener<ShellBottomBarVisibilityNotification>(
-          onNotification: _handleBottomBarVisibilityNotification,
-          child: landscape
-              ? SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: topInset),
-                    child: Row(
-                      children: [
-                        Expanded(child: widget.child),
-                        if (showSideBar)
-                          _ShellSideBar(
-                            key: const Key('shell-side-bar'),
-                            child: widget.observeAttention
-                                ? Consumer(
-                                    builder: (context, ref, _) =>
-                                        buildBottomBarContent(
-                                          ref.watch(
-                                            appAttentionSummaryProvider,
-                                          ),
-                                        ),
-                                  )
-                                : buildBottomBarContent(null),
+        extendBody: showBottomBar && !useFloatingDock,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
+                ? ShellFloatingDockLayout.rectFor(media, constraints.biggest)
+                : Rect.zero;
+            final body =
+                NotificationListener<ShellBottomBarVisibilityNotification>(
+                  onNotification: _handleBottomBarVisibilityNotification,
+                  child: landscape
+                      ? SafeArea(
+                          top: false,
+                          bottom: false,
+                          child: Padding(
+                            padding: EdgeInsets.only(top: topInset),
+                            child: widget.child,
                           ),
-                      ],
+                        )
+                      : Column(
+                          children: [
+                            SizedBox(
+                              height: math.max(AppShell.topMinHeight, topInset),
+                            ),
+                            Expanded(child: widget.child),
+                          ],
+                        ),
+                );
+            return ShellFloatingDockScope(
+              bottomClearance: dockRect.isEmpty
+                  ? 0
+                  : constraints.maxHeight -
+                        dockRect.top +
+                        ShellFloatingDockLayout.margin,
+              trailingClearance: dockRect.isEmpty
+                  ? 0
+                  : constraints.maxWidth -
+                        dockRect.left +
+                        ShellFloatingDockLayout.margin,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  body,
+                  if (!dockRect.isEmpty)
+                    Positioned.fromRect(
+                      key: const Key('shell-floating-dock'),
+                      rect: dockRect,
+                      child: ClipRect(
+                        child: SingleChildScrollView(
+                          child: widget.observeAttention
+                              ? Consumer(
+                                  builder: (context, ref, _) =>
+                                      buildBottomBarContent(
+                                        ref.watch(appAttentionSummaryProvider),
+                                      ),
+                                )
+                              : buildBottomBarContent(null),
+                        ),
+                      ),
                     ),
-                  ),
-                )
-              : Column(
-                  children: [
-                    SizedBox(height: math.max(AppShell.topMinHeight, topInset)),
-                    Expanded(child: widget.child),
-                  ],
-                ),
+                ],
+              ),
+            );
+          },
         ),
         bottomNavigationBar: bottomNavigationBar,
       ),
@@ -201,37 +230,4 @@ class _AppShellState extends ConsumerState<AppShell> {
       initialLocation: index == 0 || shell.currentIndex == index,
     );
   }
-}
-
-class _ShellSideBar extends StatelessWidget {
-  const _ShellSideBar({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 84,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final media = MediaQuery.of(context);
-        final layout = AppLandscapeLayout(
-          viewport: media.size,
-          features: media.displayFeatures,
-          origin: Offset(
-            media.size.width - 84 - media.padding.right,
-            media.padding.top,
-          ),
-        );
-        final region = layout
-            .safeRegion(Size(84, constraints.maxHeight))
-            .deflate(6);
-        return Stack(
-          children: [
-            Positioned.fromRect(
-              rect: region,
-              child: Center(child: SingleChildScrollView(child: child)),
-            ),
-          ],
-        );
-      },
-    ),
-  );
 }

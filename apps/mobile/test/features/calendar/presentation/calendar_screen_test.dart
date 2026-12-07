@@ -19,6 +19,8 @@ import 'package:vinscent/features/calendar/presentation/widgets/calendar_detail_
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_card_preview.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_event_indicator.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_story_cell.dart';
+import 'package:vinscent/features/calendar/presentation/calendar_screen.dart';
+import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_month_summary_day.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_status.dart';
@@ -68,6 +70,37 @@ void main() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
   });
+
+  for (final size in [const Size(1240, 790), const Size(740, 400)]) {
+    testWidgets('quick event input stays clear of floating dock in $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      await pumpCalendar(
+        tester,
+        repository: FakeStoryLoopReadRepository(),
+        initialDate: DateTime(2026, 5, 31),
+        withShell: true,
+      );
+      final composer = find.byKey(const Key('calendar-quick-event-composer'));
+      if (composer.evaluate().isEmpty) {
+        await tester.drag(
+          find.byKey(const Key('calendar-scroll-view')),
+          const Offset(0, 1000),
+        );
+        await tester.pumpAndSettle();
+      }
+      final dock = tester.getRect(find.byType(AppBottomBar));
+      expect(tester.getRect(find.byType(CalendarScreen)).width, size.width);
+      expect(tester.getRect(composer).overlaps(dock), isFalse);
+      await tester.enterText(
+        find.byKey(const Key('calendar-quick-event-input')),
+        '오후 7시 약속',
+      );
+      expect(find.text('오후 7시 약속'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'landscape selection keeps the month and moves the quick draft through rotation',

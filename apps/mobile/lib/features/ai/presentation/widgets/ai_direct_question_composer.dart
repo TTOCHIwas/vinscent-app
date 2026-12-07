@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../../core/presentation/widgets/app_keyboard_accessory.dart';
 import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/presentation/layout/app_landscape_layout.dart';
@@ -133,7 +134,11 @@ class _DirectQuestionComposerContent extends StatelessWidget {
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.manual,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
+                        padding: EdgeInsets.only(
+                          bottom: latestQuestion == null
+                              ? 0
+                              : ShellFloatingDockScope.bottomOf(context),
+                        ),
                         children: [
                           GestureDetector(
                             key: const Key('ai-direct-question-content'),
@@ -185,11 +190,16 @@ class _DirectQuestionComposerContent extends StatelessWidget {
                   },
                 ),
               ),
-              AiDirectQuestionInputDock(
-                controller: controller,
-                remainingCount: history.remainingCount,
-                keyboardVisible: keyboardVisible,
-                bottomNavigationClearance: bottomNavigationClearance,
+              Padding(
+                padding: EdgeInsets.only(
+                  right: ShellFloatingDockScope.trailingOf(context),
+                ),
+                child: AiDirectQuestionInputDock(
+                  controller: controller,
+                  remainingCount: history.remainingCount,
+                  keyboardVisible: keyboardVisible,
+                  bottomNavigationClearance: bottomNavigationClearance,
+                ),
               ),
             ],
           ),

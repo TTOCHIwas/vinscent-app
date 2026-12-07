@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_glass_surface.dart';
 import 'shell_tab.dart';
+import 'shell_floating_dock_scope.dart';
 
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
@@ -63,13 +64,13 @@ class AppBottomBar extends StatelessWidget {
 
     return SizedBox(
       height: vertical
-          ? 196
+          ? ShellFloatingDockLayout.height
           : layoutHeightFor(
               height: height,
               platform: platform,
               bottomInset: bottomInset,
             ),
-      width: vertical ? 72 : double.infinity,
+      width: vertical ? ShellFloatingDockLayout.width : double.infinity,
       child: Padding(
         padding: vertical
             ? const EdgeInsets.all(6)

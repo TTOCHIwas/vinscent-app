@@ -14,6 +14,7 @@ import '../../story_loops/data/story_loop_card_preview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../core/presentation/widgets/app_answer_input.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/app_back_button.dart';
@@ -232,8 +233,10 @@ class MonthlyRetrospectiveScreenState
                 child: AppPortraitContent(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final bottomClearance = MediaQuery.paddingOf(context)
-                          .bottom;
+                      final bottomClearance = math.max(
+                        MediaQuery.paddingOf(context).bottom,
+                        ShellFloatingDockScope.bottomOf(context),
+                      );
                       final split =
                           AppLandscapeLayout.of(context)
                                   .panes(constraints.biggest) !=

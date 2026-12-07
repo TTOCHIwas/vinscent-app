@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../core/presentation/layout/app_landscape_layout.dart';
 
 import '../../../core/date/app_date_policy.dart';
@@ -149,7 +150,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final publicHolidays =
         ref.watch(publicHolidayMonthProvider(_visibleMonth)).asData?.value ??
         const <DateTime, PublicHoliday>{};
-    final bottomNavigationClearance = MediaQuery.paddingOf(context).bottom;
+    final bottomNavigationClearance = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      ShellFloatingDockScope.bottomOf(context),
+    );
     final composerBottomGap = AppBottomBar.bottomGapFor(
       platform: Theme.of(context).platform,
       bottomInset: MediaQuery.viewInsetsOf(context).bottom > 0
@@ -529,7 +533,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       !split)
                     Positioned(
                       left: 18,
-                      right: 18,
+                      right: 18 + ShellFloatingDockScope.trailingOf(context),
                       bottom: composerBottomGap,
                       child: ValueListenableBuilder<CalendarViewportState>(
                         valueListenable: _viewportStateNotifier,

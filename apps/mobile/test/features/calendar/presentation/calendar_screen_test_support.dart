@@ -31,6 +31,7 @@ import 'package:vinscent/features/questions/data/daily_question.dart';
 import 'package:vinscent/features/questions/data/daily_question_answer_state.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
+import 'package:vinscent/features/shell/presentation/app_shell.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_month_summary_day.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_question_detail.dart';
@@ -91,6 +92,7 @@ Future<GoRouter> pumpCalendar(
   List<ui.DisplayFeature> displayFeatures = const [],
   MonthlyRetrospective? retrospective,
   bool settle = true,
+  bool withShell = false,
 }) async {
   final calendarEventRepository = _FakeCalendarEventRepository(
     events: calendarEvents,
@@ -105,15 +107,16 @@ Future<GoRouter> pumpCalendar(
           final routedDate = parseCalendarDate(
             state.uri.queryParameters['date'],
           );
-          return Scaffold(
-            body: routeDate == null
-                ? CalendarScreen(initialDate: initialDate ?? routedDate)
-                : ValueListenableBuilder<DateTime?>(
-                    valueListenable: routeDate,
-                    builder: (context, value, child) =>
-                        CalendarScreen(initialDate: value),
-                  ),
-          );
+          final body = routeDate == null
+              ? CalendarScreen(initialDate: initialDate ?? routedDate)
+              : ValueListenableBuilder<DateTime?>(
+                  valueListenable: routeDate,
+                  builder: (context, value, child) =>
+                      CalendarScreen(initialDate: value),
+                );
+          return withShell
+              ? AppShell(location: '/calendar', child: body)
+              : Scaffold(body: body);
         },
       ),
       GoRoute(
