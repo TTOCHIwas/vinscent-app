@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/date/today_controller.dart';
 import 'package:vinscent/core/presentation/widgets/character_placeholder.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_message.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
+import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/ai/application/ai_question_feedback_provider.dart';
 import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
@@ -23,25 +25,18 @@ import 'package:vinscent/features/questions/presentation/question_route_context.
 import 'package:vinscent/features/questions/presentation/today_question_answer_screen.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
-import 'package:vinscent/features/story_loops/application/today_story_card_stacks_provider.dart';
-import 'package:vinscent/features/story_loops/data/story_card_stack_item.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_card_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_detail.dart';
+import 'package:vinscent/features/story_loops/application/story_loop_detail_provider.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_month_summary_day.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_question_detail.dart';
 import 'package:vinscent/features/story_loops/data/story_loop_read_repository.dart';
 import 'package:vinscent/features/story_loops/data/today_story_loop_summary.dart';
-import 'package:vinscent/features/story_loops/presentation/widgets/story_card_pair_layout.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 import '../../../support/couple_fixtures.dart';
 import '../../../support/story_loop_fixtures.dart';
 import '../../../support/text_finders.dart';
-
-const _storyDetailOverlayKey = Key('story-card-stack-overlay');
-const _storyDetailCloseButtonKey = Key('story-card-stack-close');
-
-Key _storyDetailCardKey(String cardId) => Key('story-card-stack-$cardId');
 
 void main() {
   final window = TestWidgetsFlutterBinding.ensureInitialized()
@@ -55,6 +50,182 @@ void main() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
   });
+
+  for (final size in [
+    const Size(360, 780),
+    const Size(790, 1240),
+    const Size(1240, 790),
+    const Size(740, 400),
+  ]) {
+    testWidgets(
+      'answer scene separates the question and writing surface in $size',
+      (tester) async {
+        tester.view.physicalSize = size;
+        await _pumpRouter(
+          tester,
+          repository: _FakeDailyQuestionAnswerRepository(_emptyAnswerState),
+          initialLocation: '/home/question/edit',
+        );
+        final character = tester.getRect(
+          find.byKey(const Key('question-answer-character')),
+        );
+        final message = tester.getRect(
+          find.byKey(const Key('question-answer-prompt')),
+        );
+        final input = tester.widget<CupertinoTextField>(
+          find.byType(CupertinoTextField),
+        );
+        final inputRect = tester.getRect(find.byType(CupertinoTextField));
+        expect(message.bottom, lessThan(character.top));
+        expect(inputRect.height, greaterThanOrEqualTo(120));
+        final decoration = input.decoration!;
+        expect(decoration.color, AppColors.formSurface);
+        expect(decoration.color!.a, 1);
+        expect(decoration.border, isNotNull);
+        if (size.width > size.height) {
+          expect(character.right, lessThan(inputRect.left));
+        } else {
+          expect(character.top, lessThan(inputRect.top));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'answer keyboard bar uses a plain surface and preserves draft through rotation',
+    (tester) async {
+      tester.view.physicalSize = const Size(790, 1240);
+      await _pumpRouter(
+        tester,
+        repository: _FakeDailyQuestionAnswerRepository(_emptyAnswerState),
+        initialLocation: '/home/question/edit',
+      );
+      await tester.enterText(find.byType(CupertinoTextField), '함께한 하루');
+      await _openAnswerKeyboard(tester);
+      final bar = find.byKey(const Key('answer-save-bar'));
+      expect(
+        find.descendant(of: bar, matching: find.byType(AppGlassSurface)),
+        findsNothing,
+      );
+      expect(find.text('6 / 500'), findsOneWidget);
+      final field = tester.state<EditableTextState>(find.byType(EditableText));
+      tester.view.physicalSize = const Size(1240, 790);
+      await tester.pumpAndSettle();
+      expect(find.text('함께한 하루'), findsOneWidget);
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(field),
+      );
+      expect(tester.getRect(bar).bottom, 490);
+      expect(
+        tester.getRect(find.byType(CupertinoTextField)).height,
+        greaterThanOrEqualTo(120),
+      );
+      expect(
+        find.byKey(const Key('answer-save-action')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final size in [
+    const Size(360, 780),
+    const Size(740, 400),
+    const Size(1240, 790),
+  ]) {
+    testWidgets(
+      'long AI question and large text keep writing accessible with keyboard in $size',
+      (tester) async {
+        tester.view.physicalSize = size;
+        final date = DateTime(2026, 5, 31);
+        final question = DailyQuestion(
+          dailyQuestionId: 'daily-question-id',
+          coupleId: 'couple-id',
+          questionId: 'question-id',
+          questionText:
+              '함께 보낸 하루를 돌아보면서 서로에게 가장 고마웠던 순간과 그때 느꼈던 마음을 천천히 이야기해 볼까요?',
+          questionSource: QuestionSource.ai,
+          questionCategory: 'daily',
+          assignedDate: date,
+          status: DailyQuestionStatus.pending,
+        );
+        await _pumpRouter(
+          tester,
+          repository: _FakeDailyQuestionAnswerRepository(_emptyAnswerState),
+          initialLocation: '/home/question/edit',
+          textScaleFactor: 2,
+          storyLoopDetails: {
+            date: _storyLoopDetailFor(
+              date: date,
+              question: question,
+              answerState: _emptyAnswerState,
+              canAnswerQuestion: true,
+            ),
+          },
+        );
+        final input = find.byType(CupertinoTextField);
+        await tester.ensureVisible(input);
+        await tester.enterText(input, '고마운 하루');
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: size.height < 500 ? 180 : 300,
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(input);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(input).height, greaterThanOrEqualTo(120));
+        expect(find.text('고마운 하루'), findsOneWidget);
+        expect(
+          find.byKey(const Key('answer-save-action')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widget<CharacterSpeechMessage>(
+                find.byKey(const Key('question-answer-prompt')),
+              )
+              .maxLines,
+          isNull,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final route in ['/home/question', '/home/question/edit']) {
+    testWidgets(
+      'question route $route ignores card details and never starts their provider',
+      (tester) async {
+        var cardReads = 0;
+        final date = DateTime(2026, 5, 31);
+        await _pumpRouter(
+          tester,
+          repository: _FakeDailyQuestionAnswerRepository(_emptyAnswerState),
+          initialLocation: route,
+          onLegacyCardRead: () => cardReads++,
+          storyLoopDetails: {
+            date: _storyLoopDetailFor(
+              date: date,
+              question: _dailyQuestion,
+              answerState: _emptyAnswerState,
+              canAnswerQuestion: true,
+              cards: [
+                sampleDetailCard(
+                  id: 'unrelated-card',
+                  authorUserId: _profile.id,
+                ),
+              ],
+            ),
+          },
+        );
+        expect(find.text('today question'), findsOneWidget);
+        expect(find.byType(StoryCardPreviewSurface), findsNothing);
+        expect(cardReads, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   group('TodayQuestionAnswerScreen', () {
     testWidgets('shows readonly empty answer state', (tester) async {
@@ -74,70 +245,6 @@ void main() {
       expect(find.byType(CupertinoTextField), findsNothing);
       expect(find.text('저장'), findsNothing);
     });
-
-    testWidgets(
-      'shows cards above the completed question title in a scrollable detail layout',
-      (tester) async {
-        final repository = _FakeDailyQuestionAnswerRepository(
-          _completedAnswerState,
-        );
-        final targetDate = DateTime(2026, 5, 31);
-
-        await _pumpRouter(
-          tester,
-          repository: repository,
-          storyLoopDetails: {
-            targetDate: _storyLoopDetailFor(
-              date: targetDate,
-              question: _dailyQuestion,
-              answerState: _completedAnswerState,
-              canAnswerQuestion: true,
-              cards: [
-                sampleDetailCard(
-                  id: 'partner-detail-card',
-                  authorUserId: 'partner-id',
-                  submittedAt: DateTime.parse('2026-05-31T09:00:00Z'),
-                ),
-                sampleDetailCard(
-                  id: 'my-detail-card',
-                  authorUserId: _profile.id,
-                  submittedAt: DateTime.parse('2026-05-31T09:10:00Z'),
-                ),
-              ],
-            ),
-          },
-        );
-
-        final myCard = find.byKey(
-          const ValueKey('question-answer-card-my-detail-card'),
-        );
-        final partnerCard = find.byKey(
-          const ValueKey('question-answer-card-partner-detail-card'),
-        );
-        final questionTitle = find.byKey(const Key('question-detail-title'));
-        final scrollView = find.byType(SingleChildScrollView);
-
-        expect(find.byType(StoryCardPreviewSurface), findsNWidgets(2));
-        expect(
-          tester.getSize(myCard).width,
-          StoryCardPairLayout.maximumCardWidth,
-        );
-        expect(
-          tester.getSize(myCard).height,
-          StoryCardPairLayout.maximumCardHeight,
-        );
-        expect(
-          tester.getCenter(myCard).dx,
-          lessThan(tester.getCenter(partnerCard).dx),
-        );
-        expect(
-          tester.getBottomLeft(myCard).dy,
-          lessThan(tester.getTopLeft(questionTitle).dy),
-        );
-        expect(scrollView, findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
 
     testWidgets('shows readonly submitted answer state', (tester) async {
       final repository = _FakeDailyQuestionAnswerRepository(
@@ -162,6 +269,9 @@ void main() {
         safetyReportRepository: safetyRepository,
       );
 
+      await tester.ensureVisible(
+        find.byKey(const Key('partner-answer-report')),
+      );
       await tester.tap(find.byKey(const Key('partner-answer-report')));
       await tester.pumpAndSettle();
       await tester.tap(
@@ -180,46 +290,6 @@ void main() {
           id: 'partner-answer-id',
         ),
       );
-    });
-
-    testWidgets('opens both cards in the shared detail overlay', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _completedAnswerState,
-      );
-      final targetDate = DateTime(2026, 5, 31);
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        storyLoopDetails: {
-          targetDate: _storyLoopDetailFor(
-            date: targetDate,
-            question: _dailyQuestion,
-            answerState: _completedAnswerState,
-            canAnswerQuestion: true,
-            cards: [
-              sampleDetailCard(
-                id: 'partner-detail-card',
-                authorUserId: 'partner-id',
-              ),
-              sampleDetailCard(id: 'my-detail-card', authorUserId: _profile.id),
-            ],
-          ),
-        },
-      );
-
-      for (final cardId in ['my-detail-card', 'partner-detail-card']) {
-        await tester.tap(find.byKey(ValueKey('question-answer-card-$cardId')));
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(_storyDetailOverlayKey), findsOneWidget);
-        expect(find.byKey(_storyDetailCardKey(cardId)), findsOneWidget);
-
-        await tester.tap(find.byKey(_storyDetailCloseButtonKey));
-        await tester.pumpAndSettle();
-      }
     });
 
     testWidgets('hides partner answer before my answer is saved', (
@@ -250,8 +320,11 @@ void main() {
       expect(find.text('상대방 답변'), findsOneWidget);
       expect(find.text('hello'), findsOneWidget);
       expect(find.text('partner answer'), findsOneWidget);
-      expect(find.byKey(const Key('question-detail-title')), findsOneWidget);
-      expect(find.byKey(const Key('question-answer-prompt')), findsNothing);
+      expect(find.byKey(const Key('question-answer-prompt')), findsOneWidget);
+      expect(
+        find.byKey(const Key('question-answer-character')),
+        findsOneWidget,
+      );
       expect(find.byType(CupertinoTextField), findsNothing);
 
       await tester.tap(find.text('내 답변'));
@@ -891,178 +964,66 @@ void main() {
     });
 
     testWidgets(
-      'shows home-sized cards above the horizontal question prompt without page scrolling',
+      'keeps the question and input above the plain keyboard save bar',
       (tester) async {
         final repository = _FakeDailyQuestionAnswerRepository(
           _emptyAnswerState,
         );
-        final targetDate = DateTime(2026, 5, 31);
 
         await _pumpRouter(
           tester,
           repository: repository,
           initialLocation: '/home/question/edit',
-          storyLoopDetails: {
-            targetDate: _storyLoopDetailFor(
-              date: targetDate,
-              question: _dailyQuestion,
-              answerState: _emptyAnswerState,
-              canAnswerQuestion: true,
-              cards: [
-                sampleDetailCard(
-                  id: 'partner-card',
-                  authorUserId: 'partner-id',
-                  submittedAt: DateTime.parse('2026-05-31T09:00:00Z'),
-                ),
-                sampleDetailCard(
-                  id: 'my-card',
-                  authorUserId: _profile.id,
-                  submittedAt: DateTime.parse('2026-05-31T09:10:00Z'),
-                ),
-              ],
-            ),
-          },
         );
+        await _openAnswerKeyboard(tester);
 
-        final myCard = find.byKey(
-          const ValueKey('question-answer-card-my-card'),
-        );
-        final partnerCard = find.byKey(
-          const ValueKey('question-answer-card-partner-card'),
-        );
-        final character = find.byKey(const Key('question-answer-character'));
-        final question = find.byKey(const Key('question-answer-prompt'));
-
-        expect(find.byType(StoryCardPreviewSurface), findsNWidgets(2));
-        final speechMessage = tester.widget<CharacterSpeechMessage>(question);
-        expect(speechMessage.speechText, _dailyQuestion.questionText);
+        expect(find.byType(StoryCardPreviewSurface), findsNothing);
         expect(
-          find.descendant(of: question, matching: find.byType(CustomPaint)),
-          findsNothing,
+          find.byKey(const Key('question-answer-character')),
+          findsOneWidget,
         );
-        expect(
-          tester.getSize(myCard).width,
-          StoryCardPairLayout.maximumCardWidth,
+        expect(find.byKey(const Key('question-answer-prompt')), findsOneWidget);
+        expect(find.byType(CupertinoTextField), findsOneWidget);
+        expect(find.text('저장'), findsNothing);
+        final saveBar = find.byKey(const Key('answer-save-bar'));
+        final characterCount = find.byKey(const Key('answer-character-count'));
+        final saveAction = find.byKey(const Key('answer-save-action'));
+        final characterCountText = find.descendant(
+          of: characterCount,
+          matching: find.text('0 / 500'),
         );
-        expect(
-          tester.getSize(myCard).height,
-          StoryCardPairLayout.maximumCardHeight,
+        final saveIcon = find.descendant(
+          of: saveAction,
+          matching: find.byIcon(Icons.check_rounded),
         );
+        final textFieldRect = tester.getRect(find.byType(CupertinoTextField));
+        final saveBarRect = tester.getRect(saveBar);
+        final screenHeight =
+            tester.view.physicalSize.height / tester.view.devicePixelRatio;
+        final keyboardHeight = 300 / tester.view.devicePixelRatio;
+        expect(saveBar, findsOneWidget);
         expect(
-          tester.getCenter(myCard).dx,
-          lessThan(tester.getCenter(partnerCard).dx),
-        );
-        expect(
-          tester.getBottomLeft(myCard).dy,
-          lessThan(tester.getTopLeft(character).dy),
+          find.descendant(of: saveBar, matching: characterCount),
+          findsOneWidget,
         );
         expect(
-          tester.getCenter(character).dx,
-          lessThan(tester.getCenter(question).dx),
+          find.descendant(of: saveBar, matching: saveAction),
+          findsOneWidget,
         );
+        expect(saveBarRect.top, greaterThanOrEqualTo(textFieldRect.bottom));
+        expect(saveBarRect.bottom, screenHeight - keyboardHeight);
         expect(
-          find.descendant(
-            of: find.byType(TodayQuestionAnswerEditScreen),
-            matching: find.byType(SingleChildScrollView),
-          ),
-          findsNothing,
+          tester.getRect(characterCountText).left,
+          closeTo(textFieldRect.left, 0.5),
+        );
+        expect(saveIcon, findsOneWidget);
+        expect(
+          tester.getRect(saveAction).right,
+          closeTo(textFieldRect.right, 0.5),
         );
         expect(tester.takeException(), isNull);
       },
     );
-
-    testWidgets('collapses cards while the keyboard is visible', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(_emptyAnswerState);
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        initialLocation: '/home/question/edit',
-      );
-      await _openAnswerKeyboard(tester);
-
-      expect(find.byType(StoryCardPreviewSurface), findsNothing);
-      expect(
-        find.byKey(const Key('question-answer-character')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('question-answer-prompt')), findsOneWidget);
-      expect(find.byType(CupertinoTextField), findsOneWidget);
-      expect(find.text('저장'), findsNothing);
-      final saveBar = find.byKey(const Key('answer-save-bar'));
-      final characterCount = find.byKey(const Key('answer-character-count'));
-      final saveAction = find.byKey(const Key('answer-save-action'));
-      final characterCountText = find.descendant(
-        of: characterCount,
-        matching: find.text('0 / 500'),
-      );
-      final saveIcon = find.descendant(
-        of: saveAction,
-        matching: find.byIcon(Icons.check_rounded),
-      );
-      final textFieldRect = tester.getRect(find.byType(CupertinoTextField));
-      final saveBarRect = tester.getRect(saveBar);
-      final screenHeight =
-          tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      final keyboardHeight = 300 / tester.view.devicePixelRatio;
-      expect(saveBar, findsOneWidget);
-      expect(
-        find.descendant(of: saveBar, matching: characterCount),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: saveBar, matching: saveAction),
-        findsOneWidget,
-      );
-      expect(saveBarRect.top, greaterThanOrEqualTo(textFieldRect.bottom));
-      expect(saveBarRect.bottom, screenHeight - keyboardHeight);
-      expect(
-        tester.getRect(characterCountText).left,
-        closeTo(textFieldRect.left, 0.5),
-      );
-      expect(saveIcon, findsOneWidget);
-      expect(
-        tester.getRect(saveAction).right,
-        closeTo(textFieldRect.right, 0.5),
-      );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('opens cards in the shared detail overlay while answering', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(_emptyAnswerState);
-      final targetDate = DateTime(2026, 5, 31);
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        initialLocation: '/home/question/edit',
-        storyLoopDetails: {
-          targetDate: _storyLoopDetailFor(
-            date: targetDate,
-            question: _dailyQuestion,
-            answerState: _emptyAnswerState,
-            canAnswerQuestion: true,
-            cards: [
-              sampleDetailCard(id: 'partner-card', authorUserId: 'partner-id'),
-              sampleDetailCard(id: 'my-card', authorUserId: _profile.id),
-            ],
-          ),
-        },
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey('question-answer-card-my-card')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(_storyDetailOverlayKey), findsOneWidget);
-      expect(find.byKey(_storyDetailCardKey('my-card')), findsOneWidget);
-      expect(find.byType(TodayQuestionAnswerEditScreen), findsOneWidget);
-    });
 
     testWidgets('disables submit for blank answer', (tester) async {
       final repository = _FakeDailyQuestionAnswerRepository(_emptyAnswerState);
@@ -1082,7 +1043,7 @@ void main() {
       final input = tester.widget<CupertinoTextField>(
         find.byType(CupertinoTextField),
       );
-      expect(input.decoration, isNull);
+      expect(input.decoration?.color, AppColors.formSurface);
       expect(input.expands, isTrue);
 
       await tester.tap(find.byKey(const Key('answer-save-action')));
@@ -1325,6 +1286,7 @@ Future<GoRouter> _pumpRouter(
   SafetyReportRepository? safetyReportRepository,
   double textScaleFactor = 1,
   bool settle = true,
+  VoidCallback? onLegacyCardRead,
 }) async {
   tester.view.viewInsets = FakeViewPadding(bottom: viewInsetsBottom);
   addTearDown(tester.view.resetViewInsets);
@@ -1385,6 +1347,13 @@ Future<GoRouter> _pumpRouter(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (onLegacyCardRead != null)
+          storyLoopDetailProvider(null).overrideWith((ref) async {
+            onLegacyCardRead();
+            throw StateError(
+              'Card detail must not be read by the question page',
+            );
+          }),
         todayControllerProvider.overrideWithBuild(
           (ref, notifier) => DateTime(2026, 5, 31),
         ),
@@ -1410,27 +1379,6 @@ Future<GoRouter> _pumpRouter(
         storyLoopReadRepositoryProvider.overrideWithValue(
           resolvedStoryLoopRepository,
         ),
-        storyCardStackProvider.overrideWith((ref, request) async {
-          final detail = await resolvedStoryLoopRepository.fetchDetail(
-            request.date,
-          );
-          final cards = [...?detail?.cards]
-            ..removeWhere((card) => card.authorUserId != request.authorUserId)
-            ..sort(
-              (left, right) => left.submittedAt.compareTo(right.submittedAt),
-            );
-          return [
-            for (var index = 0; index < cards.length; index++)
-              StoryCardStackItem(
-                position: index + 1,
-                card: cards[index],
-                isFeatured: false,
-                canDelete: cards[index].authorUserId == _profile.id,
-                canFeature: cards[index].authorUserId == _profile.id,
-                isRead: true,
-              ),
-          ];
-        }),
         dailyQuestionReadRepositoryProvider.overrideWithValue(
           _StoryLoopBackedDailyQuestionReadRepository(
             today: today,

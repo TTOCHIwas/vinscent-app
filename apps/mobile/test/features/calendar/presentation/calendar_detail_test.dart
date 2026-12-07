@@ -5,7 +5,7 @@ import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_story_card_stack.dart';
 import 'package:vinscent/features/calendar/data/public_holiday.dart';
-import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt_row.dart';
+import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_answer_sections.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_detail_title.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
@@ -129,7 +129,7 @@ void main() {
           tester.getBottomLeft(cardStack).dy,
       closeTo(32, 0.01),
     );
-    expect(find.byType(QuestionAnswerPromptRow), findsNothing);
+    expect(find.byType(QuestionAnswerPrompt), findsNothing);
     expect(find.byKey(const Key('calendar-schedule-section')), findsNothing);
     expect(find.byKey(const Key('calendar-story-section')), findsOneWidget);
     expect(find.text('우리 기록'), findsOneWidget);

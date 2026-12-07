@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/presentation/layout/app_landscape_layout.dart';
 
-import '../../../core/presentation/navigation/app_shared_element.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,17 +19,9 @@ import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../ai/presentation/widgets/ai_question_feedback_section.dart';
-import '../../profile/application/profile_controller.dart';
 import '../../safety/data/safety_report.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import '../../story_loops/application/story_loop_detail_navigation_provider.dart';
-import '../../story_loops/application/story_loop_detail_provider.dart';
-import '../../story_loops/data/story_loop_card_detail.dart';
-import '../../story_loops/data/story_loop_detail_state.dart';
-import '../../story_loops/presentation/widgets/story_card_pair_layout.dart';
-import '../../story_loops/presentation/widgets/story_card_detail_overlay.dart';
-import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
-import '../../story_loops/presentation/widgets/story_card_network_image.dart';
 import '../application/question_answer_submit_controller.dart';
 import '../application/daily_question_detail_provider.dart';
 import '../application/question_detail_provider.dart';
@@ -39,10 +29,9 @@ import '../data/daily_question.dart';
 import '../data/daily_question_answer_state.dart';
 import '../data/question_detail_state.dart';
 import 'question_route_context.dart';
-import 'widgets/question_answer_prompt_row.dart';
+import 'widgets/question_answer_prompt.dart';
 import 'widgets/question_answer_sections.dart';
 import 'widgets/question_detail_header.dart';
-import 'widgets/question_detail_title.dart';
 
 class TodayQuestionAnswerScreen extends ConsumerWidget {
   const TodayQuestionAnswerScreen({
@@ -75,15 +64,7 @@ class TodayQuestionAnswerScreen extends ConsumerWidget {
           data: (state) => state,
         );
     final questionDetail = ref.watch(questionDetailProvider(targetDate));
-    final cards = _cardsFromStoryDetail(
-      ref.watch(storyLoopDetailProvider(targetDate)),
-    );
-    final currentUserId = ref.watch(
-      profileControllerProvider.select(
-        (state) =>
-            state.maybeWhen(data: (profile) => profile?.id, orElse: () => null),
-      ),
-    );
+
     final routeContext = QuestionRouteContext.fromQuestionScreen(
       backLocation: backLocation,
       targetDate: targetDate,
@@ -105,10 +86,6 @@ class TodayQuestionAnswerScreen extends ConsumerWidget {
             onBackPressed: () => _goBack(context, backLocation),
             child: _QuestionDetailContent(
               question: questionState.question,
-              cards: cards,
-              currentUserId: currentUserId,
-              showQuestionAsTitle:
-                  questionState.answerState?.hasBothAnswers ?? false,
               child: Column(
                 children: [
                   QuestionAnswerOverview(
@@ -178,15 +155,6 @@ void _goBack(BuildContext context, String fallbackLocation) {
   context.go(fallbackLocation);
 }
 
-List<StoryLoopCardDetail> _cardsFromStoryDetail(
-  AsyncValue<StoryLoopDetailState> state,
-) {
-  return switch (state.asData?.value) {
-    LoadedStoryLoopDetailState(detail: final detail) => detail.cards,
-    _ => const <StoryLoopCardDetail>[],
-  };
-}
-
 class _QuestionUnavailableMessage extends StatelessWidget {
   const _QuestionUnavailableMessage({required this.reason});
 
@@ -249,15 +217,7 @@ class TodayQuestionAnswerEditScreen extends ConsumerWidget {
     final questionDetail = ref.watch(
       questionDetailProvider(routeContext.targetDate),
     );
-    final cards = _cardsFromStoryDetail(
-      ref.watch(storyLoopDetailProvider(routeContext.targetDate)),
-    );
-    final currentUserId = ref.watch(
-      profileControllerProvider.select(
-        (state) =>
-            state.maybeWhen(data: (profile) => profile?.id, orElse: () => null),
-      ),
-    );
+
     final canPopToQuestion =
         routeContext.source == QuestionRouteSource.home && context.canPop();
 
@@ -290,8 +250,6 @@ class TodayQuestionAnswerEditScreen extends ConsumerWidget {
                 question: questionState.question,
                 answerState: questionState.answerState,
                 routeContext: routeContext,
-                cards: cards,
-                currentUserId: currentUserId,
               ),
             LoadedQuestionDetailState() => _QuestionPageFrame(
               question: questionState.question,
@@ -367,18 +325,9 @@ class _QuestionPageFrame extends StatelessWidget {
 }
 
 class _QuestionDetailContent extends StatelessWidget {
-  const _QuestionDetailContent({
-    required this.question,
-    required this.cards,
-    required this.currentUserId,
-    required this.showQuestionAsTitle,
-    required this.child,
-  });
+  const _QuestionDetailContent({required this.question, required this.child});
 
   final DailyQuestion question;
-  final List<StoryLoopCardDetail> cards;
-  final String? currentUserId;
-  final bool showQuestionAsTitle;
   final Widget child;
 
   @override
@@ -387,30 +336,17 @@ class _QuestionDetailContent extends StatelessWidget {
       MediaQuery.paddingOf(context).bottom,
       ShellFloatingDockScope.bottomOf(context),
     );
-    final cardPair = _QuestionAnswerCardPair.fromCards(
-      cards,
-      currentUserId: currentUserId,
-    );
 
-    final contextContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        if (cardPair.hasCard) ...[
-          _QuestionAnswerCards(cardPair: cardPair, date: question.assignedDate),
-          const SizedBox(height: 24),
-        ],
-        QuestionDetailTitle(
-          questionText: question.questionText,
-          showGeneratedIndicator: _isAiGeneratedQuestion(question),
-          onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
-            context,
-            question,
-          ),
-        ),
-      ],
+    final prompt = QuestionAnswerPrompt(
+      questionText: question.questionText,
+      showGeneratedIndicator: _isAiGeneratedQuestion(question),
+      onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
+        context,
+        question,
+      ),
     );
     return AppLandscapePanes(
-      primary: SingleChildScrollView(child: contextContent),
+      primary: _QuestionSceneViewport(child: prompt),
       secondary: SingleChildScrollView(
         padding: EdgeInsets.only(
           bottom: ShellFloatingDockScope.bottomOf(context),
@@ -425,37 +361,9 @@ class _QuestionDetailContent extends StatelessWidget {
           40 + bottomNavigationClearance,
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (cardPair.hasCard) ...[
-              _QuestionAnswerCards(
-                cardPair: cardPair,
-                date: question.assignedDate,
-              ),
-              SizedBox(height: showQuestionAsTitle ? 28 : 16),
-            ],
-            if (showQuestionAsTitle)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: QuestionDetailTitle(
-                  questionText: question.questionText,
-                  showGeneratedIndicator: _isAiGeneratedQuestion(question),
-                  onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
-                    context,
-                    question,
-                  ),
-                ),
-              )
-            else
-              QuestionAnswerPromptRow(
-                questionText: question.questionText,
-                showGeneratedIndicator: _isAiGeneratedQuestion(question),
-                onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
-                  context,
-                  question,
-                ),
-              ),
-            SizedBox(height: showQuestionAsTitle ? 28 : 16),
+            prompt,
+            const SizedBox(height: 24),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: child,
@@ -467,21 +375,33 @@ class _QuestionDetailContent extends StatelessWidget {
   }
 }
 
+class _QuestionSceneViewport extends StatelessWidget {
+  const _QuestionSceneViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+        child: Center(child: child),
+      ),
+    ),
+  );
+}
+
 class _AnswerForm extends ConsumerStatefulWidget {
   const _AnswerForm({
     super.key,
     required this.question,
     required this.answerState,
     required this.routeContext,
-    required this.cards,
-    required this.currentUserId,
   });
 
   final DailyQuestion question;
   final DailyQuestionAnswerState? answerState;
   final QuestionRouteContext routeContext;
-  final List<StoryLoopCardDetail> cards;
-  final String? currentUserId;
 
   @override
   ConsumerState<_AnswerForm> createState() => _AnswerFormState();
@@ -541,156 +461,94 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
 
   @override
   Widget build(BuildContext context) {
-    final cardPair = _QuestionAnswerCardPair.fromCards(
-      widget.cards,
-      currentUserId: widget.currentUserId,
-    );
     final page = _QuestionPageFrame(
       question: widget.question,
       onBackPressed: () => _goBackToQuestion(context, widget.routeContext),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final layout = AppPortraitLayout.of(context);
-          final cardPairWidth = constraints.maxWidth.clamp(
+          final keyboardVisible = AppKeyboardVisibility.of(context);
+          final compact =
+              keyboardVisible || constraints.maxHeight < _compactLayoutHeight;
+          final topPadding = compact ? 8.0 : 16.0;
+          final spacing = compact ? 8.0 : 16.0;
+          final promptBudget = math.max(
             0.0,
-            layout.cardPairWidth,
+            constraints.maxHeight - topPadding - 12 - spacing - 120,
           );
-          final cardHeight =
-              (cardPairWidth - 16).clamp(0.0, double.infinity) / 2 / .8;
-          final minimumHeight = layout.isTablet && cardPair.hasCard
-              ? cardHeight + layout.characterExtent(96) + 240
-              : _compactLayoutHeight;
-          final compactLayout =
-              constraints.hasBoundedHeight &&
-              constraints.maxHeight < minimumHeight;
-          final prompt = QuestionAnswerPromptRow(
+          final landscape = AppLandscapeLayout.of(context).isLandscape;
+          final prompt = QuestionAnswerPrompt(
             questionText: widget.question.questionText,
-            compact: compactLayout,
+            compact: compact || (!landscape && promptBudget < 260),
             showGeneratedIndicator: _isAiGeneratedQuestion(widget.question),
             onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
               context,
               widget.question,
             ),
           );
-
-          if (AppLandscapeLayout.of(context).isLandscape) {
-            final answer = Column(
-              key: _answerAreaKey,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: AppAnswerInput(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    expands: true,
-                    minLines: null,
-                    maxLines: null,
-                    maxLength: _maxAnswerLength,
-                    enforceMaxLength: false,
-                    hintText: '답변 입력',
+          final answer = Column(
+            key: _answerAreaKey,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: AppAnswerInput(
+                  presentation: AppAnswerInputPresentation.document,
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  expands: true,
+                  minLines: null,
+                  maxLines: null,
+                  maxLength: _maxAnswerLength,
+                  enforceMaxLength: false,
+                  hintText: '답변 입력',
+                ),
+              ),
+              if (_submitErrorMessage case final message?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  style: AppTextStyles.homeCharacterLabel.copyWith(
+                    color: Colors.redAccent,
                   ),
                 ),
-                if (_submitErrorMessage case final message?)
-                  Text(
-                    message,
-                    style: AppTextStyles.homeCharacterLabel.copyWith(
-                      color: Colors.redAccent,
-                    ),
-                  ),
               ],
-            );
-            final contextContent = SingleChildScrollView(
-              child: Column(
-                children: [
-                  prompt,
-                  if (cardPair.hasCard) ...[
-                    const SizedBox(height: 16),
-                    _QuestionAnswerCards(
-                      cardPair: cardPair,
-                      date: widget.question.assignedDate,
-                    ),
-                  ],
-                ],
-              ),
-            );
+            ],
+          );
+          if (landscape) {
+            final contextContent = _QuestionSceneViewport(child: prompt);
             return AppLandscapePanes(
               primary: contextContent,
               secondary: answer,
               minimumPrimaryWidth: 240,
               minimumSecondaryWidth: 280,
               minimumHeight: 160,
-              fallback: ListView(
+              fallback: SingleChildScrollView(
                 padding: const EdgeInsets.all(12),
-                children: [
-                  QuestionDetailTitle(
-                    questionText: widget.question.questionText,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: math.max(120, constraints.maxHeight - 100),
-                    child: answer,
-                  ),
-                ],
+                child: Column(
+                  children: [
+                    prompt,
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: math.max(120, constraints.maxHeight - 100),
+                      child: answer,
+                    ),
+                  ],
+                ),
               ),
             );
           }
-
           return Padding(
-            padding: EdgeInsets.fromLTRB(12, compactLayout ? 8 : 16, 12, 12),
+            padding: EdgeInsets.fromLTRB(12, topPadding, 12, 12),
             child: Column(
               children: [
-                if (!compactLayout && cardPair.hasCard) ...[
-                  _QuestionAnswerCards(
-                    cardPair: cardPair,
-                    date: widget.question.assignedDate,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                if (layout.isTablet)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight:
-                          (constraints.maxHeight -
-                                  (!compactLayout && cardPair.hasCard
-                                      ? cardHeight
-                                      : 0) -
-                                  156)
-                              .clamp(0.0, 240.0),
-                    ),
-                    child: SingleChildScrollView(child: prompt),
-                  )
-                else
-                  prompt,
-                SizedBox(height: compactLayout ? 8 : 16),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: promptBudget),
+                  child: SingleChildScrollView(child: prompt),
+                ),
+                SizedBox(height: spacing),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: AppAnswerInput(
-                            controller: _controller,
-                            focusNode: _focusNode,
-                            expands: true,
-                            minLines: null,
-                            maxLines: null,
-                            maxLength: _maxAnswerLength,
-                            enforceMaxLength: false,
-                            hintText: '답변 입력',
-                          ),
-                        ),
-                        if (_submitErrorMessage != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            _submitErrorMessage!,
-                            style: AppTextStyles.homeCharacterLabel.copyWith(
-                              color: Colors.redAccent,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    child: answer,
                   ),
                 ),
               ],
@@ -707,6 +565,7 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
         isActive: _focusNode.hasFocus,
         accessory: AppTextInputKeyboardAccessory(
           key: const Key('answer-save-bar'),
+          presentation: AppKeyboardAccessoryPresentation.plain,
           characterCountKey: const Key('answer-character-count'),
           characterCount: _characterCount,
           maxLength: _maxAnswerLength,
@@ -789,138 +648,6 @@ VoidCallback? _buildAiQuestionReportAction(
       id: question.dailyQuestionId,
     ),
   );
-}
-
-class _QuestionAnswerCards extends StatelessWidget {
-  const _QuestionAnswerCards({required this.cardPair, required this.date});
-
-  final _QuestionAnswerCardPair cardPair;
-  final DateTime date;
-
-  @override
-  Widget build(BuildContext context) {
-    return StoryCardPairLayout(
-      contentWidth: AppLandscapeLayout.of(context).isLandscape ? 640 : null,
-      leftCardBuilder: cardPair.myCard == null
-          ? null
-          : (context, cardWidth) => _QuestionAnswerStoryCard(
-              card: cardPair.myCard!,
-              width: cardWidth,
-              date: date,
-              canReport: false,
-            ),
-      rightCardBuilder: cardPair.partnerCard == null
-          ? null
-          : (context, cardWidth) => _QuestionAnswerStoryCard(
-              card: cardPair.partnerCard!,
-              width: cardWidth,
-              date: date,
-              canReport: cardPair.canReportPartnerCard,
-            ),
-    );
-  }
-}
-
-class _QuestionAnswerStoryCard extends StatelessWidget {
-  const _QuestionAnswerStoryCard({
-    required this.card,
-    required this.width,
-    required this.date,
-    required this.canReport,
-  });
-
-  final StoryLoopCardDetail card;
-  final double width;
-  final DateTime date;
-  final bool canReport;
-
-  @override
-  Widget build(BuildContext context) {
-    final previewWidth = StoryCardPreviewSurface.widthInFourByFiveSlot(
-      width,
-      card.cardType,
-      layoutVersion: card.layoutVersion,
-    );
-    return Center(
-      child: AppSharedElementSource(
-        key: ValueKey(card.id),
-        builder: (context, tag) => StoryCardPreviewSurface(
-          surfaceKey: ValueKey('question-answer-card-${card.id}'),
-          previewUrl: card.previewUrl,
-          imageProvider: storyCardSizedNetworkImage(
-            previewPath: card.previewPath,
-            previewUrl: card.previewUrl,
-            sourceSize: card.cardType.previewSizeFor(card.layoutVersion),
-            maximumLogicalSize: Size(
-              previewWidth,
-              previewWidth /
-                  card.cardType.canvasAspectRatioFor(card.layoutVersion),
-            ),
-            pixelRatio: MediaQuery.devicePixelRatioOf(context),
-          ),
-          placeholderImageProvider: storyCardCachedPreviewImage(
-            previewPath: card.previewPath,
-            previewUrl: card.previewUrl,
-          ),
-          width: previewWidth,
-          cardType: card.cardType,
-          layoutVersion: card.layoutVersion,
-          onTap: () => showStoryCardDetailOverlay(
-            context: context,
-            date: date,
-            card: card,
-            isMine: !canReport,
-            transitionTag: tag,
-          ),
-          semanticsLabel: '스토리 카드',
-        ),
-      ),
-    );
-  }
-}
-
-class _QuestionAnswerCardPair {
-  const _QuestionAnswerCardPair({
-    this.myCard,
-    this.partnerCard,
-    this.canReportPartnerCard = false,
-  });
-
-  factory _QuestionAnswerCardPair.fromCards(
-    List<StoryLoopCardDetail> cards, {
-    required String? currentUserId,
-  }) {
-    final sortedCards = [...cards]
-      ..sort((left, right) => left.submittedAt.compareTo(right.submittedAt));
-    if (currentUserId == null) {
-      return _QuestionAnswerCardPair(
-        myCard: sortedCards.isEmpty ? null : sortedCards.first,
-        partnerCard: sortedCards.length < 2 ? null : sortedCards[1],
-      );
-    }
-
-    StoryLoopCardDetail? myCard;
-    StoryLoopCardDetail? partnerCard;
-    for (final card in sortedCards) {
-      if (card.authorUserId == currentUserId) {
-        myCard ??= card;
-      } else {
-        partnerCard ??= card;
-      }
-    }
-
-    return _QuestionAnswerCardPair(
-      myCard: myCard,
-      partnerCard: partnerCard,
-      canReportPartnerCard: partnerCard != null,
-    );
-  }
-
-  final StoryLoopCardDetail? myCard;
-  final StoryLoopCardDetail? partnerCard;
-  final bool canReportPartnerCard;
-
-  bool get hasCard => myCard != null || partnerCard != null;
 }
 
 class _CenteredLoader extends StatelessWidget {

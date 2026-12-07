@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/presentation/widgets/app_answer_input.dart';
-import 'package:vinscent/core/presentation/widgets/character_speech_row.dart';
+import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt.dart';
 import 'package:vinscent/features/profile/application/profile_controller.dart';
 import 'package:vinscent/features/questions/application/question_detail_provider.dart';
 import 'package:vinscent/features/questions/data/question_detail_state.dart';
@@ -78,32 +78,30 @@ void main() {
     const Size(1024, 1366),
     const Size(1240, 790),
   ]) {
-    testWidgets('question components fit the portrait policy at $size', (
-      tester,
-    ) async {
-      await _pump(tester, size);
-      final tablet = size.width >= 600 && size.height > size.width;
-      final card = tester.widget<StoryCardPreviewSurface>(
-        find.byType(StoryCardPreviewSurface).first,
-      );
-      final speech = find
-          .descendant(
-            of: find.byType(CharacterSpeechRow),
-            matching: find.byType(ConstrainedBox),
-          )
-          .first;
-      final landscape = size.width > size.height;
-      expect(card.width, tablet || landscape ? greaterThan(172) : 172);
-      expect(
-        tester.getSize(speech).width,
-        tablet || landscape ? greaterThan(360) : 360,
-      );
-      expect(
-        tester.getSize(find.byType(AppAnswerInput)).height,
-        greaterThan(100),
-      );
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'question scene fills the available viewport without cards at $size',
+      (tester) async {
+        await _pump(tester, size);
+        final speech = find.byType(QuestionAnswerPrompt);
+        expect(find.byType(StoryCardPreviewSurface), findsNothing);
+        expect(tester.getSize(speech).width, greaterThan(300));
+        expect(
+          tester
+              .getRect(find.byKey(const Key('question-answer-prompt')))
+              .bottom,
+          lessThan(
+            tester
+                .getRect(find.byKey(const Key('question-answer-character')))
+                .top,
+          ),
+        );
+        expect(
+          tester.getSize(find.byType(AppAnswerInput)).height,
+          greaterThan(100),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final size in [const Size(600, 840), const Size(790, 1240)]) {
