@@ -71,12 +71,15 @@ class _AppLandscapeListDetailState extends State<AppLandscapeListDetail> {
     );
     return AppLandscapePanes(
       primaryFraction: .38,
-      primary: widget.onRefresh == null
-          ? list
-          : RefreshIndicator(onRefresh: widget.onRefresh!, child: list),
-      secondary: KeyedSubtree(
-        key: ValueKey(selected.id),
-        child: selected.detail,
+      primary: Material(
+        type: MaterialType.transparency,
+        child: widget.onRefresh == null
+            ? list
+            : RefreshIndicator(onRefresh: widget.onRefresh!, child: list),
+      ),
+      secondary: Material(
+        type: MaterialType.transparency,
+        child: KeyedSubtree(key: ValueKey(selected.id), child: selected.detail),
       ),
       fallback: widget.fallback,
     );
