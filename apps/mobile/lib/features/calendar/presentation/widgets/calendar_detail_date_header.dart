@@ -18,6 +18,7 @@ class CalendarDetailDateHeader extends StatelessWidget {
     this.defaultEvents = const [],
     this.publicHoliday,
     this.height = baseExtent,
+    this.availableWidth,
   });
 
   static const baseExtent = 76.0;
@@ -34,11 +35,13 @@ class CalendarDetailDateHeader extends StatelessWidget {
   final List<CoupleDefaultCalendarEventOccurrence> defaultEvents;
   final PublicHoliday? publicHoliday;
   final double height;
+  final double? availableWidth;
 
   static double resolveExtent(
     BuildContext context, {
     List<CoupleDefaultCalendarEventOccurrence> defaultEvents = const [],
     PublicHoliday? publicHoliday,
+    double? availableWidth,
   }) {
     final textScaler = MediaQuery.textScalerOf(context);
     final dateContentHeight =
@@ -57,7 +60,8 @@ class CalendarDetailDateHeader extends StatelessWidget {
         : (defaultEventLineHeight * defaultEvents.length) +
               (_defaultEventRunSpacing * (defaultEvents.length - 1));
     final bodyHeight =
-        defaultEvents.isNotEmpty && _usesStackedLayout(context, defaultEvents)
+        defaultEvents.isNotEmpty &&
+            _usesStackedLayout(context, defaultEvents, availableWidth)
         ? dateContentHeight + _sectionGap + defaultEventContentHeight
         : math.max(dateContentHeight, defaultEventContentHeight);
     final contentHeight =
@@ -69,7 +73,11 @@ class CalendarDetailDateHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateBlock = _DateBlock(date: date, publicHoliday: publicHoliday);
     final defaultEventBlock = _DefaultEvents(events: defaultEvents);
-    final usesStackedLayout = _usesStackedLayout(context, defaultEvents);
+    final usesStackedLayout = _usesStackedLayout(
+      context,
+      defaultEvents,
+      availableWidth,
+    );
 
     return SizedBox(
       width: double.infinity,
@@ -123,15 +131,18 @@ class CalendarDetailDateHeader extends StatelessWidget {
   static bool _usesStackedLayout(
     BuildContext context,
     List<CoupleDefaultCalendarEventOccurrence> defaultEvents,
+    double? contentWidth,
   ) {
     if (defaultEvents.isEmpty) {
       return false;
     }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final layout = AppPortraitLayout.of(context);
-    final availableWidth = layout.isTablet
-        ? layout.calendarDetailWidth
-        : MediaQuery.sizeOf(context).width - (_horizontalPadding * 2);
+    final availableWidth =
+        contentWidth ??
+        (layout.isTablet
+            ? layout.calendarDetailWidth
+            : MediaQuery.sizeOf(context).width - (_horizontalPadding * 2));
     return availableWidth / math.max(1, textScale) < _stackedLayoutWidth;
   }
 }
@@ -207,7 +218,14 @@ class _DefaultEvent extends StatelessWidget {
           color: AppColors.textPrimary,
         ),
         const SizedBox(width: 6),
-        Text(event.label, style: AppTextStyles.pageTitle),
+        Flexible(
+          child: Text(
+            event.label,
+            style: AppTextStyles.pageTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

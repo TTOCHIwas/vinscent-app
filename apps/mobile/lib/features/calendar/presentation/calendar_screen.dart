@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_landscape_layout.dart';
+
 import '../../../core/date/app_date_policy.dart';
 import '../../../core/presentation/widgets/app_horizontal_page_transition.dart';
 import '../../../core/presentation/navigation/app_motion.dart';
@@ -67,6 +69,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   set _viewportState(CalendarViewportState state) =>
       _viewportStateNotifier.value = state;
   int _dateSelectionGeneration = 0;
+  final _quickComposerKey = GlobalKey();
+  bool _usesLandscapePanes = false;
   _CalendarGestureSession? _activeGesture;
   bool _didSetInitialScrollPosition = false;
   bool _isMetricAdjustmentScheduled = false;
@@ -206,206 +210,347 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ref.watch(monthlyRetrospectiveClockProvider)(),
             );
 
-        final content = Column(
-          children: [
-            _CalendarMonthHeader(
-              visibleMonth: _visibleMonth,
-              canGoPrevious: canGoPrevious,
-              canGoNext: canGoNext,
-              previewMode: selectedPreviewMode,
-              onPreviousPressed: canGoPrevious
-                  ? () => _moveSelectedMonth(
-                      -1,
-                      relationshipStartDate: couple.relationshipStartDate!,
-                    )
-                  : null,
-              onNextPressed: canGoNext
-                  ? () => _moveSelectedMonth(
-                      1,
-                      relationshipStartDate: couple.relationshipStartDate!,
-                    )
-                  : null,
-              onAddPressed: couple.canEditSharedData
-                  ? () => _addEvent(
-                      relationshipStartDate: couple.relationshipStartDate!,
-                      today: today,
-                    )
-                  : null,
-              onRetrospectivePressed: showRetrospective
-                  ? () => context.push('/monthly')
-                  : null,
-              onPreviewModeSelected: previewMode == null
-                  ? null
-                  : _selectPreviewMode,
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final metrics = CalendarMonthLayoutMetrics.forViewport(
-                    constraints.maxHeight,
-                    expandedBottomClearance: couple.canEditSharedData
-                        ? CalendarQuickEventComposer.heightFor(context) +
-                              composerBottomGap +
-                              8
-                        : 0,
-                  );
-                  final detailHeaderExtent =
-                      CalendarDetailDateHeader.resolveExtent(
-                        context,
-                        defaultEvents: selectedDefaultEvents,
-                        publicHoliday: selectedPublicHoliday,
+        return LayoutBuilder(
+          builder: (context, rootConstraints) {
+            final rootLayout = AppLandscapeLayout.of(context);
+            final landscapeLayout = AppLandscapeLayout(
+              viewport: rootLayout.viewport,
+              features: rootLayout.features,
+              textScale: rootLayout.textScale,
+              origin: rootLayout.origin + const Offset(0, 56),
+            );
+            final split =
+                landscapeLayout.panes(
+                  Size(
+                    rootConstraints.maxWidth,
+                    rootConstraints.maxHeight - 56,
+                  ),
+                  minimumHeight:
+                      CalendarMonthLayoutMetrics.standardCalendarExtent +
+                      (couple.canEditSharedData && selectedDate != null
+                          ? CalendarQuickEventComposer.heightFor(context) + 12
+                          : 0),
+                ) !=
+                null;
+            final content = Column(
+              children: [
+                _CalendarMonthHeader(
+                  visibleMonth: _visibleMonth,
+                  canGoPrevious: canGoPrevious,
+                  canGoNext: canGoNext,
+                  previewMode: selectedPreviewMode,
+                  onPreviousPressed: canGoPrevious
+                      ? () => _moveSelectedMonth(
+                          -1,
+                          relationshipStartDate: couple.relationshipStartDate!,
+                        )
+                      : null,
+                  onNextPressed: canGoNext
+                      ? () => _moveSelectedMonth(
+                          1,
+                          relationshipStartDate: couple.relationshipStartDate!,
+                        )
+                      : null,
+                  onAddPressed: couple.canEditSharedData
+                      ? () => _addEvent(
+                          relationshipStartDate: couple.relationshipStartDate!,
+                          today: today,
+                        )
+                      : null,
+                  onRetrospectivePressed: showRetrospective
+                      ? () => context.push('/monthly')
+                      : null,
+                  onPreviewModeSelected: previewMode == null
+                      ? null
+                      : _selectPreviewMode,
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      _usesLandscapePanes = split;
+                      if (_usesLandscapePanes) {
+                        return AppLandscapePanes(
+                          primary: LayoutBuilder(
+                            builder: (context, pane) => Column(
+                              children: [
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, monthConstraints) =>
+                                        CustomScrollView(
+                                          key: const Key(
+                                            'calendar-landscape-month',
+                                          ),
+                                          slivers: [
+                                            CalendarResponsiveMonth(
+                                              fixedMonth: true,
+                                              visibleMonth: _visibleMonth,
+                                              relationshipStartDate:
+                                                  couple.relationshipStartDate!,
+                                              selectedDate: _selectedDate,
+                                              selectedDefaultEvents:
+                                                  selectedDefaultEvents,
+                                              publicHolidays: publicHolidays,
+                                              memberBirthdays: memberBirthdays,
+                                              previewMode: previewMode,
+                                              calendarTransitionKey:
+                                                  _calendarPageRevision,
+                                              calendarTransitionDirection:
+                                                  _calendarPageDirection,
+                                              detailTransitionKey:
+                                                  _detailPageRevision,
+                                              detailTransitionDirection:
+                                                  _detailPageDirection,
+                                              onDatePressed: _handleDatePressed,
+                                              metrics:
+                                                  CalendarMonthLayoutMetrics.forViewport(
+                                                    math.max(
+                                                      monthConstraints
+                                                          .maxHeight,
+                                                      CalendarMonthLayoutMetrics
+                                                          .standardCalendarExtent,
+                                                    ),
+                                                  ),
+                                              onSwipeRight: () =>
+                                                  _moveSelectedMonth(
+                                                    -1,
+                                                    relationshipStartDate: couple
+                                                        .relationshipStartDate!,
+                                                  ),
+                                              onSwipeLeft: () =>
+                                                  _moveSelectedMonth(
+                                                    1,
+                                                    relationshipStartDate: couple
+                                                        .relationshipStartDate!,
+                                                  ),
+                                              onDetailSwipeRight: () {},
+                                              onDetailSwipeLeft: () {},
+                                              detailHeaderExtent: 0,
+                                            ),
+                                          ],
+                                        ),
+                                  ),
+                                ),
+                                if (couple.canEditSharedData &&
+                                    selectedDate != null) ...[
+                                  const SizedBox(height: 12),
+                                  CalendarQuickEventComposer(
+                                    key: _quickComposerKey,
+                                    selectedDate: selectedDate,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          secondary: LayoutBuilder(
+                            builder: (context, pane) => SingleChildScrollView(
+                              key: const Key('calendar-landscape-detail'),
+                              padding: const EdgeInsets.only(bottom: 24),
+                              child: Column(
+                                children: [
+                                  if (selectedDate != null)
+                                    CalendarDetailDateHeader(
+                                      date: selectedDate,
+                                      availableWidth: pane.maxWidth - 40,
+                                      defaultEvents: selectedDefaultEvents,
+                                      publicHoliday: selectedPublicHoliday,
+                                      height:
+                                          CalendarDetailDateHeader.resolveExtent(
+                                            context,
+                                            availableWidth: pane.maxWidth - 40,
+                                            defaultEvents:
+                                                selectedDefaultEvents,
+                                            publicHoliday:
+                                                selectedPublicHoliday,
+                                          ),
+                                    ),
+                                  const SizedBox(height: 16),
+                                  _CalendarDetail(
+                                    selectedDate: selectedDate,
+                                    today: today,
+                                    hasDefaultEvent:
+                                        selectedDefaultEvents.isNotEmpty,
+                                    canEdit: couple.canEditSharedData,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          fallback: const SizedBox.shrink(),
+                        );
+                      }
+                      final metrics = CalendarMonthLayoutMetrics.forViewport(
+                        constraints.maxHeight,
+                        expandedBottomClearance: couple.canEditSharedData
+                            ? CalendarQuickEventComposer.heightFor(context) +
+                                  composerBottomGap +
+                                  8
+                            : 0,
                       );
-                  _adoptLayoutMetrics(metrics);
-                  _scheduleInitialScrollPosition(metrics);
-                  _scheduleRouteViewportReset(metrics);
-                  final detailMinHeight = math.max(
-                    0.0,
-                    constraints.maxHeight -
-                        metrics.weeklyExtent -
-                        detailHeaderExtent,
-                  );
+                      final detailHeaderExtent =
+                          CalendarDetailDateHeader.resolveExtent(
+                            context,
+                            defaultEvents: selectedDefaultEvents,
+                            publicHoliday: selectedPublicHoliday,
+                          );
+                      _adoptLayoutMetrics(metrics);
+                      _scheduleInitialScrollPosition(metrics);
+                      _scheduleRouteViewportReset(metrics);
+                      final detailMinHeight = math.max(
+                        0.0,
+                        constraints.maxHeight -
+                            metrics.weeklyExtent -
+                            detailHeaderExtent,
+                      );
 
-                  return NotificationListener<ScrollNotification>(
-                    onNotification: _handleScrollNotification,
-                    child: Listener(
-                      onPointerCancel: (_) {
-                        _activeGesture?.cancelled = true;
-                      },
-                      child: CustomScrollView(
-                        key: const Key('calendar-scroll-view'),
-                        controller: _scrollController,
-                        physics: CalendarStepScrollPhysics(
-                          boundaryController: _scrollBoundaryController,
-                          motionController: _viewportMotionController,
+                      return NotificationListener<ScrollNotification>(
+                        onNotification: _handleScrollNotification,
+                        child: Listener(
+                          onPointerCancel: (_) {
+                            _activeGesture?.cancelled = true;
+                          },
+                          child: CustomScrollView(
+                            key: const Key('calendar-scroll-view'),
+                            controller: _scrollController,
+                            physics: CalendarStepScrollPhysics(
+                              boundaryController: _scrollBoundaryController,
+                              motionController: _viewportMotionController,
+                            ),
+                            slivers: [
+                              CalendarResponsiveMonth(
+                                visibleMonth: _visibleMonth,
+                                relationshipStartDate:
+                                    couple.relationshipStartDate!,
+                                selectedDate: _selectedDate,
+                                selectedDefaultEvents: selectedDefaultEvents,
+                                publicHolidays: publicHolidays,
+                                memberBirthdays: memberBirthdays,
+                                previewMode: previewMode,
+                                calendarTransitionKey: _calendarPageRevision,
+                                calendarTransitionDirection:
+                                    _calendarPageDirection,
+                                detailTransitionKey: _detailPageRevision,
+                                detailTransitionDirection: _detailPageDirection,
+                                onDatePressed: _handleDatePressed,
+                                metrics: metrics,
+                                onSwipeRight: () => _moveCalendarPeriod(
+                                  -1,
+                                  relationshipStartDate:
+                                      couple.relationshipStartDate!,
+                                ),
+                                onSwipeLeft: () => _moveCalendarPeriod(
+                                  1,
+                                  relationshipStartDate:
+                                      couple.relationshipStartDate!,
+                                ),
+                                onDetailSwipeRight: () => _moveSelectedDate(
+                                  -1,
+                                  relationshipStartDate:
+                                      couple.relationshipStartDate!,
+                                ),
+                                onDetailSwipeLeft: () => _moveSelectedDate(
+                                  1,
+                                  relationshipStartDate:
+                                      couple.relationshipStartDate!,
+                                ),
+                                detailHeaderExtent: detailHeaderExtent,
+                              ),
+                              SliverToBoxAdapter(
+                                child: AppHorizontalSwipeRegion(
+                                  key: const Key(
+                                    'calendar-detail-swipe-region',
+                                  ),
+                                  onSwipeRight: () => _moveSelectedDate(
+                                    -1,
+                                    relationshipStartDate:
+                                        couple.relationshipStartDate!,
+                                  ),
+                                  onSwipeLeft: () => _moveSelectedDate(
+                                    1,
+                                    relationshipStartDate:
+                                        couple.relationshipStartDate!,
+                                  ),
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: detailMinHeight,
+                                    ),
+                                    child: Padding(
+                                      key: const Key('calendar-detail-padding'),
+                                      padding: EdgeInsets.fromLTRB(
+                                        20,
+                                        16,
+                                        20,
+                                        40 + bottomNavigationClearance,
+                                      ),
+                                      child: AppHorizontalPageTransition(
+                                        key: const Key(
+                                          'calendar-detail-content-transition',
+                                        ),
+                                        transitionKey: _detailPageRevision,
+                                        direction: _detailPageDirection,
+                                        duration:
+                                            calendarHorizontalTransitionDuration,
+                                        child: _CalendarDetail(
+                                          selectedDate: _selectedDate,
+                                          today: today,
+                                          hasDefaultEvent:
+                                              selectedDefaultEvents.isNotEmpty,
+                                          canEdit: couple.canEditSharedData,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        slivers: [
-                          CalendarResponsiveMonth(
-                            visibleMonth: _visibleMonth,
-                            relationshipStartDate:
-                                couple.relationshipStartDate!,
-                            selectedDate: _selectedDate,
-                            selectedDefaultEvents: selectedDefaultEvents,
-                            publicHolidays: publicHolidays,
-                            memberBirthdays: memberBirthdays,
-                            previewMode: previewMode,
-                            calendarTransitionKey: _calendarPageRevision,
-                            calendarTransitionDirection: _calendarPageDirection,
-                            detailTransitionKey: _detailPageRevision,
-                            detailTransitionDirection: _detailPageDirection,
-                            onDatePressed: _handleDatePressed,
-                            metrics: metrics,
-                            onSwipeRight: () => _moveCalendarPeriod(
-                              -1,
-                              relationshipStartDate:
-                                  couple.relationshipStartDate!,
-                            ),
-                            onSwipeLeft: () => _moveCalendarPeriod(
-                              1,
-                              relationshipStartDate:
-                                  couple.relationshipStartDate!,
-                            ),
-                            onDetailSwipeRight: () => _moveSelectedDate(
-                              -1,
-                              relationshipStartDate:
-                                  couple.relationshipStartDate!,
-                            ),
-                            onDetailSwipeLeft: () => _moveSelectedDate(
-                              1,
-                              relationshipStartDate:
-                                  couple.relationshipStartDate!,
-                            ),
-                            detailHeaderExtent: detailHeaderExtent,
-                          ),
-                          SliverToBoxAdapter(
-                            child: AppHorizontalSwipeRegion(
-                              key: const Key('calendar-detail-swipe-region'),
-                              onSwipeRight: () => _moveSelectedDate(
-                                -1,
-                                relationshipStartDate:
-                                    couple.relationshipStartDate!,
-                              ),
-                              onSwipeLeft: () => _moveSelectedDate(
-                                1,
-                                relationshipStartDate:
-                                    couple.relationshipStartDate!,
-                              ),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: detailMinHeight,
-                                ),
-                                child: Padding(
-                                  key: const Key('calendar-detail-padding'),
-                                  padding: EdgeInsets.fromLTRB(
-                                    20,
-                                    16,
-                                    20,
-                                    40 + bottomNavigationClearance,
-                                  ),
-                                  child: AppHorizontalPageTransition(
-                                    key: const Key(
-                                      'calendar-detail-content-transition',
-                                    ),
-                                    transitionKey: _detailPageRevision,
-                                    direction: _detailPageDirection,
-                                    duration:
-                                        calendarHorizontalTransitionDuration,
-                                    child: _CalendarDetail(
-                                      selectedDate: _selectedDate,
-                                      today: today,
-                                      hasDefaultEvent:
-                                          selectedDefaultEvents.isNotEmpty,
-                                      canEdit: couple.canEditSharedData,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            if (previewMode != null)
-              CalendarAdjacentMonthPrefetch(
-                visibleMonth: _visibleMonth,
-                relationshipStartDate: couple.relationshipStartDate!,
-                previewMode: previewMode,
-              ),
-          ],
-        );
-        return AppInitialReveal(
-          key: const Key('calendar-initial-reveal'),
-          duration: calendarInitialRevealDuration,
-          curve: calendarContentRevealCurve,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              content,
-              if (couple.canEditSharedData && selectedDate != null)
-                Positioned(
-                  left: 18,
-                  right: 18,
-                  bottom: composerBottomGap,
-                  child: ValueListenableBuilder<CalendarViewportState>(
-                    valueListenable: _viewportStateNotifier,
-                    child: CalendarQuickEventComposer(
-                      selectedDate: selectedDate,
-                    ),
-                    builder: (context, state, child) => Visibility(
-                      visible: state == CalendarViewportState.expanded,
-                      maintainState: true,
-                      child: ExcludeFocus(
-                        excluding: state != CalendarViewportState.expanded,
-                        child: child!,
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
-            ],
-          ),
+                if (previewMode != null)
+                  CalendarAdjacentMonthPrefetch(
+                    visibleMonth: _visibleMonth,
+                    relationshipStartDate: couple.relationshipStartDate!,
+                    previewMode: previewMode,
+                  ),
+              ],
+            );
+            return AppInitialReveal(
+              key: const Key('calendar-initial-reveal'),
+              duration: calendarInitialRevealDuration,
+              curve: calendarContentRevealCurve,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  content,
+                  if (couple.canEditSharedData &&
+                      selectedDate != null &&
+                      !split)
+                    Positioned(
+                      left: 18,
+                      right: 18,
+                      bottom: composerBottomGap,
+                      child: ValueListenableBuilder<CalendarViewportState>(
+                        valueListenable: _viewportStateNotifier,
+                        child: CalendarQuickEventComposer(
+                          key: _quickComposerKey,
+                          selectedDate: selectedDate,
+                        ),
+                        builder: (context, state, child) => Visibility(
+                          visible: state == CalendarViewportState.expanded,
+                          maintainState: true,
+                          child: ExcludeFocus(
+                            excluding: state != CalendarViewportState.expanded,
+                            child: child!,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         );
       },
     );
@@ -438,6 +583,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         animateDetail: true,
       );
     }
+    if (_usesLandscapePanes) return;
     if (wasExpanded) {
       unawaited(
         _openExpandedDateIfHasContent(selectedDate, selectionGeneration),
@@ -479,6 +625,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   Future<void> _openSelectedDateDetail() async {
+    if (_usesLandscapePanes) return;
     final metrics = _layoutMetrics;
     if (metrics == null || !_scrollController.hasClients) {
       return;

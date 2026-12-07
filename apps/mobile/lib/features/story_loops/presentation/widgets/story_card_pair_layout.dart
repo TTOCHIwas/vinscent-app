@@ -16,6 +16,7 @@ class StoryCardPairLayout extends StatelessWidget {
     super.key,
     this.leftCardBuilder,
     this.rightCardBuilder,
+    this.contentWidth,
   });
 
   static const maximumContentWidth = 360.0;
@@ -26,6 +27,7 @@ class StoryCardPairLayout extends StatelessWidget {
 
   final StoryCardSlotBuilder? leftCardBuilder;
   final StoryCardSlotBuilder? rightCardBuilder;
+  final double? contentWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,8 @@ class StoryCardPairLayout extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maximumWidth = AppPortraitLayout.of(context).cardPairWidth;
+        final maximumWidth =
+            this.contentWidth ?? AppPortraitLayout.of(context).cardPairWidth;
         final maximumCard = (maximumWidth - slotGap) / 2;
         final contentWidth = constraints.hasBoundedWidth
             ? constraints.maxWidth.clamp(0.0, maximumWidth).toDouble()

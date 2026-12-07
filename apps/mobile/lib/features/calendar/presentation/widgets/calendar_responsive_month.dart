@@ -43,6 +43,7 @@ class CalendarResponsiveMonth extends ConsumerWidget {
     required this.onDetailSwipeRight,
     required this.onDetailSwipeLeft,
     required this.detailHeaderExtent,
+    this.fixedMonth = false,
     required this.previewMode,
   });
 
@@ -64,6 +65,7 @@ class CalendarResponsiveMonth extends ConsumerWidget {
   final VoidCallback onDetailSwipeLeft;
   final double detailHeaderExtent;
   final CalendarCellPreviewMode? previewMode;
+  final bool fixedMonth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,6 +101,7 @@ class CalendarResponsiveMonth extends ConsumerWidget {
     return SliverPersistentHeader(
       pinned: true,
       delegate: _CalendarMonthDelegate(
+        fixedMonth: fixedMonth,
         visibleMonth: visibleMonth,
         days: days,
         relationshipStartDate: relationshipStartDate,
@@ -148,6 +151,7 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
     required this.onDetailSwipeRight,
     required this.onDetailSwipeLeft,
     required this.detailHeaderExtent,
+    required this.fixedMonth,
   });
 
   static const _weekdayLabels = ['일', '월', '화', '수', '목', '금', '토'];
@@ -172,6 +176,7 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
   final DateTime currentDate;
   final ValueChanged<DateTime> onDatePressed;
   final CalendarMonthLayoutMetrics metrics;
+  final bool fixedMonth;
   final VoidCallback onSwipeRight;
   final VoidCallback onSwipeLeft;
   final VoidCallback onDetailSwipeRight;
@@ -182,7 +187,8 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => metrics.expandedExtent + detailHeaderExtent;
 
   @override
-  double get minExtent => metrics.weeklyExtent + detailHeaderExtent;
+  double get minExtent =>
+      fixedMonth ? maxExtent : metrics.weeklyExtent + detailHeaderExtent;
 
   @override
   Widget build(
@@ -190,7 +196,7 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    final values = metrics.resolve(shrinkOffset);
+    final values = metrics.resolve(fixedMonth ? 0 : shrinkOffset);
     final selectedRow = _selectedRow(days);
     final rowPitch = values.rowHeight + values.rowGap;
     final currentExtent = (maxExtent - shrinkOffset).clamp(
@@ -411,7 +417,8 @@ class _CalendarMonthDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant _CalendarMonthDelegate oldDelegate) {
-    return visibleMonth != oldDelegate.visibleMonth ||
+    return fixedMonth != oldDelegate.fixedMonth ||
+        visibleMonth != oldDelegate.visibleMonth ||
         relationshipStartDate != oldDelegate.relationshipStartDate ||
         selectedDate != oldDelegate.selectedDate ||
         !_sameDefaultEvents(

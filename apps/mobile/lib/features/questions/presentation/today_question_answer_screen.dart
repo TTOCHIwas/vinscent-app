@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
+import '../../../core/presentation/layout/app_landscape_layout.dart';
 
 import '../../../core/presentation/navigation/app_shared_element.dart';
 
@@ -384,22 +388,57 @@ class _QuestionDetailContent extends StatelessWidget {
       currentUserId: currentUserId,
     );
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(12, 16, 12, 40 + bottomNavigationClearance),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (cardPair.hasCard) ...[
-            _QuestionAnswerCards(
-              cardPair: cardPair,
-              date: question.assignedDate,
-            ),
-            SizedBox(height: showQuestionAsTitle ? 28 : 16),
-          ],
-          if (showQuestionAsTitle)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: QuestionDetailTitle(
+    final contextContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (cardPair.hasCard) ...[
+          _QuestionAnswerCards(cardPair: cardPair, date: question.assignedDate),
+          const SizedBox(height: 24),
+        ],
+        QuestionDetailTitle(
+          questionText: question.questionText,
+          showGeneratedIndicator: _isAiGeneratedQuestion(question),
+          onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
+            context,
+            question,
+          ),
+        ),
+      ],
+    );
+    return AppLandscapePanes(
+      primary: SingleChildScrollView(child: contextContent),
+      secondary: SingleChildScrollView(child: child),
+      fallback: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          16,
+          12,
+          40 + bottomNavigationClearance,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (cardPair.hasCard) ...[
+              _QuestionAnswerCards(
+                cardPair: cardPair,
+                date: question.assignedDate,
+              ),
+              SizedBox(height: showQuestionAsTitle ? 28 : 16),
+            ],
+            if (showQuestionAsTitle)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: QuestionDetailTitle(
+                  questionText: question.questionText,
+                  showGeneratedIndicator: _isAiGeneratedQuestion(question),
+                  onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
+                    context,
+                    question,
+                  ),
+                ),
+              )
+            else
+              QuestionAnswerPromptRow(
                 questionText: question.questionText,
                 showGeneratedIndicator: _isAiGeneratedQuestion(question),
                 onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
@@ -407,22 +446,13 @@ class _QuestionDetailContent extends StatelessWidget {
                   question,
                 ),
               ),
-            )
-          else
-            QuestionAnswerPromptRow(
-              questionText: question.questionText,
-              showGeneratedIndicator: _isAiGeneratedQuestion(question),
-              onGeneratedIndicatorPressed: _buildAiQuestionReportAction(
-                context,
-                question,
-              ),
+            SizedBox(height: showQuestionAsTitle ? 28 : 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: child,
             ),
-          SizedBox(height: showQuestionAsTitle ? 28 : 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: child,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -455,6 +485,7 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
 
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
+  final _answerAreaKey = GlobalKey();
   var _isSubmitting = false;
   String? _submitErrorMessage;
 
@@ -532,6 +563,68 @@ class _AnswerFormState extends ConsumerState<_AnswerForm> {
               widget.question,
             ),
           );
+
+          if (AppLandscapeLayout.of(context).isLandscape) {
+            final answer = Column(
+              key: _answerAreaKey,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AppAnswerInput(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    expands: true,
+                    minLines: null,
+                    maxLines: null,
+                    maxLength: _maxAnswerLength,
+                    enforceMaxLength: false,
+                    hintText: '답변 입력',
+                  ),
+                ),
+                if (_submitErrorMessage case final message?)
+                  Text(
+                    message,
+                    style: AppTextStyles.homeCharacterLabel.copyWith(
+                      color: Colors.redAccent,
+                    ),
+                  ),
+              ],
+            );
+            final contextContent = SingleChildScrollView(
+              child: Column(
+                children: [
+                  prompt,
+                  if (cardPair.hasCard) ...[
+                    const SizedBox(height: 16),
+                    _QuestionAnswerCards(
+                      cardPair: cardPair,
+                      date: widget.question.assignedDate,
+                    ),
+                  ],
+                ],
+              ),
+            );
+            return AppLandscapePanes(
+              primary: contextContent,
+              secondary: answer,
+              minimumPrimaryWidth: 240,
+              minimumSecondaryWidth: 280,
+              minimumHeight: 160,
+              fallback: ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  QuestionDetailTitle(
+                    questionText: widget.question.questionText,
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: math.max(120, constraints.maxHeight - 100),
+                    child: answer,
+                  ),
+                ],
+              ),
+            );
+          }
 
           return Padding(
             padding: EdgeInsets.fromLTRB(12, compactLayout ? 8 : 16, 12, 12),
@@ -698,6 +791,7 @@ class _QuestionAnswerCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StoryCardPairLayout(
+      contentWidth: AppLandscapeLayout.of(context).isLandscape ? 640 : null,
       leftCardBuilder: cardPair.myCard == null
           ? null
           : (context, cardWidth) => _QuestionAnswerStoryCard(

@@ -5,6 +5,7 @@ import '../../../../core/presentation/widgets/character_speech_message.dart';
 import '../../../../core/presentation/widgets/character_speech_row.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/presentation/layout/app_portrait_layout.dart';
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../ai/presentation/widgets/ai_generated_content_indicator.dart';
 import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 
@@ -28,6 +29,9 @@ class QuestionAnswerPromptRow extends StatelessWidget {
     final characterSize = compact ? 96.0 : layout.characterExtent(96);
 
     return CharacterSpeechRow(
+      maximumContentWidth: AppLandscapeLayout.of(context).isLandscape
+          ? 600
+          : 360,
       messageLeadingExtent: showGeneratedIndicator
           ? AiGeneratedContent.leadingExtent
           : 0,
