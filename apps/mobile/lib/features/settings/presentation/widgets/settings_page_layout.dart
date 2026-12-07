@@ -20,6 +20,7 @@ class SettingsPageLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (SettingsDetailScope.maybeOf(context)) return child;
     return AppPageLayout(
       header: SettingsPageHeader(
         title: title,
@@ -29,4 +30,12 @@ class SettingsPageLayout extends StatelessWidget {
       child: child,
     );
   }
+}
+
+class SettingsDetailScope extends InheritedWidget {
+  const SettingsDetailScope({super.key, required super.child});
+  static bool maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SettingsDetailScope>() != null;
+  @override
+  bool updateShouldNotify(SettingsDetailScope oldWidget) => false;
 }

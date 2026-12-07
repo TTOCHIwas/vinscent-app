@@ -3,6 +3,7 @@ import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 import 'dart:async';
 
 import '../../../core/presentation/layout/app_portrait_layout.dart';
+import '../../../core/presentation/layout/app_landscape_list_detail.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -150,7 +151,55 @@ class _RecordingLibraryScreenState
       for (final slot in overview.savedSlots) slot.slotIndex: slot,
     };
 
-    return ListView(
+    final slotTiles = <Widget>[
+      for (var index = 1; index <= overview.slotLimit; index++)
+        _RecordingSlotTile(
+          slotIndex: index,
+          slot: slotsByIndex[index],
+          currentRecording: currentRecording,
+          canEdit: canEdit,
+          isPlaying: _isSlotPlaying(
+            slot: slotsByIndex[index],
+            playbackState: playbackState,
+          ),
+          currentUserId: currentUserId,
+          onPlayPressed: _buildSlotPlayCallback(
+            slot: slotsByIndex[index],
+            playbackController: playbackController,
+          ),
+          onSavePressed: !canEdit || currentRecording == null || _isProcessing
+              ? null
+              : slotsByIndex[index] == null
+              ? () => context.push('/home/recordings/create/$index')
+              : () => _saveSlot(slotIndex: index, slot: slotsByIndex[index]),
+          onDeletePressed:
+              !canEdit || slotsByIndex[index] == null || _isProcessing
+              ? null
+              : () => _deleteSlot(slotsByIndex[index]!),
+          onArtworkPressed:
+              slotsByIndex[index] == null ||
+                  (!canEdit && slotsByIndex[index]!.artwork == null)
+              ? null
+              : () => context.push(
+                  '/home/recordings/${slotsByIndex[index]!.slotId}/artwork',
+                ),
+          onHomePlacementPressed:
+              !canEdit || slotsByIndex[index]?.artwork == null
+              ? null
+              : () => _startHomePlacement(
+                  slot: slotsByIndex[index]!,
+                  overview: overview,
+                ),
+          onReportPressed: couple.isActive
+              ? _buildSlotReportCallback(
+                  context: context,
+                  slot: slotsByIndex[index],
+                  currentUserId: currentUserId,
+                )
+              : null,
+        ),
+    ];
+    final content = ListView(
       key: const ValueKey('recording-library-list'),
       padding: EdgeInsets.zero,
       children: [
@@ -196,61 +245,77 @@ class _RecordingLibraryScreenState
               : null,
         ),
         const SizedBox(height: 8),
-        _RecordingSlotCollection(
-          children: [
-            for (var index = 1; index <= overview.slotLimit; index++)
-              _RecordingSlotTile(
-                slotIndex: index,
-                slot: slotsByIndex[index],
-                currentRecording: currentRecording,
-                canEdit: canEdit,
-                isPlaying: _isSlotPlaying(
-                  slot: slotsByIndex[index],
-                  playbackState: playbackState,
+        _RecordingSlotCollection(children: slotTiles),
+      ],
+    );
+    return AppLandscapeListDetail(
+      footer: _LibrarySectionHeader(
+        title: '보관 슬롯 ${overview.slotLimit}/10',
+        actionLabel: canEdit && overview.slotLimit < 10 ? '슬롯 추가' : null,
+        onAction: canEdit && overview.slotLimit < 10 && !_isProcessing
+            ? _openNextSlot
+            : null,
+      ),
+      entries: [
+        for (var index = 1; index <= overview.slotLimit; index++)
+          AppLandscapeEntry(
+            id: 'slot-$index',
+            title: slotsByIndex[index]?.title ?? '빈 슬롯 $index',
+            leading: slotsByIndex[index] == null
+                ? const Icon(Icons.mic_none_rounded)
+                : _SlotArtworkThumbnail(slot: slotsByIndex[index]!),
+            detail: ListView(
+              children: [
+                if (slotsByIndex[index]?.artwork case final artwork?)
+                  Center(
+                    child: SizedBox.square(
+                      dimension: 240,
+                      child: AppSizedNetworkImage(
+                        url: artwork.previewUrl,
+                        logicalSize: const Size.square(240),
+                        gaplessPlayback: true,
+                        fallbackBuilder: (_) =>
+                            const Icon(Icons.broken_image_outlined),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+                slotTiles[index - 1],
+              ],
+            ),
+          ),
+      ],
+      header: currentRecording == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _CurrentRecordingPreview(
+                recording: currentRecording,
+                isMine: currentRecording.senderUserId == currentUserId,
+                isPlaying:
+                    playbackState.isPlaying &&
+                    playbackState.activeTargetKey == currentPlaybackTarget!.key,
+                onPlayPressed: () => unawaited(
+                  _toggleCurrentRecording(
+                    recording: currentRecording,
+                    playbackTarget: currentPlaybackTarget!,
+                    playbackController: playbackController,
+                  ),
                 ),
-                currentUserId: currentUserId,
-                onPlayPressed: _buildSlotPlayCallback(
-                  slot: slotsByIndex[index],
-                  playbackController: playbackController,
-                ),
-                onSavePressed:
-                    !canEdit || currentRecording == null || _isProcessing
-                    ? null
-                    : slotsByIndex[index] == null
-                    ? () => context.push('/home/recordings/create/$index')
-                    : () => _saveSlot(
-                        slotIndex: index,
-                        slot: slotsByIndex[index],
-                      ),
-                onDeletePressed:
-                    !canEdit || slotsByIndex[index] == null || _isProcessing
-                    ? null
-                    : () => _deleteSlot(slotsByIndex[index]!),
-                onArtworkPressed:
-                    slotsByIndex[index] == null ||
-                        (!canEdit && slotsByIndex[index]!.artwork == null)
-                    ? null
-                    : () => context.push(
-                        '/home/recordings/${slotsByIndex[index]!.slotId}/artwork',
-                      ),
-                onHomePlacementPressed:
-                    !canEdit || slotsByIndex[index]?.artwork == null
-                    ? null
-                    : () => _startHomePlacement(
-                        slot: slotsByIndex[index]!,
-                        overview: overview,
-                      ),
-                onReportPressed: couple.isActive
-                    ? _buildSlotReportCallback(
-                        context: context,
-                        slot: slotsByIndex[index],
-                        currentUserId: currentUserId,
+                onReportPressed:
+                    couple.isActive &&
+                        currentUserId != null &&
+                        currentRecording.senderUserId != currentUserId
+                    ? () => unawaited(
+                        _showRecordingReport(
+                          context,
+                          currentRecording.recordingId,
+                        ),
                       )
                     : null,
               ),
-          ],
-        ),
-      ],
+            ),
+      fallback: content,
     );
   }
 
