@@ -158,6 +158,7 @@ class AppLandscapePanes extends StatefulWidget {
     this.minimumSecondaryWidth = 300,
     this.minimumHeight = 180,
     this.padding = 16,
+    this.origin,
   }) : paneBuilder = null;
 
   const AppLandscapePanes.builder({
@@ -169,6 +170,7 @@ class AppLandscapePanes extends StatefulWidget {
     this.minimumSecondaryWidth = 300,
     this.minimumHeight = 180,
     this.padding = 16,
+    this.origin,
   }) : primary = const SizedBox.shrink(),
        secondary = const SizedBox.shrink();
 
@@ -181,6 +183,7 @@ class AppLandscapePanes extends StatefulWidget {
   final double minimumSecondaryWidth;
   final double minimumHeight;
   final double padding;
+  final Offset? origin;
 
   @override
   State<AppLandscapePanes> createState() => _AppLandscapePanesState();
@@ -192,7 +195,7 @@ class _AppLandscapePanesState extends State<AppLandscapePanes> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final mediaLayout = AppLandscapeLayout.of(context);
-      if (mediaLayout.features.isNotEmpty) {
+      if (widget.origin == null && mediaLayout.features.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           final box = this.context.findRenderObject();
@@ -206,7 +209,7 @@ class _AppLandscapePanesState extends State<AppLandscapePanes> {
         viewport: mediaLayout.viewport,
         features: mediaLayout.features,
         textScale: mediaLayout.textScale,
-        origin: _origin ?? mediaLayout.origin,
+        origin: widget.origin ?? _origin ?? mediaLayout.origin,
       );
       final panes = layout.panes(
         constraints.biggest,
