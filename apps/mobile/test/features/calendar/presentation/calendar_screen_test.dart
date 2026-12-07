@@ -103,6 +103,71 @@ void main() {
   }
 
   testWidgets(
+    'landscape detail swipes one day, crosses month and respects the relationship boundary',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      final router = await pumpCalendar(
+        tester,
+        repository: FakeStoryLoopReadRepository(),
+        relationshipStartDate: DateTime(2026, 5, 30),
+        initialDate: DateTime(2026, 5, 31),
+      );
+      final detail = find.byKey(const Key('calendar-landscape-detail'));
+      Future<void> swipe(double dx) async {
+        final rect = tester.getRect(detail);
+        await tester.dragFrom(
+          Offset(rect.center.dx, rect.bottom - 40),
+          Offset(dx, 0),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await swipe(-220);
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['date'],
+        '2026-06-01',
+      );
+      expect(find.byKey(const Key('calendar-landscape-month')), findsOneWidget);
+      await swipe(220);
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['date'],
+        '2026-05-31',
+      );
+      await swipe(220);
+      await swipe(220);
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['date'],
+        '2026-05-30',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('landscape detail ignores vertical, short and cancelled drags', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    final router = await pumpCalendar(
+      tester,
+      repository: FakeStoryLoopReadRepository(),
+      initialDate: DateTime(2026, 5, 31),
+    );
+    final detail = find.byKey(const Key('calendar-landscape-detail'));
+    Offset start() => tester.getRect(detail).center;
+    await tester.dragFrom(start(), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(start(), const Offset(-50, 0));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(start());
+    await gesture.moveBy(const Offset(-120, 0));
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(
+      router.routeInformationProvider.value.uri.queryParameters['date'],
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
     'landscape selection keeps the month and moves the quick draft through rotation',
     (tester) async {
       tester.view.physicalSize = const Size(1240, 790);

@@ -346,36 +346,65 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             ),
                           ),
                           secondary: LayoutBuilder(
-                            builder: (context, pane) => SingleChildScrollView(
-                              key: const Key('calendar-landscape-detail'),
-                              padding: const EdgeInsets.only(bottom: 24),
-                              child: Column(
-                                children: [
-                                  if (selectedDate != null)
-                                    CalendarDetailDateHeader(
-                                      date: selectedDate,
-                                      availableWidth: pane.maxWidth - 40,
-                                      defaultEvents: selectedDefaultEvents,
-                                      publicHoliday: selectedPublicHoliday,
-                                      height:
-                                          CalendarDetailDateHeader.resolveExtent(
-                                            context,
-                                            availableWidth: pane.maxWidth - 40,
-                                            defaultEvents:
-                                                selectedDefaultEvents,
-                                            publicHoliday:
-                                                selectedPublicHoliday,
-                                          ),
+                            builder: (context, pane) => AppHorizontalSwipeRegion(
+                              key: const Key(
+                                'calendar-landscape-detail-swipe-region',
+                              ),
+                              onSwipeRight: () => _moveSelectedDate(
+                                -1,
+                                relationshipStartDate:
+                                    couple.relationshipStartDate!,
+                              ),
+                              onSwipeLeft: () => _moveSelectedDate(
+                                1,
+                                relationshipStartDate:
+                                    couple.relationshipStartDate!,
+                              ),
+                              child: AppHorizontalPageTransition(
+                                key: const Key(
+                                  'calendar-landscape-detail-transition',
+                                ),
+                                transitionKey: _detailPageRevision,
+                                direction: _detailPageDirection,
+                                duration: calendarHorizontalTransitionDuration,
+                                child: SingleChildScrollView(
+                                  key: const Key('calendar-landscape-detail'),
+                                  padding: EdgeInsets.only(
+                                    bottom: math.max(
+                                      24,
+                                      ShellFloatingDockScope.bottomOf(context),
                                     ),
-                                  const SizedBox(height: 16),
-                                  _CalendarDetail(
-                                    selectedDate: selectedDate,
-                                    today: today,
-                                    hasDefaultEvent:
-                                        selectedDefaultEvents.isNotEmpty,
-                                    canEdit: couple.canEditSharedData,
                                   ),
-                                ],
+                                  child: Column(
+                                    children: [
+                                      if (selectedDate != null)
+                                        CalendarDetailDateHeader(
+                                          date: selectedDate,
+                                          availableWidth: pane.maxWidth - 40,
+                                          defaultEvents: selectedDefaultEvents,
+                                          publicHoliday: selectedPublicHoliday,
+                                          height:
+                                              CalendarDetailDateHeader.resolveExtent(
+                                                context,
+                                                availableWidth:
+                                                    pane.maxWidth - 40,
+                                                defaultEvents:
+                                                    selectedDefaultEvents,
+                                                publicHoliday:
+                                                    selectedPublicHoliday,
+                                              ),
+                                        ),
+                                      const SizedBox(height: 16),
+                                      _CalendarDetail(
+                                        selectedDate: selectedDate,
+                                        today: today,
+                                        hasDefaultEvent:
+                                            selectedDefaultEvents.isNotEmpty,
+                                        canEdit: couple.canEditSharedData,
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
