@@ -196,7 +196,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       return;
     }
 
-    shell.goBranch(index, initialLocation: shell.currentIndex == index);
+    shell.goBranch(
+      index,
+      initialLocation: index == 0 || shell.currentIndex == index,
+    );
   }
 }
 

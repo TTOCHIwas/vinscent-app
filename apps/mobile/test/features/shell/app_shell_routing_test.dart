@@ -72,6 +72,33 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
+
+  testWidgets(
+    'home icon returns to root after a previously opened question and retains calendar date',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pumpApp(
+        tester,
+        question: _dailyQuestion,
+        todayAnswerState: myAnswerOnlyState(),
+        stubRecordingOverview: true,
+      );
+      final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+      router.go('/home/question');
+      await tester.pumpAndSettle();
+      router.go('/calendar?date=2026-05-30');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.home_rounded));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/home');
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(TodayQuestionAnswerScreen), findsNothing);
+      await tester.tap(find.byIcon(Icons.calendar_today_rounded));
+      await tester.pumpAndSettle();
+      expect(_selectedCalendarDate(tester), DateTime(2026, 5, 30));
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final dirty in [false, true]) {
     testWidgets(
       'direct retrospective system back has one owner, dirty: $dirty',
