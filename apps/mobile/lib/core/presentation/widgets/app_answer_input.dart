@@ -8,7 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_input_style.dart';
 import '../../theme/app_text_styles.dart';
 
-enum AppAnswerInputPresentation { writing, composer }
+enum AppAnswerInputPresentation { writing, composer, document }
 
 class AppAnswerInput extends StatelessWidget {
   const AppAnswerInput({
@@ -38,6 +38,17 @@ class AppAnswerInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (presentation == AppAnswerInputPresentation.document &&
+        focusNode != null) {
+      return ListenableBuilder(
+        listenable: focusNode!,
+        builder: (context, _) => _buildField(context),
+      );
+    }
+    return _buildField(context);
+  }
+
+  Widget _buildField(BuildContext context) {
     return CupertinoTextField.borderless(
       controller: controller,
       focusNode: focusNode,
@@ -55,15 +66,29 @@ class AppAnswerInput extends StatelessWidget {
       textInputAction: TextInputAction.newline,
       textAlignVertical: TextAlignVertical.top,
       style: AppInputStyle.textStyle,
-      decoration: presentation == AppAnswerInputPresentation.composer
-          ? BoxDecoration(
-              color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
-              borderRadius: BorderRadius.circular(18),
-            )
-          : null,
-      padding: presentation == AppAnswerInputPresentation.composer
-          ? const EdgeInsets.all(12)
-          : const EdgeInsets.symmetric(vertical: 12),
+      decoration: switch (presentation) {
+        AppAnswerInputPresentation.document => BoxDecoration(
+          color: AppColors.formSurface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: focusNode?.hasFocus == true
+                ? AppColors.textMuted
+                : AppColors.settingsDivider,
+          ),
+        ),
+        AppAnswerInputPresentation.composer => BoxDecoration(
+          color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        AppAnswerInputPresentation.writing => null,
+      },
+      padding: switch (presentation) {
+        AppAnswerInputPresentation.document => const EdgeInsets.all(16),
+        AppAnswerInputPresentation.composer => const EdgeInsets.all(12),
+        AppAnswerInputPresentation.writing => const EdgeInsets.symmetric(
+          vertical: 12,
+        ),
+      },
       placeholder: hintText,
       placeholderStyle: AppInputStyle.textStyle.copyWith(
         color: CupertinoColors.placeholderText,

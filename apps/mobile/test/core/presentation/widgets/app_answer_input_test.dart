@@ -7,9 +7,46 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_answer_input.dart';
 import 'package:vinscent/core/theme/app_theme.dart';
 import 'package:vinscent/core/theme/app_input_style.dart';
+import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/profile/presentation/widgets/profile_display_name_field.dart';
 
 void main() {
+  testWidgets(
+    'document surface distinguishes focus and preserves multiline input',
+    (tester) async {
+      final controller = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppAnswerInput(
+              controller: controller,
+              focusNode: focus,
+              presentation: AppAnswerInputPresentation.document,
+              minLines: 3,
+              maxLines: 5,
+            ),
+          ),
+        ),
+      );
+      final field = find.byType(CupertinoTextField);
+      BoxDecoration decoration() =>
+          tester.widget<CupertinoTextField>(field).decoration!;
+      expect(decoration().color, AppColors.formSurface);
+      expect(decoration().border, Border.all(color: AppColors.settingsDivider));
+      await tester.enterText(field, '함께\n산책하기');
+      await tester.pump();
+      expect(controller.text, '함께\n산책하기');
+      expect(decoration().border, Border.all(color: AppColors.textMuted));
+      focus.unfocus();
+      await tester.pump();
+      expect(decoration().border, Border.all(color: AppColors.settingsDivider));
+      expect(controller.text, '함께\n산책하기');
+    },
+  );
+
   testWidgets('uses neutral focus and selection colors while editing', (
     tester,
   ) async {
