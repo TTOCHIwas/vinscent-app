@@ -158,8 +158,21 @@ class AppLandscapePanes extends StatefulWidget {
     this.minimumSecondaryWidth = 300,
     this.minimumHeight = 180,
     this.padding = 16,
-  });
+  }) : paneBuilder = null;
 
+  const AppLandscapePanes.builder({
+    super.key,
+    required this.paneBuilder,
+    required this.fallback,
+    this.primaryFraction = .42,
+    this.minimumPrimaryWidth = 260,
+    this.minimumSecondaryWidth = 300,
+    this.minimumHeight = 180,
+    this.padding = 16,
+  }) : primary = const SizedBox.shrink(),
+       secondary = const SizedBox.shrink();
+
+  final Widget Function(BuildContext, Rect, Rect)? paneBuilder;
   final Widget primary;
   final Widget secondary;
   final Widget fallback;
@@ -215,6 +228,9 @@ class _AppLandscapePanesState extends State<AppLandscapePanes> {
             ),
           ],
         );
+      }
+      if (widget.paneBuilder case final builder?) {
+        return builder(context, panes.primary, panes.secondary);
       }
       return Stack(
         children: [

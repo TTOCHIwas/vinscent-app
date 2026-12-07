@@ -24,15 +24,10 @@ void main() {
       if (size.width < size.height) {
         expect(canvas.width, closeTo(size.width - 32, .01));
       } else {
-        expect(canvas.bottom + 16, closeTo(tools.top, .01));
+        expect(canvas.right, lessThan(tools.left));
       }
       expect(canvas.height, canvas.width);
-      expect(
-        canvas.bottom,
-        lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('layout-toolbar'))).dy,
-        ),
-      );
+      if (size.width <= size.height) expect(canvas.bottom, lessThan(tools.top));
       expect(tester.takeException(), isNull);
     });
   }
