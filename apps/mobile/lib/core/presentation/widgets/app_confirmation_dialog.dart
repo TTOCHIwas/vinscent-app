@@ -1,3 +1,5 @@
+import '../navigation/app_presentation_anchor.dart';
+
 import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -34,6 +36,7 @@ Future<bool> showAppConfirmationDialog({
   final result = await showDialog<bool>(
     context: context,
     useRootNavigator: true,
+    anchorPoint: appPresentationAnchor(context),
     barrierDismissible: true,
     builder: (context) => Theme(
       data: brightness == null || brightness == Theme.of(context).brightness

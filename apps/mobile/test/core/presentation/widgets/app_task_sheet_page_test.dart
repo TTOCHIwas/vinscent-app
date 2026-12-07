@@ -6,14 +6,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/navigation/app_task_sheet_page.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   Future<void> openSheet(
     WidgetTester tester, {
     bool canPop = true,
     ValueNotifier<bool>? policy,
     bool scrollable = false,
+    bool editable = false,
   }) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final popPolicy = policy ?? ValueNotifier(canPop);
     if (policy == null) addTearDown(popPolicy.dispose);
     await tester.pumpWidget(
@@ -38,6 +53,13 @@ void main() {
                                   SizedBox(height: 1600, child: Text('일정 작성')),
                                 ],
                               )
+                            : editable
+                            ? Column(
+                                children: const [
+                                  Text('일정 작성'),
+                                  TextField(key: Key('sheet-draft')),
+                                ],
+                              )
                             : const Text('일정 작성'),
                       ),
                     ),
@@ -54,6 +76,39 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'task draft retains its editable state in the inset landscape sheet',
+    (tester) async {
+      await openSheet(tester, editable: true);
+      final field = find.byKey(const Key('sheet-draft'));
+      await tester.enterText(field, '회전해도 남을 일정 초안');
+      final before = tester.state<EditableTextState>(find.byType(EditableText));
+      tester.view.physicalSize = const Size(1240, 790);
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(find.byKey(const Key('task-content')));
+      expect(sheet.width, lessThanOrEqualTo(600));
+      expect(sheet.left, greaterThan(600));
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(before),
+      );
+      expect(
+        tester.widget<TextField>(field).controller?.text ??
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text,
+        '회전해도 남을 일정 초안',
+      );
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(before),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('작성 시트가 상단 공간을 남기고 부모 화면을 뒤에 유지한다', (tester) async {
     await openSheet(tester);
     final sheet = tester.getRect(find.byKey(const Key('task-content')));

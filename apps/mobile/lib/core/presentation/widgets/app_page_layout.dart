@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../layout/app_portrait_layout.dart';
+import '../layout/app_landscape_layout.dart';
 
 class AppPageLayout extends StatelessWidget {
   const AppPageLayout({
@@ -28,12 +29,14 @@ class AppPageLayout extends StatelessWidget {
           children: [
             header,
             Expanded(
-              child: AppPortraitContent(
-                child: Padding(
-                  padding: layout.isTablet
-                      ? padding.copyWith(left: 32, right: 32)
-                      : bodyPadding,
-                  child: child,
+              child: AppLandscapeContent(
+                child: AppPortraitContent(
+                  child: Padding(
+                    padding: layout.isTablet
+                        ? padding.copyWith(left: 32, right: 32)
+                        : bodyPadding,
+                    child: child,
+                  ),
                 ),
               ),
             ),

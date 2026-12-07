@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import 'app_glass_surface.dart';
 import 'app_modal_style.dart';
+import '../navigation/app_presentation_anchor.dart';
 
 Future<T?> showAppGlassBottomSheet<T>({
   required BuildContext context,
@@ -15,11 +16,13 @@ Future<T?> showAppGlassBottomSheet<T>({
   bool isScrollControlled = true,
   Brightness brightness = Brightness.light,
   BoxConstraints? constraints,
+  Offset? anchorPoint,
 }) => showModalBottomSheet<T>(
   context: context,
   useRootNavigator: useRootNavigator,
   useSafeArea: useSafeArea,
   isScrollControlled: isScrollControlled,
+  anchorPoint: anchorPoint ?? appPresentationAnchor(context),
   constraints: BoxConstraints(
     minWidth: math.min(constraints?.minWidth ?? 0, AppModalStyle.sheetMaxWidth),
     maxWidth: math.min(

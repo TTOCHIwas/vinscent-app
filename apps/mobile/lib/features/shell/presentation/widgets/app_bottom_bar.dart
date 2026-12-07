@@ -17,6 +17,7 @@ class AppBottomBar extends StatelessWidget {
     this.showHomeAttention = false,
     this.showCalendarAttention = false,
     this.showAiAttention = false,
+    this.vertical = false,
   });
 
   static const _baseBottomGap = 18.0;
@@ -29,6 +30,7 @@ class AppBottomBar extends StatelessWidget {
   final bool showHomeAttention;
   final bool showCalendarAttention;
   final bool showAiAttention;
+  final bool vertical;
 
   static double bottomGapFor({
     required TargetPlatform platform,
@@ -60,18 +62,25 @@ class AppBottomBar extends StatelessWidget {
     );
 
     return SizedBox(
-      height: layoutHeightFor(
-        height: height,
-        platform: platform,
-        bottomInset: bottomInset,
-      ),
-      width: double.infinity,
+      height: vertical
+          ? 196
+          : layoutHeightFor(
+              height: height,
+              platform: platform,
+              bottomInset: bottomInset,
+            ),
+      width: vertical ? 72 : double.infinity,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(18, 8, 18, bottomGap),
+        padding: vertical
+            ? const EdgeInsets.all(6)
+            : EdgeInsets.fromLTRB(18, 8, 18, bottomGap),
         child: AppGlassSurface(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
+            padding: vertical
+                ? const EdgeInsets.symmetric(vertical: 8)
+                : const EdgeInsets.symmetric(horizontal: 8),
+            child: Flex(
+              direction: vertical ? Axis.vertical : Axis.horizontal,
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 Expanded(

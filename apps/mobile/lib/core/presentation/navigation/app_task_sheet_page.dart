@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import 'app_motion.dart';
+import '../layout/app_landscape_layout.dart';
 
 class AppTaskSheetPage<T> extends Page<T> {
   const AppTaskSheetPage({super.key, super.name, required this.child});
@@ -33,6 +34,7 @@ class AppTaskSheetRoute<T> extends CupertinoSheetRoute<T> {
        );
 
   final bool reducedMotion;
+  final _contentKey = GlobalKey();
   bool _dragging = false;
   bool _requestingDismiss = false;
   bool _pointerCancelled = false;
@@ -51,8 +53,40 @@ class AppTaskSheetRoute<T> extends CupertinoSheetRoute<T> {
   Duration get reverseTransitionDuration => transitionDuration;
 
   @override
-  Widget buildContent(BuildContext context) =>
-      _TaskSheetContent<T>(route: this, child: super.buildContent(context));
+  Widget buildContent(BuildContext context) {
+    final content = _TaskSheetContent<T>(
+      key: _contentKey,
+      route: this,
+      child: super.buildContent(context),
+    );
+    if (!AppLandscapeLayout.of(context).isLandscape) return content;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final region = AppLandscapeLayout.of(context)
+            .safeRegion(constraints.biggest)
+            .deflate(16);
+        final width = region.width.clamp(0.0, 600.0);
+        return Stack(
+          children: [
+            Positioned(
+              right: constraints.maxWidth - region.right,
+              top: region.top,
+              bottom: constraints.maxHeight - region.bottom,
+              width: width,
+              child: MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(size: Size(width, region.height)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: content,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget buildTransitions(
@@ -165,7 +199,11 @@ class AppTaskSheetRoute<T> extends CupertinoSheetRoute<T> {
 }
 
 class _TaskSheetContent<T> extends StatefulWidget {
-  const _TaskSheetContent({required this.route, required this.child});
+  const _TaskSheetContent({
+    super.key,
+    required this.route,
+    required this.child,
+  });
   final AppTaskSheetRoute<T> route;
   final Widget child;
   @override

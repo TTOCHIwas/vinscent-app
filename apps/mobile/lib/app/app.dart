@@ -1,3 +1,5 @@
+import '../core/presentation/navigation/app_presentation_anchor.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -365,8 +367,9 @@ class _VinscentAppState extends ConsumerState<VinscentApp>
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('ko')],
       routerConfig: router,
-      builder: (context, child) =>
-          AppKeyboardDismissScope(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AppPresentationAnchorScope(
+        child: AppKeyboardDismissScope(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/presentation/layout/app_landscape_layout.dart';
 import '../application/app_attention_summary.dart';
 import '../application/shell_navigation_guard.dart';
 import 'widgets/app_bottom_bar.dart';
@@ -59,7 +60,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final showBottomBar = !widget._hidesBottomBar;
+    final landscape =
+        AppLandscapeLayout.of(context).isLandscape &&
+        widget.location != '/home';
+    final showSideBar = landscape && showBottomBar;
     final isBottomBarHidden =
+        !showSideBar &&
         showBottomBar &&
         widget.location == '/calendar' &&
         _isBottomBarRequestedHidden;
@@ -71,6 +77,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: ExcludeSemantics(
           excluding: isBottomBarHidden,
           child: AppBottomBar(
+            vertical: showSideBar,
             height: AppShell.bottomBarHeight,
             currentLocation: widget.location,
             showHomeAttention:
@@ -87,7 +94,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     }
 
-    final bottomNavigationBar = !showBottomBar
+    final bottomNavigationBar = !showBottomBar || showSideBar
         ? null
         : AnimatedSlide(
             key: const Key('shell-bottom-bar-motion'),
@@ -120,15 +127,42 @@ class _AppShellState extends ConsumerState<AppShell> {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        extendBody: showBottomBar,
+        extendBody: showBottomBar && !showSideBar,
         body: NotificationListener<ShellBottomBarVisibilityNotification>(
           onNotification: _handleBottomBarVisibilityNotification,
-          child: Column(
-            children: [
-              SizedBox(height: math.max(AppShell.topMinHeight, topInset)),
-              Expanded(child: widget.child),
-            ],
-          ),
+          child: landscape
+              ? SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: topInset),
+                    child: Row(
+                      children: [
+                        Expanded(child: widget.child),
+                        if (showSideBar)
+                          _ShellSideBar(
+                            key: const Key('shell-side-bar'),
+                            child: widget.observeAttention
+                                ? Consumer(
+                                    builder: (context, ref, _) =>
+                                        buildBottomBarContent(
+                                          ref.watch(
+                                            appAttentionSummaryProvider,
+                                          ),
+                                        ),
+                                  )
+                                : buildBottomBarContent(null),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    SizedBox(height: math.max(AppShell.topMinHeight, topInset)),
+                    Expanded(child: widget.child),
+                  ],
+                ),
         ),
         bottomNavigationBar: bottomNavigationBar,
       ),
@@ -164,4 +198,37 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     shell.goBranch(index, initialLocation: shell.currentIndex == index);
   }
+}
+
+class _ShellSideBar extends StatelessWidget {
+  const _ShellSideBar({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 84,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final media = MediaQuery.of(context);
+        final layout = AppLandscapeLayout(
+          viewport: media.size,
+          features: media.displayFeatures,
+          origin: Offset(
+            media.size.width - 84 - media.padding.right,
+            media.padding.top,
+          ),
+        );
+        final region = layout
+            .safeRegion(Size(84, constraints.maxHeight))
+            .deflate(6);
+        return Stack(
+          children: [
+            Positioned.fromRect(
+              rect: region,
+              child: Center(child: SingleChildScrollView(child: child)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
