@@ -3,7 +3,60 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
+
 const storyCardEditorViewportInsets = EdgeInsets.only(top: 68, bottom: 72);
+
+Rect storyCardInspectorRect(BuildContext context) {
+  final layout = AppLandscapeLayout.of(context);
+  final region = layout.safeRegion(layout.viewport);
+  final panes = layout.panes(
+    layout.viewport,
+    primaryFraction: .72,
+    minimumPrimaryWidth: 180,
+    minimumSecondaryWidth: 260,
+    minimumHeight: 120,
+    padding: 12,
+  );
+  final inspector = panes?.secondary ?? region;
+  final width = math.min(300.0, inspector.width);
+  return Rect.fromLTRB(
+    inspector.right - width,
+    math.max(
+      inspector.top,
+      region.top + 76 + MediaQuery.paddingOf(context).top,
+    ),
+    inspector.right,
+    math.min(
+      inspector.bottom,
+      region.bottom - 12 - MediaQuery.paddingOf(context).bottom,
+    ),
+  );
+}
+
+EdgeInsets storyCardViewportInsets(
+  BuildContext context, {
+  bool drawing = false,
+}) {
+  final layout = AppLandscapeLayout.of(context);
+  if (!layout.isLandscape) return storyCardEditorViewportInsets;
+  final inspector = storyCardInspectorRect(context);
+  final panes = layout.panes(
+    layout.viewport,
+    primaryFraction: .72,
+    minimumPrimaryWidth: 180,
+    minimumSecondaryWidth: 260,
+    minimumHeight: 120,
+    padding: 12,
+  );
+  final region = panes?.primary ?? layout.safeRegion(layout.viewport);
+  return EdgeInsets.fromLTRB(
+    region.left,
+    math.max(region.top, 68),
+    layout.viewport.width - math.min(region.right, inspector.left - 24),
+    layout.viewport.height - region.bottom,
+  );
+}
 
 class StoryCardViewportController extends ChangeNotifier {
   StoryCardViewportController({this.maxScale = 4});

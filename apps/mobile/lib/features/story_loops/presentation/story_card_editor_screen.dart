@@ -6,6 +6,9 @@ import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+
+import '../../../core/presentation/layout/app_landscape_layout.dart';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -232,7 +235,10 @@ class _StoryCardEditorContentState
           ClipRect(
             child: SafeArea(
               child: Padding(
-                padding: storyCardEditorViewportInsets,
+                padding: storyCardViewportInsets(
+                  context,
+                  drawing: _session.tool == StoryCardEditorTool.drawing,
+                ),
                 child: StoryCardInteractiveViewport(
                   controller: _viewportController,
                   aspectRatio: _draft.scene.canvasAspectRatio,
@@ -297,19 +303,22 @@ class _StoryCardEditorContentState
                   isSaving: _isSaving,
                   onBackPressed: _handleBack,
                   onSavePressed: _saveCard,
-                  tools: StoryCardEditorActionBar(
-                    interactionMode: _session.tool,
-                    cardType: _draft.scene.cardType,
-                    onAddTextPressed: _selectTextTool,
-                    onDrawingModePressed: () =>
-                        _selectTool(StoryCardEditorTool.drawing),
-                    onFilmPressed: _selectedPhotoBytes == null
-                        ? null
-                        : _toggleFilmSelector,
-                    onCardTypePressed: _toggleCardTypeSelector,
-                    isFilmSelected: _session.tool == StoryCardEditorTool.film,
-                    isCardTypeSelected: _isCardTypeSelectorVisible,
-                  ),
+                  tools: AppLandscapeLayout.of(context).isLandscape
+                      ? null
+                      : StoryCardEditorActionBar(
+                          interactionMode: _session.tool,
+                          cardType: _draft.scene.cardType,
+                          onAddTextPressed: _selectTextTool,
+                          onDrawingModePressed: () =>
+                              _selectTool(StoryCardEditorTool.drawing),
+                          onFilmPressed: _selectedPhotoBytes == null
+                              ? null
+                              : _toggleFilmSelector,
+                          onCardTypePressed: _toggleCardTypeSelector,
+                          isFilmSelected:
+                              _session.tool == StoryCardEditorTool.film,
+                          isCardTypeSelected: _isCardTypeSelectorVisible,
+                        ),
                 ),
               ),
             ),
@@ -320,6 +329,27 @@ class _StoryCardEditorContentState
                 selectedLook: _selectedPhotoFilm.look,
                 onLookChanged: _selectFilmLook,
                 keyPrefix: 'story-card-editor-film',
+              ),
+            ),
+          if (AppLandscapeLayout.of(context).isLandscape &&
+              _session.tool != StoryCardEditorTool.drawing &&
+              !_isTextInputActive)
+            Positioned(
+              left: storyCardInspectorRect(context).left,
+              top: storyCardInspectorRect(context).top,
+              width: storyCardInspectorRect(context).width,
+              child: StoryCardEditorActionBar(
+                interactionMode: _session.tool,
+                cardType: _draft.scene.cardType,
+                onAddTextPressed: _selectTextTool,
+                onDrawingModePressed: () =>
+                    _selectTool(StoryCardEditorTool.drawing),
+                onFilmPressed: _selectedPhotoBytes == null
+                    ? null
+                    : _toggleFilmSelector,
+                onCardTypePressed: _toggleCardTypeSelector,
+                isFilmSelected: _session.tool == StoryCardEditorTool.film,
+                isCardTypeSelected: _isCardTypeSelectorVisible,
               ),
             ),
           if (_session.tool == StoryCardEditorTool.drawing)

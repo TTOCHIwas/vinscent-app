@@ -105,7 +105,7 @@ class StoryCardDrawingControls extends StatelessWidget {
                   Size(cardAspectRatio, 1),
                   constraints
                       .deflate(
-                        storyCardEditorViewportInsets +
+                        storyCardViewportInsets(context, drawing: true) +
                             MediaQuery.paddingOf(context),
                       )
                       .biggest,

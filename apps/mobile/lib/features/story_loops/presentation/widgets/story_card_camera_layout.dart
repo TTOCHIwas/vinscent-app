@@ -11,16 +11,23 @@ abstract final class StoryCardCameraLayout {
     required Size viewport,
     required EdgeInsets safeInsets,
     required double aspectRatio,
+    Rect? availableRegion,
   }) {
     if (!aspectRatio.isFinite || aspectRatio <= 0) {
       throw ArgumentError.value(aspectRatio, 'aspectRatio');
     }
-    final available = Rect.fromLTRB(
+    final landscape = viewport.width > viewport.height;
+    var available = Rect.fromLTRB(
       safeInsets.left + gap,
       safeInsets.top + headerHeight + gap,
-      viewport.width - safeInsets.right - gap,
-      viewport.height - safeInsets.bottom - controlsHeight - gap,
+      viewport.width - safeInsets.right - (landscape ? 136 : gap),
+      viewport.height -
+          safeInsets.bottom -
+          (landscape ? gap : controlsHeight + gap),
     );
+    if (availableRegion != null) {
+      available = available.intersect(availableRegion);
+    }
     if (available.isEmpty) return Rect.zero;
     final width = math.min(available.width, available.height * aspectRatio);
     return Rect.fromCenter(

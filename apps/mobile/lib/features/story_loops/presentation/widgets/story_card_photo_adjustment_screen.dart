@@ -1,3 +1,6 @@
+import 'story_card_interactive_viewport.dart';
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -224,7 +227,8 @@ class _StoryCardPhotoAdjustmentScreenState
               ),
               Positioned(
                 key: const ValueKey('story-card-photo-adjustment-filter'),
-                left: 12,
+                left: AppLandscapeLayout.of(context).isLandscape ? null : 12,
+                width: AppLandscapeLayout.of(context).isLandscape ? 288 : null,
                 right: 12,
                 bottom: MediaQuery.paddingOf(context).bottom + 14,
                 child: StoryCardFilmLookSelector(
@@ -242,12 +246,15 @@ class _StoryCardPhotoAdjustmentScreenState
 
   Rect _cropFrame(BuildContext context, Size size) {
     final padding = MediaQuery.paddingOf(context);
-    final available = Rect.fromLTRB(
-      16,
-      padding.top + 68,
-      size.width - 16,
-      size.height - padding.bottom - 94,
-    );
+    final landscape = AppLandscapeLayout.of(context).isLandscape;
+    final available = landscape
+        ? storyCardViewportInsets(context).deflateRect(Offset.zero & size)
+        : Rect.fromLTRB(
+            16,
+            padding.top + 68,
+            size.width - (landscape ? 324 : 16),
+            size.height - padding.bottom - (landscape ? 16 : 94),
+          );
     if (available.isEmpty) {
       return Rect.zero;
     }

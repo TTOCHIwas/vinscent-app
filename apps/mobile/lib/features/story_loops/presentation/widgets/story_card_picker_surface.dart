@@ -1,3 +1,5 @@
+import 'story_card_interactive_viewport.dart';
+
 import 'dart:math' as math;
 
 // ignore: deprecated_member_use
@@ -5,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_glass_surface.dart';
 import '../../../../core/presentation/widgets/app_control_surface.dart';
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
 
 const storyCardPickerCornerRadius = 32.0;
 const storyCardPanelMargin = 12.0;
@@ -67,6 +70,16 @@ class StoryCardBottomPanel extends StatelessWidget {
       storyCardPanelMargin,
       math.max(media.viewPadding.left, media.viewPadding.right),
     );
+    if (AppLandscapeLayout.of(context).isLandscape) {
+      final region = storyCardInspectorRect(context);
+      return Positioned(
+        left: region.left,
+        top: region.top + 72,
+        bottom: media.size.height - region.bottom,
+        width: region.width,
+        child: Center(child: SingleChildScrollView(child: child)),
+      );
+    }
     return Positioned(
       left: margin,
       right: margin,
