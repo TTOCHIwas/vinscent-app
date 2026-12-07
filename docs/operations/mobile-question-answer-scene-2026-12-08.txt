@@ -1,0 +1,87 @@
+질문·답변 화면 구성과 카드 조회 분리
+작성일: 2026-12-08
+
+1. 최종 변경 범위
+
+질문 상세와 답변 작성이 공통 QuestionAnswerPrompt를 사용한다.
+홈과 같은 CharacterSpeechMessage로 질문을 표시하고, 아래에 큰 커플 캐릭터를 둔다.
+기본 캐릭터 크기는 휴대폰 180dp, 큰 창 260dp이며 공간이 부족하면 88dp로 줄인다.
+가로 창은 왼쪽 질문 장면과 오른쪽 답변 영역, 세로 창은 질문·캐릭터·답변 순서다.
+내 답변과 상대방 답변의 위아래 열람 순서는 유지한다.
+
+답변 입력은 AppAnswerInput의 document 표현을 사용한다.
+불투명한 중립색 바탕, 16dp 안쪽 여백, 20dp 모서리와 포커스 경계로 구분한다.
+키보드 보조바에는 plain 표현을 추가해 같은 계열의 바탕과 상단 구분선을 사용한다.
+글자 수 표시, 저장, 빈 답변·500자 제한, 저장 실패 시 초안 유지 동작은 유지한다.
+다른 화면의 기존 writing/composer 입력과 기본 glass 보조바는 유지한다.
+
+키보드·큰 글자·낮은 창에서는 질문 영역을 스크롤하고 입력 공간을 확보한다.
+긴 질문을 말줄임하지 않는다. 가로 분할과 단일 영역 사이에서 입력 요소를 유지해
+초안, 포커스, 선택 상태가 회전이나 키보드 크기 변화로 초기화되지 않게 한다.
+
+사용자의 추가 요구에 따라 두 페이지에서 카드 미리보기·상세 열기·카드 정렬·
+카드용 프로필 구독과 storyLoopDetailProvider 직접 구독을 제거했다.
+홈과 캘린더의 카드 기능은 변경하지 않았다.
+
+2. 서버 수정 필요성 확인
+
+질문 호출: questionDetailProvider -> dailyQuestionDetailProvider ->
+SupabaseDailyQuestionReadRepository.fetchDetail -> get_daily_question_detail.
+
+최신 마이그레이션에 정의된 get_daily_question_detail은 질문·내 답변·상대 답변·
+접근 가능 상태만 반환한다. 카드 컬럼이나 카드 미리보기 URL을 반환하지 않는다.
+근거: supabase/migrations/20260909102625_separate_daily_questions_and_multi_story_cards.sql:1870
+
+기존 페이지는 카드 표시를 위해 별도로 storyLoopDetailProvider를 구독해
+get_story_loop_detail_v3를 호출하고, 설정과 카드 유무에 따라 미리보기 URL도 발급했다.
+이 추가 호출 경로를 앱에서 제거했으므로 이번 변경에 서버 업데이트는 필요하지 않다.
+공유 get_story_loop_detail_v3는 다른 화면에서 사용하므로 그대로 유지한다.
+
+캐시가 없는 질문 진입: 질문 전용 RPC 1회는 유지하고 추가 공통 상세 RPC 1회를 없앤다.
+카드 이미지 로딩과 조건부 URL 발급도 이 페이지에서 제거한다.
+기존 실시간 갱신도 질문·카드 리비전이 분리되어 있는 것을 확인했다.
+실제 서버 지연 시간과 전송 바이트 감소량은 이번 작업에서 측정하지 않았다.
+서버 스키마·함수·마이그레이션 및 배포 상태는 수정하지 않았다.
+
+3. 검증
+
+최종 관련 Flutter 테스트 580개 통과. 정적 분석 오류·경고 없음. diff --check 통과.
+질문 상세와 작성 각각 카드 데이터가 있어도 카드 UI가 없고,
+레거시 카드 상세 provider가 시작되지 않는 것을 검증했다.
+휴대폰·태블릿·가로·세로, 큰 글자, 긴 AI 질문, 키보드, 회전 중 초안과 입력 상태,
+날짜 이동, 답변 공개 조건, 신고, 저장 성공·실패를 검증했다.
+
+앱 테마와 실제 번들 폰트를 사용한 페이지 위젯 렌더 4개도 확인했다.
+artifacts/question-answer-scene-20261208/360x780.png
+artifacts/question-answer-scene-20261208/790x1240.png
+artifacts/question-answer-scene-20261208/1240x790.png
+artifacts/question-answer-scene-20261208/740x400.png
+이 렌더는 테스트 질문과 기본 캐릭터를 사용한 실제 구현 화면이며 생성 이미지가 아니다.
+실기기 화면·운영 데이터·실제 GPU 성능 검증 자료는 아니다.
+
+로그: .codex-temp/question-answer-scene-20261208/
+analyze-separated.log / separated-tests.log / render-separated.log / build-separated.log
+
+4. 설치
+
+USB 디버깅을 승인한 Android 기기 한 대를 연결한 뒤 아래 한 줄을 실행한다.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+5. 최종 빌드·검토 기록
+
+bea2712d feat: 답변 입력 영역 경계 추가
+0db077bc feat: 키보드 보조바 일반 표면 추가
+02790755 feat: 질문 중심 답변 화면 구성
+
+Flutter 코드 리뷰: APPROVE, 확실한 P1/P2 발견 없음.
+APK: artifacts/android/question-answer-scene-2026120801/app-profile.apk
+패키지: com.vinscent.vinscent
+버전: 1.0.0 / 2026120801
+소스 커밋: 02790755d00e34f18cdacc49201f6dad791bf7fe
+Flutter 엔진/앱 지원 ABI: arm64-v8a
+APK SHA256: 0B8C13EBDB97CCAAE3FA927A542A6DE0B10F27D81FBC28AE0001E16E1DBF1444
+구성 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+Android profile 빌드 성공: 50.0초.
+설치 검증: 검증 완료: T811MAN256GB23526312222 / 1.0.0 (2026120801)
+기기 설치는 진행하지 않았다.
