@@ -84,32 +84,46 @@ class _AppKeyboardAccessoryLayoutState extends State<AppKeyboardAccessoryLayout>
   }
 }
 
+enum AppKeyboardAccessoryPresentation { glass, plain }
+
 class AppKeyboardAccessoryBar extends StatelessWidget {
   const AppKeyboardAccessoryBar({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     this.minimumHeight = 48,
+    this.presentation = AppKeyboardAccessoryPresentation.glass,
   });
 
   final Widget child;
   final EdgeInsets padding;
   final double minimumHeight;
+  final AppKeyboardAccessoryPresentation presentation;
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassSurface(
-      cornerRadius: 20,
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        minimum: padding,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minimumHeight),
-          child: child,
-        ),
+    final content = SafeArea(
+      top: false,
+      bottom: false,
+      minimum: padding,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minimumHeight),
+        child: child,
       ),
     );
+    return switch (presentation) {
+      AppKeyboardAccessoryPresentation.glass => AppGlassSurface(
+        cornerRadius: 20,
+        child: content,
+      ),
+      AppKeyboardAccessoryPresentation.plain => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.formSurface,
+          border: Border(top: BorderSide(color: AppColors.settingsDivider)),
+        ),
+        child: content,
+      ),
+    };
   }
 }
 
@@ -128,6 +142,7 @@ class AppTextInputKeyboardAccessory extends StatelessWidget {
     this.actionKey,
     this.actionIcon,
     this.actionTone = AppActionTone.neutral,
+    this.presentation = AppKeyboardAccessoryPresentation.glass,
   });
 
   final int characterCount;
@@ -142,10 +157,12 @@ class AppTextInputKeyboardAccessory extends StatelessWidget {
   final Key? actionKey;
   final Widget? actionIcon;
   final AppActionTone actionTone;
+  final AppKeyboardAccessoryPresentation presentation;
 
   @override
   Widget build(BuildContext context) {
     return AppKeyboardAccessoryBar(
+      presentation: presentation,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2),
       child: Row(
         children: [

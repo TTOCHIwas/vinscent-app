@@ -3,9 +3,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_action_tone.dart';
 import 'package:vinscent/core/presentation/widgets/app_keyboard_accessory.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 
 void main() {
+  for (final presentation in AppKeyboardAccessoryPresentation.values) {
+    testWidgets(
+      'keyboard presentation $presentation retains count and save action',
+      (tester) async {
+        var presses = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppTextInputKeyboardAccessory(
+                presentation: presentation,
+                characterCount: 5,
+                maxLength: 500,
+                actionLabel: '저장',
+                loadingLabel: '저장 중',
+                enabled: true,
+                isLoading: false,
+                horizontalPadding: 20,
+                onPressed: () => presses++,
+              ),
+            ),
+          ),
+        );
+        expect(find.text('5 / 500'), findsOneWidget);
+        expect(
+          find.byType(AppGlassSurface),
+          presentation == AppKeyboardAccessoryPresentation.glass
+              ? findsOneWidget
+              : findsNothing,
+        );
+        await tester.tap(find.text('저장'));
+        expect(presses, 1);
+      },
+    );
+  }
+
   testWidgets('hides the accessory while the keyboard is closed', (
     tester,
   ) async {
