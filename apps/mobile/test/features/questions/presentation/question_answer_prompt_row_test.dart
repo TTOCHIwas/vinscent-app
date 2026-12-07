@@ -62,7 +62,7 @@ void main() {
       );
       expect(
         messageRect.right - characterRect.left,
-        lessThanOrEqualTo(360),
+        lessThanOrEqualTo(width > 600 ? 600 : 360),
         reason: 'prompt should keep the shared readable maximum width',
       );
       expect(find.byType(CharacterSpeechMessage), findsOneWidget);

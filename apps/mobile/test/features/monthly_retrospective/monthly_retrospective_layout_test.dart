@@ -24,6 +24,18 @@ import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   for (final width in [320.0, 390.0]) {
     testWidgets('one vertical recap keeps its header fixed at width $width', (
       tester,
@@ -332,8 +344,10 @@ Future<void> _pump(
   double galleryAspectRatio = 0.8,
   bool previewFailure = false,
 }) async {
-  await tester.binding.setSurfaceSize(Size(width, 844));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(width, 844);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [

@@ -28,8 +28,10 @@ void main() {
     const Size(800, 360),
   ]) {
     testWidgets('shared drawing layout for recording on $size', (tester) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpEditor(
         tester,
         repository: _FakeRecordingRepository(),

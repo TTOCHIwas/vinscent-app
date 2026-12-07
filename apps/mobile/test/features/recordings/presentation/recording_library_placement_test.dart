@@ -22,6 +22,18 @@ import 'package:vinscent/features/safety/data/safety_report_repository.dart';
 import '../../../support/couple_fixtures.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   testWidgets(
     'tablet portrait keeps slot artwork and actions usable in two columns',
     (tester) async {

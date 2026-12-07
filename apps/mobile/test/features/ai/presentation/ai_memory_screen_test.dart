@@ -13,6 +13,18 @@ import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   testWidgets('shows pending reviews before grouped confirmed memories', (
     tester,
   ) async {

@@ -44,6 +44,18 @@ const _storyDetailCloseButtonKey = Key('story-card-stack-close');
 Key _storyDetailCardKey(String cardId) => Key('story-card-stack-$cardId');
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   group('TodayQuestionAnswerScreen', () {
     testWidgets('shows readonly empty answer state', (tester) async {
       final repository = _FakeDailyQuestionAnswerRepository(_emptyAnswerState);

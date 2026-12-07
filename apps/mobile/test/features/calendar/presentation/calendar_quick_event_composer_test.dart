@@ -245,8 +245,10 @@ void main() {
   });
 
   testWidgets('fits a narrow screen with enlarged text', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pump(tester, _Repository(), textScale: 2);
     await tester.enterText(find.byKey(_input), '오전 7시 조깅');
     await tester.pumpAndSettle();

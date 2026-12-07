@@ -52,10 +52,16 @@ void main() {
       final rect = tester.getRect(
         find.byKey(const ValueKey('story-card-appearance-picker-surface')),
       );
-      expect(rect.left, storyCardPanelMargin);
-      expect(width - rect.right, storyCardPanelMargin);
-      expect(800 - rect.bottom, storyCardPanelMargin);
-      expect(rect.width, width - 2 * storyCardPanelMargin);
+      if (width > 800) {
+        expect(rect.width, lessThanOrEqualTo(300));
+        expect(rect.left, greaterThan(width / 2));
+        expect(rect.bottom, lessThanOrEqualTo(800 - 34));
+      } else {
+        expect(rect.left, storyCardPanelMargin);
+        expect(width - rect.right, storyCardPanelMargin);
+        expect(800 - rect.bottom, storyCardPanelMargin);
+        expect(rect.width, width - 2 * storyCardPanelMargin);
+      }
       expect(
         tester
             .getBottomRight(

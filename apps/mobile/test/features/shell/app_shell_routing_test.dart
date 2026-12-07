@@ -60,6 +60,18 @@ import '../../support/safety_fixtures.dart';
 import '../../support/story_loop_fixtures.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   for (final dirty in [false, true]) {
     testWidgets(
       'direct retrospective system back has one owner, dirty: $dirty',

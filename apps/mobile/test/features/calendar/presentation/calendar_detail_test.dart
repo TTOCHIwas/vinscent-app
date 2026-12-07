@@ -19,6 +19,18 @@ import '../../../support/text_finders.dart';
 import 'calendar_screen_test_support.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   testWidgets('선택한 공휴일 이름을 상세 날짜 헤더에만 표시한다', (tester) async {
     await pumpCalendar(
       tester,

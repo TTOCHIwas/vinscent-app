@@ -13,8 +13,10 @@ void main() {
   testWidgets(
     'a failed save shows its reason beside the save action and retains input',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpMutable(tester, controller: _FailingController.new);
       await tester.ensureVisible(find.byType(CupertinoTextField));
       await tester.enterText(find.byType(CupertinoTextField), '실패해도 남길 초안');
@@ -110,8 +112,10 @@ void main() {
   testWidgets(
     'editing preserves its version until a conflict is explicitly resolved',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(800, 1200));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 1200);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final container = ProviderContainer(
         overrides: [
           monthlyRetrospectiveControllerProvider.overrideWith(

@@ -1,3 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vinscent/features/settings/application/notification_permission_controller.dart';
+import 'package:vinscent/features/settings/application/notification_preferences_controller.dart';
+import 'package:vinscent/features/settings/data/notification_preferences.dart';
+import 'package:vinscent/features/notifications/data/notification_permission_repository.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +16,57 @@ import 'package:vinscent/features/settings/presentation/widgets/settings_page_he
 import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
+  testWidgets(
+    'landscape settings embeds one shared detail and preserves the portrait list',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pumpSettings(tester);
+      expect(
+        find.byKey(const ValueKey('landscape-entry-notifications')),
+        findsOneWidget,
+      );
+      expect(find.text('상대가 카드를 올렸을 때'), findsOneWidget);
+      final detailScrollable = find
+          .descendant(
+            of: find.byKey(const ValueKey('landscape-secondary')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final lastToggle = find.widgetWithText(SwitchListTile, '캐릭터가 전하는 소식');
+      await tester.scrollUntilVisible(
+        lastToggle,
+        120,
+        scrollable: detailScrollable,
+      );
+      await tester.ensureVisible(lastToggle);
+      await tester.pumpAndSettle();
+      final detailRect = tester.getRect(
+        find.byKey(const ValueKey('landscape-secondary')),
+      );
+      expect(detailRect.contains(tester.getCenter(lastToggle)), isTrue);
+      expect(find.byType(AppPageHeader), findsOneWidget);
+      tester.view.physicalSize = const Size(790, 1240);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('settings-row-notifications')),
+        findsOneWidget,
+      );
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final scale in [1.0, 2.0]) {
     testWidgets(
       'tablet portrait groups use columns only with room at scale $scale',
@@ -313,15 +369,25 @@ Future<void> _pumpSettings(
   addTearDown(router.dispose);
 
   await tester.pumpWidget(
-    MaterialApp.router(
-      routerConfig: router,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
-          child: Scaffold(body: child!),
-        );
-      },
+    ProviderScope(
+      overrides: [
+        notificationPreferencesControllerProvider.overrideWithBuild(
+          (ref, notifier) async => _landscapePreferences,
+        ),
+        notificationPermissionControllerProvider.overrideWithBuild(
+          (ref, notifier) async => NotificationPermissionStatus.enabled,
+        ),
+      ],
+      child: MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+            child: Scaffold(body: child!),
+          );
+        },
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -343,3 +409,17 @@ class _FakePolicyDocumentLauncher implements PolicyDocumentLauncher {
     return true;
   }
 }
+
+final _landscapePreferences = NotificationPreferences(
+  userId: 'user-id',
+  partnerAnswerEnabled: true,
+  dailyQuestionEnabled: true,
+  reminderEnabled: true,
+  coupleDisconnectEnabled: true,
+  recordingEnabled: true,
+  partnerStoryCardEnabled: true,
+  coupleActivityEnabled: true,
+  aiUpdatesEnabled: true,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);

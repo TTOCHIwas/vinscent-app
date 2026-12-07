@@ -328,6 +328,46 @@ void main() {
           _ready(tester.widget<Image>(artworkImage)),
         ]);
       });
+
+      if (viewport.width > viewport.height) {
+        final expandedArtwork = find.byKey(
+          const ValueKey('calendar-event-indicator-expanded-event'),
+        );
+        await tester.runAsync(() async {
+          final ready = _ready(tester.widget<Image>(imageIn(expandedArtwork)));
+          expandedArtworkResponse.complete(_Response(bytes));
+          await ready;
+        });
+        await tester.pumpAndSettle();
+        for (final day in ['6', '7', '6', '7']) {
+          await tester.tap(find.text(day).first);
+          await tester.pumpAndSettle();
+          expect(tester.element(cardImage), same(initialCardElement));
+          expect(
+            await tester
+                .widget<Image>(cardImage)
+                .image
+                .obtainKey(const ImageConfiguration()),
+            cardKey,
+          );
+          expect(
+            await tester
+                .widget<Image>(artworkImage)
+                .image
+                .obtainKey(const ImageConfiguration()),
+            artworkKey,
+          );
+        }
+        expect(
+          client.requests.map((request) => request.path),
+          unorderedEquals([
+            '/resized-card.png',
+            '/resized-event.webp',
+            '/expanded-event.webp',
+          ]),
+        );
+        return;
+      }
       await tester.pumpAndSettle();
 
       final scrollView = find.byKey(const Key('calendar-scroll-view'));

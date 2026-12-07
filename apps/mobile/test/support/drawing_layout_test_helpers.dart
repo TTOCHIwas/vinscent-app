@@ -30,7 +30,12 @@ void expectSharedDrawingLayout(
     find.byType(AppDrawingWidthSlider),
   );
   expect(header.bottom, lessThanOrEqualTo(canvasRect.top));
-  expect(canvasRect.bottom, lessThanOrEqualTo(tools.top));
+  final window = MediaQuery.sizeOf(tester.element(canvas));
+  if (window.width > window.height) {
+    expect(canvasRect.right, lessThanOrEqualTo(tools.left));
+  } else {
+    expect(canvasRect.bottom, lessThanOrEqualTo(tools.top));
+  }
   expect(tools.bottom + 1, width.top);
   expect(width.bottom, palette.top);
   expect(palette.width, tools.width);

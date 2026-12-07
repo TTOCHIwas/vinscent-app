@@ -97,8 +97,10 @@ void main() {
   testWidgets('shows an overlapping pile and opens the actual tapped card', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(320, 700));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final repository = _Repository();
     final selected = selectMonthlyScatterCards([
       for (var i = 0; i < 30; i++) _card(i),

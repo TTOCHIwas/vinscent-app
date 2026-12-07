@@ -18,6 +18,43 @@ import '../../../support/story_loop_fixtures.dart';
 
 void main() {
   testWidgets(
+    'landscape keyboard preserves focus, selection and draft through compact fallback',
+    (tester) async {
+      await _pump(tester, const Size(740, 400));
+      final input = find.byType(EditableText);
+      await tester.tap(input);
+      await tester.enterText(input, '가로 창에서 작성 중인 답변');
+      final before = tester.state<EditableTextState>(find.byType(EditableText));
+      final focus = tester.widget<EditableText>(input).focusNode;
+      expect(focus.hasFocus, isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+      await tester.pumpAndSettle();
+      expect(
+        tester.state<EditableTextState>(find.byType(EditableText)),
+        same(before),
+      );
+      expect(focus.hasFocus, isTrue);
+      expect(
+        tester.widget<EditableText>(input).controller.text,
+        '가로 창에서 작성 중인 답변',
+      );
+      expect(
+        tester.getSize(find.byType(AppAnswerInput)).height,
+        greaterThan(80),
+      );
+      expect(tester.takeException(), isNull);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      tester.view.physicalSize = const Size(400, 740);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<EditableText>(input).controller.text,
+        '가로 창에서 작성 중인 답변',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'long large-text question scrolls without taking the answer space',
     (tester) async {
       await _pump(
@@ -55,8 +92,12 @@ void main() {
             matching: find.byType(ConstrainedBox),
           )
           .first;
-      expect(card.width, tablet ? greaterThan(172) : 172);
-      expect(tester.getSize(speech).width, tablet ? greaterThan(360) : 360);
+      final landscape = size.width > size.height;
+      expect(card.width, tablet || landscape ? greaterThan(172) : 172);
+      expect(
+        tester.getSize(speech).width,
+        tablet || landscape ? greaterThan(360) : 360,
+      );
       expect(
         tester.getSize(find.byType(AppAnswerInput)).height,
         greaterThan(100),

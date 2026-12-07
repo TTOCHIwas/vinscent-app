@@ -10,8 +10,10 @@ void main() {
     storyCardEditorSwipeRightLocation,
   ]) {
     testWidgets('$location 진입과 복귀가 같은 왼쪽 화면 관계를 유지한다', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final router = GoRouter(
         initialLocation: '/home',
         routes: [

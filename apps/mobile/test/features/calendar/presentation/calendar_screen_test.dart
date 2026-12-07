@@ -57,6 +57,63 @@ MonthlyRetrospective _retrospective({
 });
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
+  testWidgets(
+    'landscape selection keeps the month and moves the quick draft through rotation',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await pumpCalendar(tester, repository: FakeStoryLoopReadRepository());
+      expect(find.byKey(const Key('calendar-landscape-month')), findsOneWidget);
+      expect(
+        find.byKey(const Key('calendar-landscape-detail')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('calendar-quick-event-input')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('5').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('calendar-landscape-month')), findsOneWidget);
+      final input = find.byKey(
+        const Key('calendar-quick-event-input'),
+        skipOffstage: false,
+      );
+      await tester.enterText(input, '오후 7시 함께 산책');
+      final before = tester.state<EditableTextState>(
+        find.byType(EditableText, skipOffstage: false),
+      );
+      tester.view.physicalSize = const Size(790, 1240);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('calendar-landscape-month')), findsNothing);
+      expect(tester.widget<TextField>(input).controller!.text, '오후 7시 함께 산책');
+      expect(
+        tester.state<EditableTextState>(
+          find.byType(EditableText, skipOffstage: false),
+        ),
+        same(before),
+      );
+      tester.view.physicalSize = const Size(1240, 790);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(input).controller!.text, '오후 7시 함께 산책');
+      expect(
+        find.byKey(const Key('calendar-quick-event-input')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets(
     'a visible month card opens detail before its detail request finishes',
     (tester) async {
@@ -212,8 +269,10 @@ void main() {
   testWidgets(
     'keeps expanded rows usable and input visible with the keyboard open',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       await pumpCalendar(tester, repository: FakeStoryLoopReadRepository());
       final scroll = find.byKey(const Key('calendar-scroll-view'));
@@ -255,8 +314,10 @@ void main() {
     testWidgets('keeps a short calendar usable with a keyboard at $size', (
       tester,
     ) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       await pumpCalendar(
         tester,
@@ -283,7 +344,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<CustomScrollView>(scroll).controller!.offset,
+        tester
+            .widget<CustomScrollView>(
+              find.byKey(const Key('calendar-scroll-view')),
+            )
+            .controller!
+            .offset,
         closeTo(0, 0.5),
       );
     });
@@ -374,8 +440,10 @@ void main() {
     testWidgets(
       'keeps month centered at $width with and without recap action',
       (tester) async {
-        await tester.binding.setSurfaceSize(Size(width, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 800);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
         await pumpCalendar(
           tester,
           repository: FakeStoryLoopReadRepository(),
@@ -465,8 +533,10 @@ void main() {
   testWidgets(
     'opens last month recap left of add and restores the calendar date and scroll',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(320, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 800);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final router = await pumpCalendar(
         tester,
         repository: FakeStoryLoopReadRepository(),

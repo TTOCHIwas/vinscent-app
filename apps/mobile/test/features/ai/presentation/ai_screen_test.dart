@@ -19,6 +19,18 @@ import 'package:vinscent/core/presentation/widgets/word_boundary_text.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   for (final ready in [false, true]) {
     testWidgets(
       'retrospective entry remains reachable at narrow width, ready: $ready',

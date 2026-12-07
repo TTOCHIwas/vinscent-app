@@ -8,6 +8,39 @@ import 'package:vinscent/features/ai/data/ai_direct_question_repository.dart';
 import 'package:vinscent/features/ai/presentation/ai_direct_question_screen.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
+  testWidgets(
+    'landscape history selects the adjacent answer and retains refresh',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pump(
+        tester,
+        _FakeDirectQuestionRepository(
+          history: _history(questions: [_latestQuestion, _pastQuestion]),
+        ),
+      );
+      expect(_wordBoundaryText('최근 답변'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('landscape-entry-past-question')),
+      );
+      await tester.pumpAndSettle();
+      expect(_wordBoundaryText('지난 답변'), findsOneWidget);
+      expect(_wordBoundaryText('최근 답변'), findsNothing);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('shows every question as collapsed history without an input', (
     tester,
   ) async {

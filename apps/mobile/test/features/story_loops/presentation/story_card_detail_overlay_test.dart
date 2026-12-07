@@ -443,8 +443,10 @@ void main() {
   });
 
   testWidgets('세로 네컷도 공통 상세보기의 상단과 하단 동작 영역을 침범하지 않는다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pumpOverlay(
       tester,
       items: [

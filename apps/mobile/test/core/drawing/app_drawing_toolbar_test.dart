@@ -9,8 +9,10 @@ void main() {
   testWidgets('keeps exit and save fixed while narrow tools scroll', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(320, 700));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     var clears = 0;
     await tester.pumpWidget(
       MaterialApp(

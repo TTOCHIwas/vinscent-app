@@ -36,6 +36,18 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ph
 import '../../../support/color_picker_test_helpers.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   for (final cardType in StoryCardType.values) {
     for (final version in [
       storyCardLegacyLayoutVersion,
@@ -435,8 +447,10 @@ void main() {
     testWidgets('drawing controls overlay the unchanged card on $screen', (
       tester,
     ) async {
-      await tester.binding.setSurfaceSize(screen);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = screen;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpEditor(tester, draft: _existingEmptyDraft());
       final initialCanvas = tester.getRect(
         find.byKey(const ValueKey('story-card-editor-canvas')),
@@ -472,9 +486,19 @@ void main() {
         find.byKey(const ValueKey('story-card-drawing-color-palette')),
       );
       expect(widthControl.height, 48);
-      expect(widthControl.width, greaterThan(screen.width * 0.8));
+      if (screen.width > screen.height) {
+        expect(drawingCanvas.right, lessThan(tools.left));
+        expect(widthControl.width, inInclusiveRange(240, 300));
+      } else {
+        expect(widthControl.width, greaterThan(screen.width * 0.8));
+      }
       expect(tools.bottom + 1, widthControl.top);
-      expect(tools.width, screen.width - 24);
+      expect(
+        tools.width,
+        screen.width > screen.height
+            ? inInclusiveRange(240, 300)
+            : screen.width - 24,
+      );
       expect(widthControl.bottom, palette.top);
       expect(widthControl.center.dx, palette.center.dx);
       final drawingBounds = tester.getRect(
@@ -522,8 +546,10 @@ void main() {
   }
 
   testWidgets('세로 네컷의 그리기 팔레트는 카드 크기를 줄이지 않는 오버레이로 표시한다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pumpEditor(
       tester,
       draft: _photoDraftForType(StoryCardType.fourCutStrip),
@@ -663,8 +689,10 @@ void main() {
 
   for (final width in [320.0, 390.0, 800.0]) {
     testWidgets('편집 도구는 폭 $width 에서 뒤로가기와 저장 사이 한 줄에 배치한다', (tester) async {
-      await tester.binding.setSurfaceSize(Size(width, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpEditor(tester, draft: _existingPhotoDraft());
       final header = tester.getRect(
         find.byKey(const ValueKey('story-card-editor-header')),
@@ -705,8 +733,10 @@ void main() {
   });
 
   testWidgets('세로 네컷 카드는 헤더와 하단 선택 영역 사이에 여백을 둔다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pumpEditor(
       tester,
       draft: _photoDraftForType(

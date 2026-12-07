@@ -25,6 +25,18 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ca
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_type_icon.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   late CameraPlatform originalPlatform;
   late _FakeCameraPlatform cameraPlatform;
 
@@ -39,6 +51,60 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
+  for (final hinge in [
+    const Rect.fromLTWH(610, 0, 20, 790),
+    const Rect.fromLTWH(0, 380, 1240, 20),
+  ]) {
+    testWidgets('landscape camera avoids separating feature $hinge', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await tester.pumpWidget(
+        _subject(
+          displayFeatures: [
+            ui.DisplayFeature(
+              bounds: hinge,
+              type: ui.DisplayFeatureType.hinge,
+              state: ui.DisplayFeatureState.postureHalfOpened,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('story-card-camera-crop-guide')),
+      );
+      expect(frame.overlaps(hinge), isFalse);
+      for (final key in [
+        'story-card-type-tool',
+        'story-card-camera-capture',
+        'story-card-camera-more-tools',
+        'story-card-camera-switch',
+      ]) {
+        expect(
+          tester.getRect(find.byKey(ValueKey(key))).overlaps(hinge),
+          isFalse,
+          reason: key,
+        );
+        expect(
+          frame.overlaps(tester.getRect(find.byKey(ValueKey(key)))),
+          isFalse,
+          reason: '$key covers framing',
+        );
+      }
+      await tester.tap(find.byKey(const ValueKey('story-card-type-tool')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getRect(
+              find.byKey(const ValueKey('story-card-camera-type-selector')),
+            )
+            .overlaps(hinge),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('전면과 후면 모두 16대9 1080p급으로 촬영을 요청한다', (tester) async {
     await tester.pumpWidget(_subject());
     await tester.pumpAndSettle();
@@ -174,8 +240,10 @@ void main() {
   });
 
   testWidgets('같은 카메라 영상에서 프레임 밖만 약하게 어둡게 표시한다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     cameraPlatform.previewColor = Colors.white;
     final boundaryKey = GlobalKey();
     await tester.pumpWidget(
@@ -589,9 +657,16 @@ void main() {
       final right = tester.getCenter(
         find.byKey(const ValueKey('story-card-camera-more-tools')),
       );
-      expect(left.dy, capture.dy);
-      expect(right.dy, capture.dy);
-      expect(capture.dx - left.dx, closeTo(right.dx - capture.dx, .01));
+      if (size.width > size.height) {
+        expect(left.dx, capture.dx);
+        expect(right.dx, capture.dx);
+        expect(left.dy, lessThan(capture.dy));
+        expect(right.dy, greaterThan(capture.dy));
+      } else {
+        expect(left.dy, capture.dy);
+        expect(right.dy, capture.dy);
+        expect(capture.dx - left.dx, closeTo(right.dx - capture.dx, .01));
+      }
     });
   }
   testWidgets('하단 카메라 조작계를 중앙 셔터 기준으로 대칭 배치한다', (tester) async {
@@ -820,6 +895,7 @@ Future<void> _openStyleSelector(WidgetTester tester) async {
 }
 
 Widget _subject({
+  List<ui.DisplayFeature> displayFeatures = const [],
   StoryCardCameraPreferenceStore? preferenceStore,
   FutureOr<void> Function(StoryCardCameraSelection)? onImageSelected,
   StoryCardType initialCardType = StoryCardType.fullBleed,
@@ -832,6 +908,10 @@ Widget _subject({
   VoidCallback? onDraftsPressed,
 }) {
   return MaterialApp(
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(displayFeatures: displayFeatures),
+      child: child!,
+    ),
     home: Scaffold(
       body: StoryCardCameraStage(
         onBack: () {},

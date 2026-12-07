@@ -15,6 +15,18 @@ import '../../../support/story_loop_fixtures.dart';
 import 'calendar_screen_test_support.dart';
 
 void main() {
+  final window = TestWidgetsFlutterBinding.ensureInitialized()
+      .platformDispatcher
+      .implicitView!;
+  setUp(() {
+    window.devicePixelRatio = 1;
+    window.physicalSize = const Size(560, 600);
+  });
+  tearDown(() {
+    window.resetPhysicalSize();
+    window.resetDevicePixelRatio();
+  });
+
   testWidgets('오늘 날짜를 선택 여부와 관계없이 브랜드색 채움으로 표시한다', (tester) async {
     Future<void> pumpTodayCell({required bool isSelected}) async {
       await tester.pumpWidget(
