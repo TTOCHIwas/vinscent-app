@@ -22,7 +22,11 @@ import '../calendar_event_failure_message.dart';
 import 'calendar_quick_event_glass.dart';
 
 class CalendarQuickEventComposer extends ConsumerStatefulWidget {
-  const CalendarQuickEventComposer({super.key, required this.selectedDate});
+  const CalendarQuickEventComposer({
+    super.key,
+    required this.selectedDate,
+    this.focusNode,
+  });
 
   static const minHeight = 56.0;
 
@@ -35,6 +39,7 @@ class CalendarQuickEventComposer extends ConsumerStatefulWidget {
   }
 
   final DateTime selectedDate;
+  final FocusNode? focusNode;
 
   @override
   ConsumerState<CalendarQuickEventComposer> createState() =>
@@ -140,6 +145,7 @@ class _CalendarQuickEventComposerState
                   child: TextField(
                     key: const Key('calendar-quick-event-input'),
                     controller: _controller,
+                    focusNode: widget.focusNode,
                     enabled: !_isSubmitting && canEdit,
                     style: AppTextStyles.homeBodyMedium,
                     cursorColor: AppColors.brandAction,

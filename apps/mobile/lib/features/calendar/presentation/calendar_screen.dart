@@ -71,7 +71,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _viewportStateNotifier.value = state;
   int _dateSelectionGeneration = 0;
   final _quickComposerKey = GlobalKey();
+  final _quickComposerFocusNode = FocusNode();
   bool _usesLandscapePanes = false;
+  Offset? _layoutOrigin;
+  bool _isMeasuringLayoutOrigin = false;
   _CalendarGestureSession? _activeGesture;
   bool _didSetInitialScrollPosition = false;
   bool _isMetricAdjustmentScheduled = false;
@@ -133,6 +136,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void dispose() {
     _scrollController.dispose();
     _viewportStateNotifier.dispose();
+    _quickComposerFocusNode.dispose();
     super.dispose();
   }
 
@@ -216,26 +220,61 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
         return LayoutBuilder(
           builder: (context, rootConstraints) {
+            final view = View.of(context);
+            final keyboardInset =
+                view.viewInsets.bottom / view.devicePixelRatio;
+            final keyboardVisible = keyboardInset > 0;
+            final composerClearance =
+                couple.canEditSharedData && selectedDate != null
+                ? CalendarQuickEventComposer.heightFor(context) + 12
+                : 0.0;
+            final minimumPaneHeight =
+                CalendarMonthLayoutMetrics.standardRowHeight +
+                composerClearance;
+            final paneSize = Size(
+              rootConstraints.maxWidth,
+              rootConstraints.maxHeight - 56,
+            );
+            // Scaffold가 키보드만큼 줄인 높이를 복원해 원래 화면 배치를 판단한다.
+            final sizeWithoutKeyboard = Size(
+              paneSize.width,
+              paneSize.height + keyboardInset,
+            );
             final rootLayout = AppLandscapeLayout.of(context);
+            if (rootLayout.features.isNotEmpty && !_isMeasuringLayoutOrigin) {
+              _isMeasuringLayoutOrigin = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _isMeasuringLayoutOrigin = false;
+                if (!mounted || !context.mounted) return;
+                final box = context.findRenderObject();
+                if (box is RenderBox && box.hasSize) {
+                  final origin = box.localToGlobal(Offset.zero);
+                  if (_layoutOrigin != origin) {
+                    setState(() => _layoutOrigin = origin);
+                  }
+                }
+              });
+            }
             final landscapeLayout = AppLandscapeLayout(
               viewport: rootLayout.viewport,
               features: rootLayout.features,
               textScale: rootLayout.textScale,
-              origin: rootLayout.origin + const Offset(0, 56),
+              origin:
+                  (_layoutOrigin ?? rootLayout.origin) + const Offset(0, 56),
             );
             final split =
                 landscapeLayout.panes(
-                  Size(
-                    rootConstraints.maxWidth,
-                    rootConstraints.maxHeight - 56,
-                  ),
-                  minimumHeight:
-                      CalendarMonthLayoutMetrics.standardCalendarExtent +
-                      (couple.canEditSharedData && selectedDate != null
-                          ? CalendarQuickEventComposer.heightFor(context) + 12
-                          : 0),
-                ) !=
-                null;
+                      sizeWithoutKeyboard,
+                      minimumHeight:
+                          CalendarMonthLayoutMetrics.standardCalendarExtent +
+                          composerClearance,
+                    ) !=
+                    null &&
+                landscapeLayout.panes(
+                      paneSize,
+                      minimumHeight: minimumPaneHeight,
+                    ) !=
+                    null;
             final content = Column(
               children: [
                 _CalendarMonthHeader(
@@ -274,6 +313,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       _usesLandscapePanes = split;
                       if (_usesLandscapePanes) {
                         return AppLandscapePanes(
+                          origin: landscapeLayout.origin,
+                          minimumHeight: minimumPaneHeight,
                           primary: LayoutBuilder(
                             builder: (context, pane) => Column(
                               children: [
@@ -340,6 +381,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                   CalendarQuickEventComposer(
                                     key: _quickComposerKey,
                                     selectedDate: selectedDate,
+                                    focusNode: _quickComposerFocusNode,
                                   ),
                                 ],
                               ],
@@ -569,14 +611,25 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         child: CalendarQuickEventComposer(
                           key: _quickComposerKey,
                           selectedDate: selectedDate,
+                          focusNode: _quickComposerFocusNode,
                         ),
-                        builder: (context, state, child) => Visibility(
-                          visible: state == CalendarViewportState.expanded,
-                          maintainState: true,
-                          child: ExcludeFocus(
-                            excluding: state != CalendarViewportState.expanded,
-                            child: child!,
-                          ),
+                        builder: (context, state, child) => ListenableBuilder(
+                          listenable: _quickComposerFocusNode,
+                          child: child,
+                          builder: (context, child) {
+                            final visible =
+                                state == CalendarViewportState.expanded ||
+                                (keyboardVisible &&
+                                    _quickComposerFocusNode.hasFocus);
+                            return Visibility(
+                              visible: visible,
+                              maintainState: true,
+                              child: ExcludeFocus(
+                                excluding: !visible,
+                                child: child!,
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
