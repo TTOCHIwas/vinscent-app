@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'dart:typed_data';
 
 // ignore: deprecated_member_use
@@ -87,6 +88,7 @@ Future<GoRouter> pumpCalendar(
   SafetyReportRepository? safetyReportRepository,
   List<StoryCardStackItem>? storyCardStackItems,
   double textScaleFactor = 1,
+  List<ui.DisplayFeature> displayFeatures = const [],
   MonthlyRetrospective? retrospective,
   bool settle = true,
 }) async {
@@ -214,8 +216,10 @@ Future<GoRouter> pumpCalendar(
       child: MaterialApp.router(
         routerConfig: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScaleFactor),
+            displayFeatures: displayFeatures,
+          ),
           child: child!,
         ),
       ),

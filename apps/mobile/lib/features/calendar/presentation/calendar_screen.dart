@@ -516,7 +516,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
               ],
             );
-            return AppInitialReveal(
+            final presentation = AppInitialReveal(
               key: const Key('calendar-initial-reveal'),
               duration: calendarInitialRevealDuration,
               curve: calendarContentRevealCurve,
@@ -550,6 +550,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ],
               ),
             );
+            if (rootLayout.isLandscape &&
+                rootLayout.features.isNotEmpty &&
+                !split) {
+              return DisplayFeatureSubScreen(
+                anchorPoint: rootLayout.safeRegion(rootLayout.viewport).center,
+                child: presentation,
+              );
+            }
+            return presentation;
           },
         );
       },
