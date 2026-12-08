@@ -105,53 +105,23 @@ class _LearningTasks extends ConsumerWidget {
       ),
     );
     final children = <Widget>[
-      if (landscape) ...[
-        if (!progress.isEnabled)
-          _ConsentSection(progress: progress, prominent: true)
-        else ...[
-          if (!progress.foundationComplete) ...[
-            _LearningProgressSection(progress: progress),
-            const SizedBox(height: 32),
-            _FocusedQuestionSection(
-              dashboard: dashboard,
-              prominent: true,
-              onUnlock: onUnlockFocusedQuestions,
-            ),
-            const SizedBox(height: 16),
-            WordBoundaryText(
-              '24개의 답변이 모이면 기억을 함께 확인해',
-              style: AppTextStyles.homeCharacterLabel.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ] else
-            personalization,
-          const SizedBox(height: 32),
-          const _LearningManagement(),
-        ],
-      ] else ...[
+      if (!progress.foundationComplete) ...[
+        _LearningProgressSection(progress: progress),
+        const SizedBox(height: 32),
+      ],
+      if (!progress.isEnabled)
+        _ConsentSection(progress: progress)
+      else ...[
         if (!progress.foundationComplete) ...[
-          _LearningProgressSection(progress: progress),
+          _FocusedQuestionSection(
+            dashboard: dashboard,
+            onUnlock: onUnlockFocusedQuestions,
+          ),
           const SizedBox(height: 32),
         ],
-        if (!progress.foundationComplete || !progress.isEnabled)
-          _ConsentSection(progress: progress),
-        if (progress.isEnabled) ...[
-          if (!progress.foundationComplete) ...[
-            const SizedBox(height: 40),
-            _FocusedQuestionSection(
-              dashboard: dashboard,
-              onUnlock: onUnlockFocusedQuestions,
-            ),
-            const SizedBox(height: 40),
-          ] else
-            const SizedBox(height: 16),
-          personalization,
-          if (progress.foundationComplete) ...[
-            const SizedBox(height: 32),
-            _ConsentSection(progress: progress, showEnabledStatus: false),
-          ],
-        ],
+        personalization,
+        const SizedBox(height: 24),
+        _ConsentSection(progress: progress),
       ],
     ];
     final content = landscape
@@ -258,129 +228,42 @@ class _LearningScene extends StatelessWidget {
   );
 }
 
-class _LearningManagement extends StatelessWidget {
-  const _LearningManagement();
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        '함께 학습 중',
-        style: AppTextStyles.homeCharacterLabel.copyWith(
-          color: AppColors.textMuted,
-        ),
-      ),
-      TextButton(
-        key: const Key('ai-learning-management'),
-        style: TextButton.styleFrom(
-          padding: EdgeInsets.zero,
-          alignment: Alignment.centerLeft,
-          foregroundColor: AppColors.textPrimary,
-        ),
-        onPressed: () => showAppGlassBottomSheet<void>(
-          context: context,
-          useRootNavigator: true,
-          isScrollControlled: true,
-          builder: (sheetContext) => AppSheetContent(
-            key: const Key('ai-learning-management-sheet'),
-            title: const Text('학습 관리'),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const WordBoundaryText(
-                  '새로운 답변 분석과 기억 생성을 언제든 중지할 수 있어',
-                  style: AppTextStyles.homeBody,
-                ),
-                const SizedBox(height: 16),
-                AiLearningStopButton(
-                  onStopped: () => Navigator.of(sheetContext).pop(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        child: const Text('학습 관리'),
-      ),
-    ],
-  );
-}
-
 class _FocusedQuestionSection extends StatelessWidget {
   const _FocusedQuestionSection({
     required this.dashboard,
     required this.onUnlock,
-    this.prominent = false,
   });
 
   final AiLearningDashboard dashboard;
-  final bool prominent;
   final VoidCallback onUnlock;
 
   @override
   Widget build(BuildContext context) {
     final isUnlocked = dashboard.hasFeature(AiFeatureKeys.focusedQuestions);
 
-    if (prominent) {
-      return Column(
-        key: const Key('ai-focused-question-section'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          WordBoundaryText(
-            '조금 더 이야기해볼까?',
-            style: AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 26),
-          ),
-          const SizedBox(height: 12),
-          WordBoundaryText(
-            isUnlocked ? '남은 질문에 이어서 답할 수 있어' : '24개의 질문에 차례로 답할 수 있어',
-            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 24),
-          AppActionButton(
-            key: Key(isUnlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
-            label: isUnlocked ? '이어서 답하기' : '잠금 해제',
-            enabled: true,
-            cornerRadius: 28,
-            trailing: const Icon(Icons.arrow_forward_rounded),
-            onPressed: isUnlocked
-                ? () => context.push('/ai/focused')
-                : onUnlock,
-          ),
-        ],
-      );
-    }
-
     return Column(
       key: const Key('ai-focused-question-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        WordBoundaryText(
           '집중 질문',
-          style: AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 18),
+          style: AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 26),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         WordBoundaryText(
           isUnlocked
               ? '남은 질문을 기다리지 않고 이어서 답할 수 있어'
               : '24개의 질문을 기다리지 않고 차례로 답할 수 있어',
           style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
         ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            key: Key(isUnlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
-            onPressed: isUnlocked
-                ? () => context.push('/ai/focused')
-                : onUnlock,
-            icon: Icon(
-              isUnlocked
-                  ? Icons.arrow_forward_rounded
-                  : Icons.lock_open_rounded,
-              size: 20,
-            ),
-            label: Text(isUnlocked ? '이어서 답하기' : '잠금 해제'),
-          ),
+        const SizedBox(height: 24),
+        AppActionButton(
+          key: Key(isUnlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
+          label: isUnlocked ? '이어서 답하기' : '잠금 해제',
+          enabled: true,
+          cornerRadius: 28,
+          trailing: const Icon(Icons.arrow_forward_rounded),
+          onPressed: isUnlocked ? () => context.push('/ai/focused') : onUnlock,
         ),
       ],
     );
@@ -491,15 +374,9 @@ class _LearningProgressSection extends StatelessWidget {
 }
 
 class _ConsentSection extends ConsumerWidget {
-  const _ConsentSection({
-    required this.progress,
-    this.showEnabledStatus = true,
-    this.prominent = false,
-  });
+  const _ConsentSection({required this.progress});
 
   final AiLearningProgress progress;
-  final bool showEnabledStatus;
-  final bool prominent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -516,10 +393,8 @@ class _ConsentSection extends ConsumerWidget {
             key: const Key('ai-consent-start'),
             label: 'AI 학습 시작하기',
             enabled: true,
-            cornerRadius: prominent ? 28 : 10,
-            trailing: prominent
-                ? const Icon(Icons.arrow_forward_rounded)
-                : null,
+            cornerRadius: 28,
+            trailing: const Icon(Icons.arrow_forward_rounded),
             onPressed: () => _showConsentSheet(context, ref),
           ),
         ],
@@ -533,23 +408,9 @@ class _ConsentSection extends ConsumerWidget {
       );
     }
 
-    if (!showEnabledStatus) {
-      return const Align(
-        alignment: Alignment.centerLeft,
-        child: AiLearningStopButton(),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _StatusLine(
-          icon: Icons.check_circle_outline_rounded,
-          label: '함께 학습 중',
-        ),
-        const SizedBox(height: 8),
-        const AiLearningStopButton(),
-      ],
+    return const Align(
+      alignment: Alignment.centerLeft,
+      child: AiLearningStopButton(),
     );
   }
 }
