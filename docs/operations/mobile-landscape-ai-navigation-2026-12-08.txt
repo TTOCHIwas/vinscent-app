@@ -1,0 +1,103 @@
+가로 화면 헤더·탐색과 집중 질문 배치
+작성일: 2026-12-08
+
+1. 적용 범위와 기준
+
+가로 모드 일반 페이지는 서로 알아가기 헤더의 왼쪽 정렬과 pageTitle 서체를 따른다.
+뒤로가기는 오른쪽 세로 축의 위쪽, 탭 독은 기존 오른쪽 하단에 둔다.
+페이지 본문에서 별도 사이드바 폭을 빼지 않는다.
+뒤로가기는 헤더 높이 안에 배치하므로 키보드와 독 숨김에 영향을 받지 않는다.
+헤더와 독의 중심 x 좌표는 같으며, 매우 낮은 창에서도 서로의 터치 영역을 침범하지 않는다.
+
+참조: https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo#Vertical-controls
+공식 문서의 세로 축 상단 탐색·하단 탭 구분을 적용했다.
+이번 서비스 변경 범위는 합의한 가로 모드이며 세로 전면 디스플레이 배치를 변경하지 않는다.
+
+2. 변경한 공통 구조
+
+core/presentation/widgets/app_page_header.dart
+- 가로에서 제목 왼쪽, 원래 뒤로가기 콜백 오른쪽 위, 기존 액션 유지.
+- 뒤로가기 표면은 기존 AppGlassSurface를 재사용한다.
+- adaptToLandscape 기본값 true. 기능 편집 헤더는 false로 기존 배치 유지.
+
+features/questions/presentation/widgets/question_detail_header.dart
+- 가로 날짜 헤더를 공통 AppPageHeader에 위임한다.
+
+features/monthly_retrospective/presentation/monthly_retrospective_screen.dart
+- 직접 leading을 구성하던 뒤로가기를 공통 콜백으로 전달한다.
+
+features/shell/presentation/app_shell.dart 및 widgets/shell_floating_dock_scope.dart
+- 낮은 가로 창에서도 독이 상단 헤더 영역에 올라오지 않도록 최소 상단 여유를 전달한다.
+- 독 전용 가로 폭은 예약하지 않고 기존 하단 정렬·힌지 회피·짧은 영역 스크롤을 유지한다.
+
+core/presentation/layout/app_trailing_navigation_scope.dart
+- Shell이 계산한 안전한 오른쪽 축을 공통 헤더에 전달한다.
+- 헤더는 실제 전역 원점을 측정해 힌지가 있을 때 지역 좌표로 변환한다.
+- 가장자리 경첩과 비대칭 시스템 여백에서도 뒤로가기와 독이 같은 안전한 축을 사용한다.
+- 키보드가 열리면 원래 화면 높이를 기준으로 축을 유지한다.
+
+SettingsPageHeader를 쓰는 설정·녹음 보관함·지난 질문·기억한 내용·집중 질문에도 공통 적용된다.
+카메라, 카드/그림 편집, 캐릭터 편집, 녹음 슬롯 그림 편집, 일정 작업 시트의 기능 헤더는 유지한다.
+캘린더의 월 이동 도구, 홈 화면 배치, 세로 헤더, 페이지별 확인창과 복귀 경로는 유지한다.
+
+3. 집중 질문
+
+features/ai/presentation/ai_focused_question_screen.dart
+- 가로 왼쪽: 진행률 → 현재 질문 → 답변 입력.
+- 가로 오른쪽: 함께 답한 기록. 양쪽 스크롤은 독립적이다.
+- 가로 답변 입력은 기존 document 표면을 재사용하고 세로 입력 스타일은 유지한다.
+- 대기·완료 상태에서도 함께 답한 기록은 오른쪽에 유지한다.
+- 오른쪽 기록의 로딩·빈 상태·실패·다시 시도를 표시한다.
+- 화면 높이·폭·글자 크기 때문에 분할이 불가능하면 한 열 스크롤로 전환한다.
+- 동일 GlobalKey 입력 하위 트리를 유지해 회전·키보드·분할 전환 시 초안, 선택 영역, 포커스를 보존한다.
+- ListView가 화면 밖 입력을 아직 만들지 않는 경우에 대비해 활성 질문 영역은 SingleChildScrollView를 사용한다.
+
+core/presentation/widgets/app_answer_input.dart
+- FocusNode를 전달한 입력은 표면에 관계없이 동일한 부모 구조를 유지한다.
+- 가로 document와 세로 writing 사이에서 내부 EditableTextState가 교체되어 키보드 연결이 끊기는 문제를 해결한다.
+- 회전 테스트는 컨트롤러·포커스뿐 아니라 EditableTextState 동일성, IME 연결, 실제 입력 이벤트 반영까지 확인한다.
+
+features/ai/presentation/widgets/ai_focused_question_history_section.dart
+- 독립 기록 패널에서 제목이 중복되지 않도록 showHeading을 지원한다.
+- 기록을 펼쳐 둘의 답변을 확인하는 기능, 제출·서버 데이터·답변 공개 규칙은 유지한다.
+
+4. 검증
+
+모바일 전체 정적 분석: 오류·경고 없음.
+최종 관련 테스트: 1,005개 통과, 서버 설정이 필요한 기존 bootstrap 테스트 1개 제외.
+집중 질문 13개, 입력·IME 관련 17개, 힌지·헤더·독 관련 15개 검증도 통과했다.
+Flutter 코드 리뷰: APPROVE. 확인된 IME와 가장자리 힌지 문제를 해결한 최종 코드 기준이다.
+주요 검증: 제목 위치, 뒤로가기 콜백, 독과의 정렬, 낮은 창 터치 영역, 독 숨김, 키보드,
+초안·선택 영역·포커스, 힌지, 큰 글자, 대기·완료, 기록 로딩·빈 상태·실패·재시도.
+
+로그: .codex-temp/landscape-ai-navigation-20261208/
+header-before.log / header-after.log / focused-before.log / focused-after.log
+targeted.log / focused-final.log / ime-before.log / ime-after.log / hinge-after.log
+related-final.log / analyze-final.log / build-final.log / build-delivery.log / render-final.log
+
+시각 검증: artifacts/landscape-ai-navigation-20261208/
+focused-1240x790.png / focused-800x720.png / focused-740x400.png / focused-790x1240.png
+실제 제품 위젯·테마·폰트를 테스트 데이터로 렌더링했다. 생성 이미지나 실기기 캡처가 아니다.
+테스트 렌더러는 FakeGlass 경로이므로 GPU 굴절 품질과 실기기 성능을 평가하는 자료가 아니다.
+Android profile 빌드: 최종 코드 79.8초 성공, 모든 검증 후 설치 파일 확정 빌드 32.1초 성공.
+기존 Windows 필름 셰이더 경고와 Kotlin 플러그인 안내는 별개로 남아 있다.
+기기 설치와 서버 배포는 진행하지 않았다.
+
+5. 커밋과 설치용 빌드
+
+e043de76 feat: 가로 헤더와 오른쪽 탐색 정리
+5aad320b feat: 집중 질문과 답변 기록 배치 개선
+40270876 fix: 화면 회전 중 키보드 연결 유지
+58ce5ed5 fix: 힌지 피하는 오른쪽 탐색 축 공유
+
+APK: artifacts/android/landscape-ai-navigation-2026120803/app-profile.apk
+패키지: com.vinscent.vinscent
+버전: 1.0.0 / 2026120803
+실제 Flutter 지원 ABI: arm64-v8a
+소스 커밋: 58ce5ed5023870bbbc2446d2c41a608aad99ad55
+APK SHA256: 34DD10847F4DE8EEB4EE7BDE3FBAA73083321149545E2D4B113CC14BED2B65D0
+구성 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+
+USB 디버깅을 승인한 기기 한 대를 연결하고 아래 명령을 실행한다.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
