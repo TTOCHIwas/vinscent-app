@@ -54,7 +54,11 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding(bottom: 320);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('shell-floating-dock')), findsNothing);
-      expect(tester.getRect(find.byTooltip('뒤로가기')), back);
+      expect(tester.getCenter(find.byTooltip('뒤로가기')).dx, back.center.dx);
+      expect(
+        tester.getRect(find.byTooltip('뒤로가기')).bottom,
+        lessThanOrEqualTo(470),
+      );
       expect(find.byTooltip('뒤로가기').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -87,7 +91,7 @@ void main() {
     expect(tester.getRect(title).left, 20);
     expect(tester.widget<Text>(title).style, AppTextStyles.pageTitle);
     expect(tester.getCenter(back).dx, dock.center.dx);
-    expect(tester.getRect(back).bottom, lessThan(dock.top));
+    expect(dock.top - tester.getRect(back).bottom, 12);
     await tester.tap(back);
     expect(backs, 1);
   });

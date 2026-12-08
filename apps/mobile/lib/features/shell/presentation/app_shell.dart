@@ -57,6 +57,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   bool _isBottomBarRequestedHidden = false;
+  final _trailingNavigationLink = LayerLink();
 
   @override
   Widget build(BuildContext context) {
@@ -143,9 +144,58 @@ class _AppShellState extends ConsumerState<AppShell> {
                     topClearance: topInset + AppShell.headerHeight,
                   )
                 : Rect.zero;
-            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
-                ? navigationRect
+            final floatingDockRect =
+                useFloatingDock && media.viewInsets.bottom == 0
+                ? ShellFloatingDockLayout.rectFor(
+                    media,
+                    constraints.biggest,
+                    topClearance: topInset + AppShell.headerHeight,
+                    reservedAbove: 60,
+                  )
                 : Rect.zero;
+            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
+                ? floatingDockRect.isEmpty
+                      ? navigationRect
+                      : floatingDockRect
+                : Rect.zero;
+            final standaloneBack = landscape && dockRect.isEmpty
+                ? ShellFloatingDockLayout.rectFor(
+                    media.copyWith(
+                      padding: media.padding.copyWith(
+                        bottom:
+                            media.padding.bottom +
+                            (media.viewInsets.bottom > 0 ? 48 : 0),
+                      ),
+                    ),
+                    constraints.biggest,
+                    topClearance: topInset + AppShell.headerHeight,
+                    extent: 48,
+                  )
+                : Rect.zero;
+            final backRect = !floatingDockRect.isEmpty
+                ? Rect.fromLTWH(
+                    floatingDockRect.center.dx - 24,
+                    floatingDockRect.top - 60,
+                    48,
+                    48,
+                  )
+                : !standaloneBack.isEmpty
+                ? Rect.fromCenter(
+                    center: standaloneBack.center,
+                    width: 48,
+                    height: 48,
+                  )
+                : Rect.zero;
+            final controlsRect = backRect.isEmpty
+                ? dockRect
+                : dockRect.isEmpty
+                ? backRect
+                : backRect.expandToInclude(dockRect);
+            final bottomClearance = controlsRect.isEmpty
+                ? 0.0
+                : constraints.maxHeight -
+                      controlsRect.top +
+                      ShellFloatingDockLayout.margin;
             final body =
                 NotificationListener<ShellBottomBarVisibilityNotification>(
                   onNotification: _handleBottomBarVisibilityNotification,
@@ -171,20 +221,29 @@ class _AppShellState extends ConsumerState<AppShell> {
               globalAxisX: navigationRect.isEmpty
                   ? null
                   : navigationRect.center.dx,
+              anchorLink: _trailingNavigationLink,
+              backRect: backRect,
+              standaloneBottomClearance: dockRect.isEmpty && !backRect.isEmpty
+                  ? bottomClearance
+                  : 0,
               child: ShellFloatingDockScope(
-                bottomClearance: dockRect.isEmpty
-                    ? 0
-                    : constraints.maxHeight -
-                          dockRect.top +
-                          ShellFloatingDockLayout.margin,
-                trailingClearance: dockRect.isEmpty
+                bottomClearance: bottomClearance,
+                trailingClearance: controlsRect.isEmpty
                     ? 0
                     : constraints.maxWidth -
-                          dockRect.left +
+                          controlsRect.left +
                           ShellFloatingDockLayout.margin,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    if (!backRect.isEmpty)
+                      Positioned.fromRect(
+                        rect: backRect,
+                        child: CompositedTransformTarget(
+                          link: _trailingNavigationLink,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     body,
                     if (!dockRect.isEmpty)
                       Positioned.fromRect(

@@ -9,6 +9,7 @@ import '../layout/app_landscape_layout.dart';
 import '../layout/app_trailing_navigation_scope.dart';
 import 'app_back_button.dart';
 import 'app_glass_surface.dart';
+import 'app_trailing_navigation.dart';
 
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
@@ -122,7 +123,10 @@ class _LandscapePageHeaderState extends State<_LandscapePageHeader> {
             constraints.maxWidth - (axis - _origin.dx) - 24,
           );
         }
-        return Padding(
+        final floating =
+            widget.navigation != null &&
+            AppTrailingNavigation.canFloatOf(context);
+        final header = Padding(
           padding: EdgeInsets.only(left: 20, right: trailingPadding),
           child: Row(
             children: [
@@ -142,16 +146,24 @@ class _LandscapePageHeaderState extends State<_LandscapePageHeader> {
               ),
               if (widget.action case final action?) ...[
                 action,
-                if (widget.navigation != null) const SizedBox(width: 12),
+                if (widget.navigation != null && !floating)
+                  const SizedBox(width: 12),
               ],
-              if (widget.navigation case final navigation?)
-                SizedBox.square(
-                  dimension: 48,
-                  child: AppGlassSurface(child: navigation),
-                ),
+              if (!floating)
+                if (widget.navigation case final navigation?)
+                  SizedBox.square(
+                    dimension: 48,
+                    child: AppGlassSurface(child: navigation),
+                  ),
             ],
           ),
         );
+        return floating
+            ? AppTrailingNavigation(
+                navigation: widget.navigation!,
+                child: header,
+              )
+            : header;
       },
     ),
   );

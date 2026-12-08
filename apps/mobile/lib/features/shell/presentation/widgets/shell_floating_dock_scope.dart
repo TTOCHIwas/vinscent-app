@@ -11,6 +11,8 @@ abstract final class ShellFloatingDockLayout {
     MediaQueryData media,
     Size size, {
     double topClearance = 0,
+    double reservedAbove = 0,
+    double extent = height,
   }) {
     final safe = Rect.fromLTRB(
       media.padding.left,
@@ -33,11 +35,13 @@ abstract final class ShellFloatingDockLayout {
           ? b
           : a,
     );
+    final availableHeight = region.height - reservedAbove;
+    if (availableHeight < 48) return Rect.zero;
     return Rect.fromLTWH(
       region.right - width,
-      region.bottom - math.min(height, region.height),
+      region.bottom - math.min(extent, availableHeight),
       width,
-      math.min(height, region.height),
+      math.min(extent, availableHeight),
     );
   }
 }
