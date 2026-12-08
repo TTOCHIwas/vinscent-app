@@ -56,6 +56,8 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  static const _minimumPageBodyHeight = 180.0;
+  static const _pageBodyVerticalPadding = 40.0;
   bool _isBottomBarRequestedHidden = false;
   final _trailingNavigationLink = LayerLink();
 
@@ -172,6 +174,25 @@ class _AppShellState extends ConsumerState<AppShell> {
                     extent: 48,
                   )
                 : Rect.zero;
+            final standaloneClearance = standaloneBack.isEmpty
+                ? 0.0
+                : constraints.maxHeight -
+                      standaloneBack.top +
+                      ShellFloatingDockLayout.margin;
+            final canUseStandalone =
+                !standaloneBack.isEmpty &&
+                constraints.maxHeight -
+                        topInset -
+                        media.padding.bottom -
+                        AppShell.headerHeight -
+                        _pageBodyVerticalPadding -
+                        standaloneClearance >=
+                    _minimumPageBodyHeight;
+            final headerFallback =
+                landscape &&
+                floatingDockRect.isEmpty &&
+                !canUseStandalone &&
+                !navigationRect.isEmpty;
             final backRect = !floatingDockRect.isEmpty
                 ? Rect.fromLTWH(
                     floatingDockRect.center.dx - 24,
@@ -179,14 +200,21 @@ class _AppShellState extends ConsumerState<AppShell> {
                     48,
                     48,
                   )
-                : !standaloneBack.isEmpty
+                : canUseStandalone
                 ? Rect.fromCenter(
                     center: standaloneBack.center,
                     width: 48,
                     height: 48,
                   )
+                : headerFallback
+                ? Rect.fromLTWH(
+                    navigationRect.center.dx - 24,
+                    topInset + 4,
+                    48,
+                    48,
+                  )
                 : Rect.zero;
-            final controlsRect = backRect.isEmpty
+            final controlsRect = headerFallback || backRect.isEmpty
                 ? dockRect
                 : dockRect.isEmpty
                 ? backRect
@@ -223,7 +251,18 @@ class _AppShellState extends ConsumerState<AppShell> {
                   : navigationRect.center.dx,
               anchorLink: _trailingNavigationLink,
               backRect: backRect,
-              standaloneBottomClearance: dockRect.isEmpty && !backRect.isEmpty
+              headerFallback: headerFallback,
+              headerTrailingClearance: headerFallback
+                  ? math.max(
+                      0,
+                      constraints.maxWidth -
+                          media.padding.right -
+                          backRect.left +
+                          12,
+                    )
+                  : 0,
+              standaloneBottomClearance:
+                  !headerFallback && dockRect.isEmpty && !backRect.isEmpty
                   ? bottomClearance
                   : 0,
               child: ShellFloatingDockScope(

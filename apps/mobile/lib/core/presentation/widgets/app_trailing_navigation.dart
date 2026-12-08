@@ -17,6 +17,7 @@ class AppTrailingNavigation extends StatefulWidget {
   static bool canFloatOf(BuildContext context) {
     final scope = AppTrailingNavigationScope.maybeOf(context);
     return scope?.anchorLink != null &&
+        scope?.headerFallback == false &&
         scope?.backRect.isEmpty == false &&
         Overlay.maybeOf(context) != null;
   }
@@ -36,7 +37,8 @@ class _AppTrailingNavigationState extends State<AppTrailingNavigation> {
     final link = scope?.anchorLink;
     _active =
         link != null &&
-        AppTrailingNavigation.canFloatOf(context) &&
+        scope?.backRect.isEmpty == false &&
+        Overlay.maybeOf(context) != null &&
         TickerMode.valuesOf(context).enabled &&
         ModalRoute.isCurrentOf(context) != false;
     if (!_active) {

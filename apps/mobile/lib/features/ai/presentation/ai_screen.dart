@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
 import '../../../core/presentation/widgets/app_back_button.dart';
 import '../../../core/presentation/widgets/app_trailing_navigation.dart';
+import '../../../core/presentation/layout/app_trailing_navigation_scope.dart';
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -79,17 +80,25 @@ class _AiScreenState extends ConsumerState<AiScreen> {
       children: [
         AppTrailingNavigation(
           navigation: AppBackButton(onPressed: _returnHome),
-          child: AiTabHeader(
-            onRetrospectivePressed: () => context.push('/monthly'),
-            isQuestionReady: isQuestionReady,
-            remainingQuestionCount: remainingQuestionCount,
-            onHistoryPressed: isQuestionReady
-                ? () => context.push('/ai/ask')
-                : null,
-            onMemoryPressed: isQuestionReady
-                ? () => context.push('/ai/memories')
-                : null,
-            showMemoryAttention: hasUnseenMemory,
+          child: Padding(
+            padding: EdgeInsets.only(
+              right:
+                  AppTrailingNavigationScope.maybeOf(context)
+                      ?.headerTrailingClearance ??
+                  0,
+            ),
+            child: AiTabHeader(
+              onRetrospectivePressed: () => context.push('/monthly'),
+              isQuestionReady: isQuestionReady,
+              remainingQuestionCount: remainingQuestionCount,
+              onHistoryPressed: isQuestionReady
+                  ? () => context.push('/ai/ask')
+                  : null,
+              onMemoryPressed: isQuestionReady
+                  ? () => context.push('/ai/memories')
+                  : null,
+              showMemoryAttention: hasUnseenMemory,
+            ),
           ),
         ),
         Expanded(
