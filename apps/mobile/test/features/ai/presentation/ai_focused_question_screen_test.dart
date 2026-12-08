@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
 // ignore: deprecated_member_use
@@ -5,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_keyboard_accessory.dart';
+import 'package:vinscent/core/presentation/widgets/app_answer_input.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/ai/application/ai_focused_question_controller.dart';
 import 'package:vinscent/features/ai/data/ai_focused_question_flow.dart';
@@ -13,6 +17,193 @@ import 'package:vinscent/features/ai/presentation/ai_focused_question_screen.dar
 import 'package:vinscent/features/settings/presentation/widgets/settings_page_header.dart';
 
 void main() {
+  setUp(() {
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.physicalSize = const Size(400, 800);
+    view.devicePixelRatio = 1;
+  });
+  tearDown(() {
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+    view.resetPhysicalSize();
+    view.resetDevicePixelRatio();
+  });
+
+  testWidgets(
+    'landscape puts the answer below its question and history at right',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pump(tester, _flow(), history: const [_historyEntry]);
+      final question = tester.getRect(
+        find.byKey(const Key('ai-focused-question-text')),
+      );
+      final answer = tester.getRect(
+        find.byKey(const Key('ai-focused-answer-input')),
+      );
+      final history = tester.getRect(
+        find.byKey(const Key('ai-focused-history')),
+      );
+      expect(answer.left, question.left);
+      expect(answer.top, greaterThan(question.bottom));
+      expect(answer.width, question.width);
+      expect(history.left, greaterThan(answer.right));
+      expect(
+        tester.widget<AppAnswerInput>(find.byType(AppAnswerInput)).presentation,
+        AppAnswerInputPresentation.document,
+      );
+      await tester.tap(
+        find.byKey(const Key('ai-focused-history-question-history-id')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(const Key('ai-focused-question-text'))),
+        question,
+      );
+      expect(find.bySemanticsLabel('함께 보내는 시간이야'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'draft selection and focus survive keyboard, fallback and rotation',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      addTearDown(tester.view.resetViewInsets);
+      await _pump(tester, _flow(), history: const [_historyEntry]);
+      final input = find.byType(EditableText);
+      await tester.tap(input);
+      await tester.enterText(input, '함께 산책하고 싶어');
+      final original = tester.widget<EditableText>(input);
+      original.controller.selection = const TextSelection(
+        baseOffset: 2,
+        extentOffset: 5,
+      );
+      for (final step in [
+        (const Size(1240, 790), 320.0),
+        (const Size(740, 400), 240.0),
+        (const Size(790, 1240), 400.0),
+        (const Size(1240, 790), 0.0),
+      ]) {
+        tester.view.physicalSize = step.$1;
+        tester.view.viewInsets = FakeViewPadding(bottom: step.$2);
+        await tester.pumpAndSettle();
+        final field = tester.widget<EditableText>(input);
+        expect(field.controller, same(original.controller));
+        expect(field.focusNode, same(original.focusNode));
+        expect(field.focusNode.hasFocus, isTrue);
+        expect(field.controller.text, '함께 산책하고 싶어');
+        expect(
+          field.controller.selection,
+          const TextSelection(baseOffset: 2, extentOffset: 5),
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  for (final status in [
+    AiFocusedQuestionStatus.waitingPartner,
+    AiFocusedQuestionStatus.completed,
+  ]) {
+    testWidgets('$status retains the independent right history', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pump(
+        tester,
+        AiFocusedQuestionFlow(status: status, progress: _flow().progress),
+        history: const [_historyEntry],
+      );
+      expect(find.byType(AppAnswerInput), findsNothing);
+      final progress = tester.getRect(
+        find.byKey(const Key('ai-focused-my-progress')),
+      );
+      final history = tester.getRect(
+        find.byKey(const Key('ai-focused-history')),
+      );
+      expect(history.left, greaterThan(progress.right));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'right history keeps its heading while loading, empty or failed',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      final pending = Completer<List<AiFocusedQuestionHistoryEntry>>();
+      await _pump(
+        tester,
+        _flow(),
+        historyFuture: pending.future,
+        settle: false,
+      );
+      expect(find.text('함께 답한 기록'), findsOneWidget);
+      expect(
+        find.byKey(const Key('ai-focused-history-loading')),
+        findsOneWidget,
+      );
+      pending.completeError(StateError('history unavailable'));
+      await tester.pumpAndSettle();
+      expect(find.text('함께 답한 기록'), findsOneWidget);
+      expect(find.text('기록을 불러오지 못했어'), findsOneWidget);
+      expect(find.byTooltip('기록 다시 불러오기'), findsOneWidget);
+      await _pump(tester, _flow());
+      expect(find.text('함께 답한 기록'), findsOneWidget);
+      expect(find.text('함께 답을 마치면 여기에 쌓여'), findsOneWidget);
+    },
+  );
+
+  testWidgets('history retry reloads without clearing the current answer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    var attempts = 0;
+    await _pump(
+      tester,
+      _flow(),
+      loadHistory: () async {
+        if (++attempts == 1) throw StateError('temporary history failure');
+        return [_historyEntry];
+      },
+    );
+    await tester.enterText(find.byType(EditableText), '입력 중인 답변');
+    await tester.tap(find.byTooltip('기록 다시 불러오기'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.byKey(const Key('ai-focused-history')), findsOneWidget);
+    expect(find.text('입력 중인 답변'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fold hinge and large text retain question before the answer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    const hinge = Rect.fromLTWH(600, 0, 24, 790);
+    await _pump(
+      tester,
+      _flow(),
+      history: const [_historyEntry],
+      features: const [
+        ui.DisplayFeature(
+          bounds: hinge,
+          type: ui.DisplayFeatureType.hinge,
+          state: ui.DisplayFeatureState.postureHalfOpened,
+        ),
+      ],
+    );
+    final answer = tester.getRect(
+      find.byKey(const Key('ai-focused-answer-input')),
+    );
+    final history = tester.getRect(find.byKey(const Key('ai-focused-history')));
+    expect(answer.overlaps(hinge), isFalse);
+    expect(history.overlaps(hinge), isFalse);
+    await _pump(tester, _flow(), textScaleFactor: 2);
+    expect(find.byKey(const Key('ai-focused-answer-input')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'tablet portrait keeps a useful focused answer area with the keyboard',
     (tester) async {
@@ -169,7 +360,10 @@ void main() {
   ) async {
     await _pump(tester, _flow(), history: const [_historyEntry]);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -500),
+    );
     await tester.pumpAndSettle();
     final historyRow = find.byKey(
       const Key('ai-focused-history-question-history-id'),
@@ -198,26 +392,41 @@ Future<void> _pump(
   AiFocusedQuestionFlow flow, {
   double textScaleFactor = 1,
   List<AiFocusedQuestionHistoryEntry> history = const [],
+  Future<List<AiFocusedQuestionHistoryEntry>>? historyFuture,
+  Future<List<AiFocusedQuestionHistoryEntry>> Function()? loadHistory,
+  bool settle = true,
+  List<ui.DisplayFeature> features = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
+      key: UniqueKey(),
       overrides: [
         aiFocusedQuestionControllerProvider.overrideWithBuild(
           (ref, notifier) async => flow,
         ),
-        aiFocusedQuestionHistoryProvider.overrideWith((ref) async => history),
+        aiFocusedQuestionHistoryProvider.overrideWith(
+          (ref) =>
+              loadHistory?.call() ?? historyFuture ?? Future.value(history),
+        ),
       ],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScaleFactor),
+            displayFeatures: features,
+          ),
           child: child!,
         ),
         home: const Scaffold(body: AiFocusedQuestionScreen()),
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 const _historyEntry = AiFocusedQuestionHistoryEntry(

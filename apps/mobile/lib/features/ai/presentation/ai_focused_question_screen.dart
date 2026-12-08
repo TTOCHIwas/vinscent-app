@@ -14,6 +14,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../settings/presentation/widgets/settings_page_layout.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../application/ai_focused_question_controller.dart';
 import '../application/ai_learning_controller.dart';
 import '../data/ai_focused_question_flow.dart';
@@ -153,83 +154,82 @@ class _AiFocusedQuestionScreenState
     return LayoutBuilder(
       builder: (context, constraints) {
         final tablet = AppPortraitLayout.of(context).isTablet;
-        final landscapeAnswer = KeyedSubtree(
+        final landscape = AppLandscapeLayout.of(context).isLandscape;
+        final expands = tablet || landscape;
+        final answer = KeyedSubtree(
           key: _answerAreaKey,
-          child: AppAnswerInput(
-            key: const Key('ai-focused-answer-input'),
-            controller: _answerController,
-            focusNode: _answerFocusNode,
-            enabled: !_isSubmitting,
-            expands: true,
-            maxLength: 500,
+          child: SizedBox(
+            height: expands
+                ? (constraints.maxHeight * (landscape ? .4 : .32)).clamp(
+                    180.0,
+                    360.0,
+                  )
+                : null,
+            child: AppAnswerInput(
+              key: const Key('ai-focused-answer-input'),
+              controller: _answerController,
+              focusNode: _answerFocusNode,
+              enabled: !_isSubmitting,
+              expands: expands,
+              minLines: expands ? null : 5,
+              maxLines: expands ? null : 8,
+              maxLength: 500,
+              presentation: landscape
+                  ? AppAnswerInputPresentation.document
+                  : AppAnswerInputPresentation.writing,
+            ),
           ),
         );
-        return AppLandscapePanes(
-          primary: ListView(
-            children: [
-              _FocusedQuestionProgressView(progress: flow.progress),
-              const SizedBox(height: 24),
-              WordBoundaryText(
-                question.text,
-                key: const Key('ai-focused-question-text'),
-                style: AppTypography.withFontSize(
-                  AppTextStyles.homeQuestionBubble,
-                  24,
+        final questionContent = <Widget>[
+          _FocusedQuestionProgressView(progress: flow.progress),
+          SizedBox(height: landscape ? 24 : 44),
+          WordBoundaryText(
+            question.text,
+            key: const Key('ai-focused-question-text'),
+            style: AppTypography.withFontSize(
+              AppTextStyles.homeQuestionBubble,
+              24,
+            ),
+          ),
+          if (question.partnerAnswered)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(
+                '상대방은 이미 답했어. 네 답을 남기면 함께 완료돼',
+                style: AppTextStyles.homeBody.copyWith(
+                  color: AppColors.textMuted,
                 ),
               ),
-              if (question.partnerAnswered)
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Text('상대방은 이미 답했어. 네 답을 남기면 함께 완료돼'),
-                ),
-              _FocusedQuestionHistory(history: history),
-            ],
-          ),
-          secondary: landscapeAnswer,
-          fallback: ListView(
+            ),
+          SizedBox(height: landscape ? 24 : 32),
+          answer,
+        ];
+        return AppLandscapePanes(
+          primaryFraction: .55,
+          minimumPrimaryWidth: 300,
+          minimumSecondaryWidth: 260,
+          primary: SingleChildScrollView(
+            key: const PageStorageKey('ai-focused-question-scroll'),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.only(bottom: 32),
-            children: [
-              _FocusedQuestionProgressView(progress: flow.progress),
-              const SizedBox(height: 44),
-              WordBoundaryText(
-                question.text,
-                key: const Key('ai-focused-question-text'),
-                style: AppTypography.withFontSize(
-                  AppTextStyles.homeQuestionBubble,
-                  24,
-                ),
-              ),
-              if (question.partnerAnswered) ...[
-                const SizedBox(height: 16),
-                Text(
-                  '상대방은 이미 답했어. 네 답을 남기면 함께 완료돼',
-                  style: AppTextStyles.homeBody.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: questionContent,
+            ),
+          ),
+          secondary: _FocusedQuestionHistoryPane(history: history),
+          fallback: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.only(
+              bottom: 32 + ShellFloatingDockScope.bottomOf(context),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...questionContent,
+                _FocusedQuestionHistory(history: history),
               ],
-              const SizedBox(height: 32),
-              if (AppLandscapeLayout.of(context).isLandscape)
-                SizedBox(height: 180, child: landscapeAnswer)
-              else
-                SizedBox(
-                  height: tablet
-                      ? (constraints.maxHeight * .32).clamp(180.0, 360.0)
-                      : null,
-                  child: AppAnswerInput(
-                    key: const Key('ai-focused-answer-input'),
-                    controller: _answerController,
-                    focusNode: _answerFocusNode,
-                    enabled: !_isSubmitting,
-                    expands: tablet,
-                    minLines: tablet ? null : 5,
-                    maxLines: tablet ? null : 8,
-                    maxLength: 500,
-                  ),
-                ),
-              _FocusedQuestionHistory(history: history),
-            ],
+            ),
           ),
         );
       },
@@ -332,40 +332,75 @@ class _FocusedQuestionStatusView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
-      children: [
-        _FocusedQuestionProgressView(progress: progress),
-        const SizedBox(height: 72),
-        Icon(icon, size: 36, color: AppColors.textPrimary),
-        const SizedBox(height: 16),
-        WordBoundaryText(
-          title,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.homeBodyMedium,
+    final statusContent = <Widget>[
+      _FocusedQuestionProgressView(progress: progress),
+      const SizedBox(height: 72),
+      Icon(icon, size: 36, color: AppColors.textPrimary),
+      const SizedBox(height: 16),
+      WordBoundaryText(
+        title,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.homeBodyMedium,
+      ),
+      const SizedBox(height: 8),
+      WordBoundaryText(
+        message,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+      ),
+    ];
+    return AppLandscapePanes(
+      primaryFraction: .55,
+      minimumPrimaryWidth: 300,
+      minimumSecondaryWidth: 260,
+      primary: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: statusContent,
+      ),
+      secondary: _FocusedQuestionHistoryPane(history: history),
+      fallback: ListView(
+        padding: EdgeInsets.only(
+          bottom: 32 + ShellFloatingDockScope.bottomOf(context),
         ),
-        const SizedBox(height: 8),
-        WordBoundaryText(
-          message,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
-        ),
-        _FocusedQuestionHistory(history: history),
-      ],
+        children: [
+          ...statusContent,
+          _FocusedQuestionHistory(history: history),
+        ],
+      ),
     );
   }
 }
 
-class _FocusedQuestionHistory extends StatelessWidget {
-  const _FocusedQuestionHistory({required this.history});
+class _FocusedQuestionHistoryPane extends StatelessWidget {
+  const _FocusedQuestionHistoryPane({required this.history});
 
   final AsyncValue<List<AiFocusedQuestionHistoryEntry>> history;
 
   @override
-  Widget build(BuildContext context) {
-    return history.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.only(top: 40),
+  Widget build(BuildContext context) => ListView(
+    key: const PageStorageKey('ai-focused-history-scroll'),
+    padding: EdgeInsets.only(
+      bottom: 32 + ShellFloatingDockScope.bottomOf(context),
+    ),
+    children: [_FocusedQuestionHistory(history: history, standalone: true)],
+  );
+}
+
+class _FocusedQuestionHistory extends ConsumerWidget {
+  const _FocusedQuestionHistory({
+    required this.history,
+    this.standalone = false,
+  });
+
+  final AsyncValue<List<AiFocusedQuestionHistoryEntry>> history;
+  final bool standalone;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final content = history.when(
+      loading: () => Padding(
+        key: const Key('ai-focused-history-loading'),
+        padding: EdgeInsets.only(top: standalone ? 16 : 40),
         child: Center(
           child: SizedBox.square(
             dimension: 20,
@@ -373,17 +408,51 @@ class _FocusedQuestionHistory extends StatelessWidget {
           ),
         ),
       ),
-      error: (error, stackTrace) => const SizedBox.shrink(),
+      error: (error, stackTrace) => standalone
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const WordBoundaryText(
+                  '기록을 불러오지 못했어',
+                  style: AppTextStyles.homeBody,
+                ),
+                IconButton(
+                  tooltip: '기록 다시 불러오기',
+                  onPressed: () =>
+                      ref.invalidate(aiFocusedQuestionHistoryProvider),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            )
+          : const SizedBox.shrink(),
       data: (entries) {
         if (entries.isEmpty) {
-          return const SizedBox.shrink();
+          return standalone
+              ? const WordBoundaryText(
+                  '함께 답을 마치면 여기에 쌓여',
+                  style: AppTextStyles.homeBody,
+                )
+              : const SizedBox.shrink();
         }
 
         return Padding(
-          padding: const EdgeInsets.only(top: 48),
-          child: AiFocusedQuestionHistorySection(entries: entries),
+          padding: EdgeInsets.only(top: standalone ? 0 : 48),
+          child: AiFocusedQuestionHistorySection(
+            entries: entries,
+            showHeading: !standalone,
+          ),
         );
       },
+    );
+    if (!standalone) return content;
+    return Column(
+      key: const Key('ai-focused-history-pane'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const WordBoundaryText('함께 답한 기록', style: AppTextStyles.sectionTitle),
+        const SizedBox(height: 16),
+        content,
+      ],
     );
   }
 }

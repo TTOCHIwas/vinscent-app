@@ -7,9 +7,14 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/ai_focused_question_history_entry.dart';
 
 class AiFocusedQuestionHistorySection extends StatelessWidget {
-  const AiFocusedQuestionHistorySection({super.key, required this.entries});
+  const AiFocusedQuestionHistorySection({
+    super.key,
+    required this.entries,
+    this.showHeading = true,
+  });
 
   final List<AiFocusedQuestionHistoryEntry> entries;
+  final bool showHeading;
 
   @override
   Widget build(BuildContext context) {
@@ -21,8 +26,10 @@ class AiFocusedQuestionHistorySection extends StatelessWidget {
       key: const Key('ai-focused-history'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const WordBoundaryText('함께 답한 기록', style: AppTextStyles.sectionTitle),
-        const SizedBox(height: 8),
+        if (showHeading) ...[
+          const WordBoundaryText('함께 답한 기록', style: AppTextStyles.sectionTitle),
+          const SizedBox(height: 8),
+        ],
         for (var index = 0; index < entries.length; index++) ...[
           _FocusedQuestionHistoryRow(entry: entries[index]),
           if (index < entries.length - 1)
