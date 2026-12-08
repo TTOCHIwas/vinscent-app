@@ -130,18 +130,17 @@ class _AiScreenState extends ConsumerState<AiScreen> {
       await ref
           .read(aiLearningControllerProvider.notifier)
           .unlockFocusedQuestions();
-      if (_canFinishFocusedUnlock(router)) {
+      if (mounted && _isLearningRouteActive(router)) {
         router.push('/ai/focused');
       }
     } catch (error) {
-      if (!_canFinishFocusedUnlock(router)) return;
+      if (!mounted || !_isLearningRouteActive(router)) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
     }
   }
 
-  bool _canFinishFocusedUnlock(GoRouter router) =>
-      mounted &&
+  bool _isLearningRouteActive(GoRouter router) =>
       router.routerDelegate.currentConfiguration.matches.isNotEmpty &&
       router.routerDelegate.currentConfiguration.last.matchedLocation == '/ai';
 
