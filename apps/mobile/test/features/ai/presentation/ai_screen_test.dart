@@ -190,11 +190,106 @@ void main() {
       final next = find.byKey(const Key('ai-focused-continue'));
       expect(tester.widget(next), isA<AppActionButton>());
       expect(tester.getSize(next).height, 56);
-      expect(find.byKey(const Key('ai-learning-management')), findsOneWidget);
-      expect(find.text('AI 학습 중지'), findsNothing);
+      expect(find.byKey(const Key('ai-learning-management')), findsNothing);
+      expect(find.text('AI 학습 중지'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final unlocked in [false, true]) {
+    testWidgets(
+      'learning content and action styles match across orientations, unlocked: $unlocked',
+      (tester) async {
+        Object? portraitAppearance;
+        for (final size in [const Size(390, 844), const Size(1240, 790)]) {
+          tester.view.physicalSize = size;
+          await _pump(
+            tester,
+            _dashboard(
+              enabledFeatures: unlocked
+                  ? const {AiFeatureKeys.focusedQuestions}
+                  : const {},
+            ),
+            shell: true,
+          );
+          final title = _wordBoundaryText('집중 질문');
+          final description = _wordBoundaryText(
+            unlocked
+                ? '남은 질문을 기다리지 않고 이어서 답할 수 있어'
+                : '24개의 질문을 기다리지 않고 차례로 답할 수 있어',
+          );
+          final memory = _wordBoundaryText('24개의 답변이 모이면 기억을 함께 확인할 수 있어');
+          expect(title, findsOneWidget);
+          expect(description, findsOneWidget);
+          expect(memory, findsOneWidget);
+          expect(find.text('8 / 24'), findsOneWidget);
+          expect(_wordBoundaryText('함께 학습 중'), findsNothing);
+          expect(find.text('학습 관리'), findsNothing);
+          final action = find.byKey(
+            Key(unlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
+          );
+          expect(tester.widget(action), isA<AppActionButton>());
+          final button = tester.widget<AppActionButton>(action);
+          expect(button.label, unlocked ? '이어서 답하기' : '잠금 해제');
+          final stop = find.widgetWithText(TextButton, 'AI 학습 중지');
+          expect(stop, findsOneWidget);
+          final appearance = (
+            title: tester.widget<WordBoundaryText>(title).style,
+            description: tester.widget<WordBoundaryText>(description).style,
+            memory: tester.widget<WordBoundaryText>(memory).style,
+            radius: button.cornerRadius,
+            tone: button.tone,
+            trailing: (button.trailing as Icon?)?.icon,
+            background: tester
+                .widget<Material>(
+                  find.descendant(of: action, matching: find.byType(Material)),
+                )
+                .color,
+            stopColor: tester
+                .widget<TextButton>(stop)
+                .style
+                ?.foregroundColor
+                ?.resolve({}),
+          );
+          if (portraitAppearance == null) {
+            portraitAppearance = appearance;
+          } else {
+            expect(appearance, portraitAppearance);
+          }
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+
+  testWidgets('consent action has the same style in both orientations', (
+    tester,
+  ) async {
+    Object? portraitAppearance;
+    for (final size in [const Size(390, 844), const Size(1240, 790)]) {
+      tester.view.physicalSize = size;
+      await _pump(
+        tester,
+        _dashboard(myConsent: AiConsentStatus.revoked),
+        shell: true,
+      );
+      final button = tester.widget<AppActionButton>(
+        find.byKey(const Key('ai-consent-start')),
+      );
+      expect(button.label, 'AI 학습 시작하기');
+      final appearance = (
+        radius: button.cornerRadius,
+        tone: button.tone,
+        trailing: (button.trailing as Icon?)?.icon,
+      );
+      if (portraitAppearance == null) {
+        portraitAppearance = appearance;
+      } else {
+        expect(appearance, portraitAppearance);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
 
   testWidgets(
     'landscape keeps focus unlock as the primary action until access is granted',
@@ -275,10 +370,11 @@ void main() {
     },
   );
 
-  testWidgets(
-    'management keeps stop confirmation and closes after consent is revoked',
-    (tester) async {
-      tester.view.physicalSize = const Size(1240, 790);
+  for (final size in [const Size(390, 844), const Size(1240, 790)]) {
+    testWidgets('direct stop keeps cancel and confirmation at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
       final controller = _LearningControllerProbe(_dashboard());
       await _pump(
         tester,
@@ -286,9 +382,20 @@ void main() {
         controllerFactory: () => controller,
         shell: true,
       );
-      await tester.tap(find.byKey(const Key('ai-learning-management')));
+      final stop = find.text('AI 학습 중지');
+      await tester.ensureVisible(stop);
+      await tester.tap(stop);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('AI 학습 중지'));
+      expect(find.text('AI 학습을 중지할까요?'), findsOneWidget);
+      expect(
+        find.byKey(const Key('ai-learning-management-sheet')),
+        findsNothing,
+      );
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(controller.granted, isNull);
+      expect(stop, findsOneWidget);
+      await tester.tap(stop);
       await tester.pumpAndSettle();
       expect(find.text('AI 학습을 중지할까요?'), findsOneWidget);
       await tester.tap(find.text('중지'));
@@ -299,9 +406,10 @@ void main() {
         findsNothing,
       );
       expect(find.byKey(const Key('ai-consent-start')), findsOneWidget);
+      expect(find.byKey(const Key('ai-focused-unlock')), findsNothing);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+  }
 
   testWidgets('compact and large text layouts retain every learning action', (
     tester,
