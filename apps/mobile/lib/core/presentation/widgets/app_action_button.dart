@@ -13,12 +13,16 @@ class AppActionButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.tone = AppActionTone.neutral,
-  });
+    this.cornerRadius = 10,
+    this.trailing,
+  }) : assert(cornerRadius >= 0);
 
   final String label;
   final bool enabled;
   final bool isLoading;
   final AppActionTone tone;
+  final double cornerRadius;
+  final Widget? trailing;
   final VoidCallback? onPressed;
 
   @override
@@ -48,14 +52,14 @@ class AppActionButton extends StatelessWidget {
       child: Material(
         color: backgroundColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(cornerRadius),
           side: isSecondary
               ? const BorderSide(color: AppColors.wireframeBorder)
               : BorderSide.none,
         ),
         child: InkWell(
           onTap: isEnabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(cornerRadius),
           overlayColor: tone == AppActionTone.brand
               ? const WidgetStatePropertyAll(AppColors.brandPressed)
               : null,
@@ -68,10 +72,31 @@ class AppActionButton extends StatelessWidget {
                       color: contentColor,
                     ),
                   )
-                : Text(
+                : trailing == null
+                ? Text(
                     label,
                     style: AppTextStyles.onboardingButton.copyWith(
                       color: contentColor,
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: AppTextStyles.onboardingButton.copyWith(
+                              color: contentColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        IconTheme(
+                          data: IconThemeData(color: contentColor, size: 24),
+                          child: trailing!,
+                        ),
+                      ],
                     ),
                   ),
           ),
