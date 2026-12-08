@@ -1,0 +1,98 @@
+서로 알아가기 가로·세로 문구와 스타일 통일
+2026-12-08
+
+1. 원인과 수정
+
+AiScreen → AiLearningDashboardView → _LearningTasks 경로에서 가로·세로 콘텐츠를 각각 정의하고 있었다.
+_FocusedQuestionSection과 _ConsentSection의 prominent 분기는 제목, 설명, 버튼 형태까지 바꾸고 있었다.
+가로 전용 _LearningManagement는 학습 중지를 별도 관리 시트 뒤에 배치했다.
+
+방향별 콘텐츠 분기를 제거하고 진행률·집중 질문·기억 안내·동의/중지를 같은 구성으로 사용한다.
+방향에 따른 차이는 캐릭터와 작업 영역의 배치, 스크롤, 폭과 여백에만 둔다.
+기존 집중 질문 제목과 설명을 유지하고, 가로 화면의 캡슐형 주요 버튼을 양쪽에 공통 적용했다.
+학습 시작 버튼도 같은 형태를 사용한다.
+
+‘함께 학습 중’과 ‘학습 관리’ 표현 및 관리 시트를 제거했다.
+‘AI 학습 중지’를 직접 노출하고 기존 중지 확인창을 그대로 사용한다.
+관리 시트를 닫기 위해서만 추가했던 사용되지 않는 onStopped 콜백도 제거했다.
+‘24개의 답변이 모이면 기억을 함께 확인할 수 있어’ 문장을 그대로 유지한다.
+
+2. 유지한 기능과 변경 범위
+
+가로 화면 캐릭터/작업 영역 분할과 세로 화면의 목록 배치를 유지했다.
+학습 동의 안내·명시적 확인, 상대방 동의 대기, 진행률, 잠금 해제 조건을 유지했다.
+집중 질문 비동기 진입과 화면 이탈 보호, 기억 확인·거절, 확인 기록 처리도 유지했다.
+학습 완료 후 AI 질문 입력, 플로팅 뒤로가기, 독 및 키보드 배치를 변경하지 않았다.
+서버 API, 모델, 데이터베이스 및 글래스 렌더러 변경은 없다.
+
+앱 코드:
+apps/mobile/lib/features/ai/presentation/widgets/ai_learning_dashboard_view.dart
+apps/mobile/lib/features/ai/presentation/widgets/ai_learning_stop_button.dart
+apps/mobile/lib/core/presentation/widgets/app_action_button.dart
+
+회귀 테스트:
+apps/mobile/test/features/ai/presentation/ai_screen_test.dart
+apps/mobile/test/core/presentation/widgets/app_action_button_test.dart
+
+2a954a76 fix: 서로 알아가기 문구와 스타일 통일
+3930d0bf test: 화면 방향별 학습 동작 일치 검증
+7df3d36d fix: 큰 글자 버튼 잘림과 높이 변동 방지
+4c6947f5 test: 큰 글자와 로딩 버튼 배치 검증
+
+3. 검증
+
+수정 전 시작 버튼은 세로 radius 10/화살표 없음, 가로 radius 28/화살표 있음으로 불일치했다.
+같은 스타일을 요구하는 테스트로 수정 전 실패를 재현했다.
+수정 후 잠금/해제 두 상태의 문구·타이포·버튼 모서리·색상·아이콘 일치 검증을 통과했다.
+가로·세로 각각 중지 확인 취소 시 유지, 확인 시 동의 철회와 학습 시작 화면 복귀를 검증했다.
+작은 가로 화면, 큰 글자, 처리/오류/기억 확인/상대방 대기 상태의 기존 회귀도 통과했다.
+
+리뷰에서 320dp·글자 배율 2의 동의 버튼 잘림을 추가로 재현했다.
+실제 Pretendard 라벨에 필요한 높이는 96dp지만 기존 공통 버튼의 고정 높이로 56dp만 배정됐다.
+AppActionButton을 최소 높이 56dp와 내용 높이에 따라 늘어나는 구성으로 보완했다.
+일반 크기에서는 56dp를 유지하며, 큰 글자에서도 아이콘 유무와 관계없이 라벨 전체가 표시된다.
+보완 후 실제 AI 화면의 라벨 높이와 내용 높이 모두 96dp로 측정됐다.
+로딩 중에도 라벨의 배치 공간을 유지하고 스피너만 표시해 높이가 갑자기 줄어들지 않는다.
+로딩 중 중복 터치 차단도 아이콘 유무와 글자 배율별로 검증했다.
+공통 버튼 변경이므로 전체 모바일 회귀 테스트까지 범위를 넓혔다.
+
+AI 화면 집중 테스트 37개 통과.
+AI·core·shell 관련 테스트 449개 통과. 서버 설정이 필요한 기존 bootstrap 테스트 1개 제외.
+최종 모바일 전체 테스트 1,763개 통과.
+서버 테스트 설정이 필요한 기존 bootstrap/카드 읽기 테스트 2개 제외.
+최종 UI·버튼·제품 위젯 렌더 검증 50개 통과(화면 37, 버튼 6, 렌더 7).
+Flutter analyze: No issues found.
+최종 코드 리뷰: HEAD 4c6947f5 기준 APPROVE, 추가 P1/P2 없음.
+Android arm64 profile 빌드: 최종 코드 59.3초 성공. 같은 소스로 설치용 APK를 새로 포장했다.
+최종 포장 8.9초 성공, 162.6MB. 실제 Flutter 실행 파일은 arm64-v8a만 포함한다.
+
+로그: .codex-temp/ai-learning-unified-20261208/
+baseline.log / focused.log / related.log / analyze.log / render.log / build.log
+button-before.log / large-text-before.log / large-text-after.log / all-tests.log / analyze-final.log
+loading-before.log / button-final.log / all-tests-final.log / analyze-delivery.log
+build-delivery.log
+build-package.log
+install-check.log
+
+제품 위젯 렌더: artifacts/ai-learning-unified-20261208/
+collecting-1240x790.png / collecting-800x720.png / collecting-740x400.png
+collecting-790x1240.png / reviewing-1240x790.png / consent-1240x790.png
+consent-large-text-320x844.png
+실제 앱 위젯·테마·캐릭터와 테스트 데이터를 사용한 렌더다.
+이미지 생성 결과나 실기기 캡처가 아니다. FakeGlass 경로이므로 GPU 굴절 품질·성능 측정 자료는 아니다.
+
+4. 설치
+
+USB 디버깅을 승인한 Android 기기 한 대를 연결하고 다음 한 줄을 실행한다.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+latest-preview.json은 검증 완료된 이번 APK를 가리키며 스크립트가 해시와 기기 ABI를 확인한다.
+APK: artifacts/android/ai-learning-unified-2026120805/app-profile.apk
+버전: 1.0.0 / 2026120805
+Flutter 실행 ABI: arm64-v8a
+소스: 4c6947f55bb27b684599163985f1758fca0db8f1
+APK SHA256: 7E884A8B1486EDE3F95847301666CD52B8BE680E268320E90042D2472B6CA270
+설정 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+연결된 태블릿에서 -CheckOnly 검증 통과: APK 해시·버전·ABI 호환성 확인, 실제 설치 없음.
+기기 설치, 서버 배포, 기기 화면 종료 및 컴퓨터 종료는 이번 작업에서 진행하지 않는다.
