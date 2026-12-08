@@ -72,6 +72,43 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
+  testWidgets('landscape AI back returns home through the existing guard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    await _pumpApp(
+      tester,
+      question: _dailyQuestion,
+      todayAnswerState: myAnswerOnlyState(),
+      stubRecordingOverview: true,
+    );
+    final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+    router.go('/ai');
+    await tester.pumpAndSettle();
+    final guard = ProviderScope.containerOf(
+      tester.element(find.byType(AiTabHeader)),
+    ).read(shellNavigationGuardProvider);
+    final owner = Object();
+    var confirmations = 0;
+    guard.register(owner, '/ai', () async {
+      confirmations++;
+      return false;
+    });
+    final back = find.byTooltip('뒤로가기').hitTestable();
+    expect(back, findsOneWidget);
+    final dock = tester.getRect(find.byKey(const Key('shell-floating-dock')));
+    expect(dock.top - tester.getRect(back).bottom, 12);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(confirmations, 1);
+    expect(router.routeInformationProvider.value.uri.path, '/ai');
+    guard.unregister(owner);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/home');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'landscape floating dock keeps the body full width and touches outside pass through',
     (tester) async {

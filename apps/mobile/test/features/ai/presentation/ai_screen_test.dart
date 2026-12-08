@@ -17,6 +17,10 @@ import 'package:vinscent/features/safety/data/safety_report.dart';
 import 'package:vinscent/features/safety/data/safety_report_repository.dart';
 import 'package:vinscent/core/presentation/widgets/word_boundary_text.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
+import 'package:vinscent/core/presentation/widgets/app_action_button.dart';
+import 'package:vinscent/features/characters/application/couple_character_controller.dart';
+import 'package:vinscent/features/characters/presentation/widgets/couple_character_avatar.dart';
+import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
 void main() {
   final window = TestWidgetsFlutterBinding.ensureInitialized()
@@ -29,6 +33,162 @@ void main() {
   tearDown(() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
+  });
+
+  testWidgets(
+    'landscape learning pairs a large character with the primary action',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pump(
+        tester,
+        _dashboard(enabledFeatures: const {AiFeatureKeys.focusedQuestions}),
+        shell: true,
+      );
+      final scene = find.byKey(const Key('ai-learning-scene'));
+      final actions = find.byKey(const Key('ai-learning-actions'));
+      expect(
+        tester.getRect(scene).right,
+        lessThan(tester.getRect(actions).left),
+      );
+      final character = find.descendant(
+        of: scene,
+        matching: find.byType(CoupleCharacterAvatar),
+      );
+      expect(
+        tester.widget<CoupleCharacterAvatar>(character).size,
+        greaterThanOrEqualTo(240),
+      );
+      expect(find.byKey(const Key('ai-learning-progress')), findsOneWidget);
+      final next = find.byKey(const Key('ai-focused-continue'));
+      expect(tester.widget(next), isA<AppActionButton>());
+      expect(tester.getSize(next).height, 56);
+      expect(find.byKey(const Key('ai-learning-management')), findsOneWidget);
+      expect(find.text('AI 학습 중지'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'landscape keeps focus unlock as the primary action until access is granted',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 720);
+      await _pump(tester, _dashboard(), shell: true);
+      expect(
+        tester.widget(find.byKey(const Key('ai-focused-unlock'))),
+        isA<AppActionButton>(),
+      );
+      expect(find.byKey(const Key('ai-focused-continue')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  for (final status in [
+    AiPersonalizationStatus.processing,
+    AiPersonalizationStatus.processingError,
+    AiPersonalizationStatus.reviewing,
+    AiPersonalizationStatus.waitingPartner,
+  ]) {
+    testWidgets(
+      'landscape $status prioritizes its current task without completed progress',
+      (tester) async {
+        tester.view.physicalSize = const Size(1240, 790);
+        await _pump(
+          tester,
+          _dashboard(
+            completedCount: 24,
+            personalizationStatus: status,
+            memories: [_memory],
+            myPendingReviewCount: 1,
+          ),
+          shell: true,
+        );
+        expect(find.byKey(const Key('ai-learning-scene')), findsOneWidget);
+        expect(find.byKey(const Key('ai-learning-progress')), findsNothing);
+        expect(find.byKey(const Key('ai-focused-continue')), findsNothing);
+        if (status == AiPersonalizationStatus.reviewing) {
+          expect(
+            find.byKey(const Key('ai-memory-confirm-memory-id')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('ai-memory-reject-memory-id')),
+            findsOneWidget,
+          );
+        } else {
+          expect(
+            find.byKey(const Key('ai-memory-confirm-memory-id')),
+            findsNothing,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'landscape consent and partner waiting keep the existing actions',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pump(
+        tester,
+        _dashboard(myConsent: AiConsentStatus.revoked),
+        shell: true,
+      );
+      expect(find.byKey(const Key('ai-consent-start')), findsOneWidget);
+      expect(find.byKey(const Key('ai-focused-unlock')), findsNothing);
+      await _pump(
+        tester,
+        _dashboard(partnerConsent: AiConsentStatus.revoked),
+        shell: true,
+      );
+      expect(_wordBoundaryText('상대방 동의 대기 중'), findsOneWidget);
+      expect(find.byKey(const Key('ai-consent-start')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'management keeps stop confirmation and closes after consent is revoked',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      final controller = _LearningControllerProbe(_dashboard());
+      await _pump(
+        tester,
+        _dashboard(),
+        controllerFactory: () => controller,
+        shell: true,
+      );
+      await tester.tap(find.byKey(const Key('ai-learning-management')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AI 학습 중지'));
+      await tester.pumpAndSettle();
+      expect(find.text('AI 학습을 중지할까요?'), findsOneWidget);
+      await tester.tap(find.text('중지'));
+      await tester.pumpAndSettle();
+      expect(controller.granted, isFalse);
+      expect(
+        find.byKey(const Key('ai-learning-management-sheet')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('ai-consent-start')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('compact and large text layouts retain every learning action', (
+    tester,
+  ) async {
+    for (final size in [
+      const Size(740, 400),
+      const Size(800, 720),
+      const Size(790, 1240),
+    ]) {
+      tester.view.physicalSize = size;
+      await _pump(tester, _dashboard(), textScaleFactor: 2, shell: true);
+      expect(find.byKey(const Key('ai-focused-unlock')), findsOneWidget);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   for (final ready in [false, true]) {
@@ -504,12 +664,21 @@ Future<void> _pump(
   AiMemoryAttentionState memoryAttentionState =
       const AiMemoryAttentionState.empty(),
   AiMemoryAttentionRepository? attentionRepository,
+  bool shell = false,
+  AiLearningController Function()? controllerFactory,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
+      key: UniqueKey(),
       overrides: [
-        aiLearningControllerProvider.overrideWithBuild(
-          (ref, notifier) async => dashboard,
+        if (controllerFactory != null)
+          aiLearningControllerProvider.overrideWith(controllerFactory)
+        else
+          aiLearningControllerProvider.overrideWithBuild(
+            (ref, notifier) async => dashboard,
+          ),
+        coupleCharacterControllerProvider.overrideWithBuild(
+          (ref, notifier) async => null,
         ),
         aiDirectQuestionControllerProvider.overrideWithBuild(
           (ref, notifier) async =>
@@ -533,11 +702,30 @@ Future<void> _pump(
               .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
           child: child!,
         ),
-        home: const Scaffold(body: AiScreen()),
+        home: shell
+            ? const AppShell(location: '/ai', child: AiScreen())
+            : const Scaffold(body: AiScreen()),
       ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+class _LearningControllerProbe extends AiLearningController {
+  _LearningControllerProbe(this.dashboard);
+  final AiLearningDashboard dashboard;
+  bool? granted;
+  @override
+  Future<AiLearningDashboard> build() async => dashboard;
+  @override
+  Future<void> setConsent({required bool granted}) async {
+    this.granted = granted;
+    state = AsyncData(
+      _dashboard(
+        myConsent: granted ? AiConsentStatus.granted : AiConsentStatus.revoked,
+      ),
+    );
+  }
 }
 
 class _FakeSafetyReportRepository implements SafetyReportRepository {

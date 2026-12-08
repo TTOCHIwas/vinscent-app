@@ -8,7 +8,9 @@ import '../../application/ai_learning_controller.dart';
 import 'ai_learning_error_message.dart';
 
 class AiLearningStopButton extends ConsumerWidget {
-  const AiLearningStopButton({super.key});
+  const AiLearningStopButton({super.key, this.onStopped});
+
+  final VoidCallback? onStopped;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,6 +39,7 @@ class AiLearningStopButton extends ConsumerWidget {
       await ref
           .read(aiLearningControllerProvider.notifier)
           .setConsent(granted: false);
+      if (context.mounted) onStopped?.call();
     } catch (error) {
       if (!context.mounted) {
         return;

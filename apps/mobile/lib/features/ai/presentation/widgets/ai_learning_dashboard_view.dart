@@ -22,6 +22,7 @@ import 'ai_direct_question_composer.dart';
 import 'ai_learning_error_message.dart';
 import 'ai_learning_stop_button.dart';
 import 'ai_memory_section.dart';
+import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 
 const _memoryReviewBatchSize = 5;
 
@@ -57,15 +58,110 @@ class AiLearningDashboardView extends ConsumerWidget {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final split =
-            AppLandscapeLayout.of(context).panes(constraints.biggest) != null;
-        final content = RefreshIndicator(
-          color: AppColors.textMuted,
-          onRefresh: () =>
-              ref.read(aiLearningControllerProvider.notifier).refresh(),
-          child: ListView(
+    return AppLandscapePanes(
+      primaryFraction: .44,
+      minimumSecondaryWidth: 380,
+      minimumHeight: 220,
+      padding: 24,
+      primary: _LearningScene(progress: dashboard.progress),
+      secondary: _LearningTasks(dashboard: dashboard, landscape: true),
+      fallback: _LearningTasks(dashboard: dashboard, landscape: false),
+    );
+  }
+}
+
+class _LearningTasks extends ConsumerWidget {
+  const _LearningTasks({required this.dashboard, required this.landscape});
+
+  final AiLearningDashboard dashboard;
+  final bool landscape;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = dashboard.progress;
+    final personalization = _PersonalizationSection(
+      progress: progress,
+      memories: dashboard.memories,
+      onDecision: (memory, decision) => _runAction(
+        context,
+        () => ref
+            .read(aiLearningControllerProvider.notifier)
+            .confirmMemory(memoryId: memory.id, decision: decision),
+      ),
+    );
+    final children = <Widget>[
+      if (landscape) ...[
+        if (!progress.isEnabled)
+          _ConsentSection(progress: progress, prominent: true)
+        else ...[
+          if (!progress.foundationComplete) ...[
+            _LearningProgressSection(progress: progress),
+            const SizedBox(height: 32),
+            _FocusedQuestionSection(dashboard: dashboard, prominent: true),
+            const SizedBox(height: 16),
+            WordBoundaryText(
+              '24개의 답변이 모이면 기억을 함께 확인해',
+              style: AppTextStyles.homeCharacterLabel.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ] else
+            personalization,
+          const SizedBox(height: 32),
+          const _LearningManagement(),
+        ],
+      ] else ...[
+        if (!progress.foundationComplete) ...[
+          _LearningProgressSection(progress: progress),
+          const SizedBox(height: 32),
+        ],
+        if (!progress.foundationComplete || !progress.isEnabled)
+          _ConsentSection(progress: progress),
+        if (progress.isEnabled) ...[
+          if (!progress.foundationComplete) ...[
+            const SizedBox(height: 40),
+            _FocusedQuestionSection(dashboard: dashboard),
+            const SizedBox(height: 40),
+          ] else
+            const SizedBox(height: 16),
+          personalization,
+          if (progress.foundationComplete) ...[
+            const SizedBox(height: 32),
+            _ConsentSection(progress: progress, showEnabledStatus: false),
+          ],
+        ],
+      ],
+    ];
+    final content = landscape
+        ? LayoutBuilder(
+            builder: (context, constraints) {
+              final trailing = math.min(
+                ShellFloatingDockScope.trailingOf(context),
+                math.max(0.0, constraints.maxWidth - 260),
+              );
+              return SingleChildScrollView(
+                key: const Key('ai-learning-actions'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(0, 16, trailing, 24),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0, constraints.maxHeight - 40),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          )
+        : ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               24,
@@ -73,68 +169,162 @@ class AiLearningDashboardView extends ConsumerWidget {
               24,
               math.max(128, ShellFloatingDockScope.bottomOf(context)),
             ),
-            children: [
-              if (!split && !dashboard.progress.foundationComplete) ...[
-                _LearningProgressSection(progress: dashboard.progress),
-                const SizedBox(height: 32),
-              ],
-              if (!split &&
-                  (!dashboard.progress.foundationComplete ||
-                      !dashboard.progress.isEnabled))
-                _ConsentSection(progress: dashboard.progress),
-              if (dashboard.progress.isEnabled) ...[
-                if (!dashboard.progress.foundationComplete) ...[
-                  const SizedBox(height: 40),
-                  _FocusedQuestionSection(dashboard: dashboard),
-                  const SizedBox(height: 40),
-                ] else ...[
-                  const SizedBox(height: 16),
-                ],
-                _PersonalizationSection(
-                  progress: dashboard.progress,
-                  memories: dashboard.memories,
-                  onDecision: (memory, decision) => _runAction(
-                    context,
-                    () => ref
-                        .read(aiLearningControllerProvider.notifier)
-                        .confirmMemory(memoryId: memory.id, decision: decision),
-                  ),
-                ),
-                if (dashboard.progress.foundationComplete) ...[
-                  const SizedBox(height: 32),
-                  _ConsentSection(
-                    progress: dashboard.progress,
-                    showEnabledStatus: false,
-                  ),
-                ],
-              ],
-            ],
-          ),
-        );
-        return AppLandscapePanes(
-          primary: ListView(
-            children: [
-              _LearningProgressSection(progress: dashboard.progress),
-              const SizedBox(height: 32),
-              _ConsentSection(progress: dashboard.progress),
-            ],
-          ),
-          secondary: content,
-          fallback: content,
-        );
-      },
+            children: children,
+          );
+    return RefreshIndicator(
+      color: AppColors.textMuted,
+      onRefresh: () =>
+          ref.read(aiLearningControllerProvider.notifier).refresh(),
+      child: content,
     );
   }
 }
 
+class _LearningScene extends StatelessWidget {
+  const _LearningScene({required this.progress});
+  final AiLearningProgress progress;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = math
+          .min(
+            320.0,
+            math.min(constraints.maxWidth * .82, constraints.maxHeight * .52),
+          )
+          .clamp(96.0, 320.0);
+      final message = progress.myConsent == AiConsentStatus.revoked
+          ? '우리 이야기를\n함께 알아가볼까?'
+          : !progress.isEnabled
+          ? '함께 시작할\n준비를 하고 있어'
+          : switch (progress.personalizationStatus) {
+              AiPersonalizationStatus.collecting => '우리 이야기를\n조금씩 알아가고 있어',
+              AiPersonalizationStatus.processing => '둘이 남긴 이야기를\n기억으로 정리하고 있어',
+              AiPersonalizationStatus.processingError =>
+                '기억을 정리하지 못했어\n잠시 후 다시 확인해 줘',
+              AiPersonalizationStatus.reviewing => '우리 이야기가\n기억으로 모였어',
+              AiPersonalizationStatus.waitingPartner => '상대방도 기억을\n확인하고 있어',
+              AiPersonalizationStatus.ready => '함께 이야기할\n준비가 됐어',
+            };
+      return SingleChildScrollView(
+        key: const Key('ai-learning-scene'),
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, constraints.maxHeight - 48),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                WordBoundaryText(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.withFontSize(
+                    AppTextStyles.homeQuestionBubble,
+                    24,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                CoupleCharacterAvatar(size: size),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _LearningManagement extends StatelessWidget {
+  const _LearningManagement();
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '함께 학습 중',
+        style: AppTextStyles.homeCharacterLabel.copyWith(
+          color: AppColors.textMuted,
+        ),
+      ),
+      TextButton(
+        key: const Key('ai-learning-management'),
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          alignment: Alignment.centerLeft,
+          foregroundColor: AppColors.textPrimary,
+        ),
+        onPressed: () => showAppGlassBottomSheet<void>(
+          context: context,
+          useRootNavigator: true,
+          isScrollControlled: true,
+          builder: (sheetContext) => AppSheetContent(
+            key: const Key('ai-learning-management-sheet'),
+            title: const Text('학습 관리'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const WordBoundaryText(
+                  '새로운 답변 분석과 기억 생성을 언제든 중지할 수 있어',
+                  style: AppTextStyles.homeBody,
+                ),
+                const SizedBox(height: 16),
+                AiLearningStopButton(
+                  onStopped: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        child: const Text('학습 관리'),
+      ),
+    ],
+  );
+}
+
 class _FocusedQuestionSection extends ConsumerWidget {
-  const _FocusedQuestionSection({required this.dashboard});
+  const _FocusedQuestionSection({
+    required this.dashboard,
+    this.prominent = false,
+  });
 
   final AiLearningDashboard dashboard;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isUnlocked = dashboard.hasFeature(AiFeatureKeys.focusedQuestions);
+
+    if (prominent) {
+      return Column(
+        key: const Key('ai-focused-question-section'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WordBoundaryText(
+            '조금 더 이야기해볼까?',
+            style: AppTypography.withFontSize(AppTextStyles.homeBodyMedium, 26),
+          ),
+          const SizedBox(height: 12),
+          WordBoundaryText(
+            isUnlocked ? '남은 질문에 이어서 답할 수 있어' : '24개의 질문에 차례로 답할 수 있어',
+            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+          ),
+          const SizedBox(height: 24),
+          AppActionButton(
+            key: Key(isUnlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
+            label: isUnlocked ? '이어서 답하기' : '잠금 해제',
+            enabled: true,
+            cornerRadius: 28,
+            trailing: const Icon(Icons.arrow_forward_rounded),
+            onPressed: () => isUnlocked
+                ? context.push('/ai/focused')
+                : _unlock(context, ref),
+          ),
+        ],
+      );
+    }
 
     return Column(
       key: const Key('ai-focused-question-section'),
@@ -297,10 +487,12 @@ class _ConsentSection extends ConsumerWidget {
   const _ConsentSection({
     required this.progress,
     this.showEnabledStatus = true,
+    this.prominent = false,
   });
 
   final AiLearningProgress progress;
   final bool showEnabledStatus;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -317,6 +509,10 @@ class _ConsentSection extends ConsumerWidget {
             key: const Key('ai-consent-start'),
             label: 'AI 학습 시작하기',
             enabled: true,
+            cornerRadius: prominent ? 28 : 10,
+            trailing: prominent
+                ? const Icon(Icons.arrow_forward_rounded)
+                : null,
             onPressed: () => _showConsentSheet(context, ref),
           ),
         ],
