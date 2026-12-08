@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/presentation/layout/app_landscape_layout.dart';
+import '../../../core/presentation/layout/app_trailing_navigation_scope.dart';
 import '../application/app_attention_summary.dart';
 import '../application/shell_navigation_guard.dart';
 import 'widgets/app_bottom_bar.dart';
@@ -132,12 +133,18 @@ class _AppShellState extends ConsumerState<AppShell> {
         extendBody: showBottomBar && !useFloatingDock,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
+            final navigationRect = landscape
                 ? ShellFloatingDockLayout.rectFor(
                     media,
-                    constraints.biggest,
+                    Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight + media.viewInsets.bottom,
+                    ),
                     topClearance: topInset + AppShell.headerHeight,
                   )
+                : Rect.zero;
+            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
+                ? navigationRect
                 : Rect.zero;
             final body =
                 NotificationListener<ShellBottomBarVisibilityNotification>(
@@ -160,39 +167,46 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ],
                         ),
                 );
-            return ShellFloatingDockScope(
-              bottomClearance: dockRect.isEmpty
-                  ? 0
-                  : constraints.maxHeight -
-                        dockRect.top +
-                        ShellFloatingDockLayout.margin,
-              trailingClearance: dockRect.isEmpty
-                  ? 0
-                  : constraints.maxWidth -
-                        dockRect.left +
-                        ShellFloatingDockLayout.margin,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  body,
-                  if (!dockRect.isEmpty)
-                    Positioned.fromRect(
-                      key: const Key('shell-floating-dock'),
-                      rect: dockRect,
-                      child: ClipRect(
-                        child: SingleChildScrollView(
-                          child: widget.observeAttention
-                              ? Consumer(
-                                  builder: (context, ref, _) =>
-                                      buildBottomBarContent(
-                                        ref.watch(appAttentionSummaryProvider),
-                                      ),
-                                )
-                              : buildBottomBarContent(null),
+            return AppTrailingNavigationScope(
+              globalAxisX: navigationRect.isEmpty
+                  ? null
+                  : navigationRect.center.dx,
+              child: ShellFloatingDockScope(
+                bottomClearance: dockRect.isEmpty
+                    ? 0
+                    : constraints.maxHeight -
+                          dockRect.top +
+                          ShellFloatingDockLayout.margin,
+                trailingClearance: dockRect.isEmpty
+                    ? 0
+                    : constraints.maxWidth -
+                          dockRect.left +
+                          ShellFloatingDockLayout.margin,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    body,
+                    if (!dockRect.isEmpty)
+                      Positioned.fromRect(
+                        key: const Key('shell-floating-dock'),
+                        rect: dockRect,
+                        child: ClipRect(
+                          child: SingleChildScrollView(
+                            child: widget.observeAttention
+                                ? Consumer(
+                                    builder: (context, ref, _) =>
+                                        buildBottomBarContent(
+                                          ref.watch(
+                                            appAttentionSummaryProvider,
+                                          ),
+                                        ),
+                                  )
+                                : buildBottomBarContent(null),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             );
           },
