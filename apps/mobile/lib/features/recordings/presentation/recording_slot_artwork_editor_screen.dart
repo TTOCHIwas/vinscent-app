@@ -366,6 +366,7 @@ class _RecordingSlotArtworkEditorScreenState
         child: Column(
           children: [
             AppPageHeader(
+              adaptToLandscape: false,
               title: '',
               onBackPressed: _closeEditor,
               action: IconButton(

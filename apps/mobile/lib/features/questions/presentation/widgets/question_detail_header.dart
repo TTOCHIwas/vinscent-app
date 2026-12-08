@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_back_button.dart';
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
+import '../../../../core/presentation/widgets/app_page_header.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
@@ -22,6 +24,14 @@ class QuestionDetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assignedDate = this.assignedDate;
+
+    if (AppLandscapeLayout.of(context).isLandscape) {
+      return AppPageHeader(
+        title: assignedDate == null ? '' : _formatQuestionDate(assignedDate),
+        onBackPressed: onBackPressed,
+        action: action,
+      );
+    }
 
     return SizedBox(
       height: height,

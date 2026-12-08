@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../layout/app_landscape_layout.dart';
 import 'app_back_button.dart';
+import 'app_glass_surface.dart';
 
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
@@ -13,6 +15,7 @@ class AppPageHeader extends StatelessWidget {
     this.leading,
     this.action,
     this.titleStyle = AppTextStyles.shellTitle,
+    this.adaptToLandscape = true,
   }) : assert(onBackPressed == null || leading == null);
 
   final String title;
@@ -20,6 +23,7 @@ class AppPageHeader extends StatelessWidget {
   final Widget? leading;
   final Widget? action;
   final TextStyle titleStyle;
+  final bool adaptToLandscape;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +36,42 @@ class AppPageHeader extends StatelessWidget {
           ),
           null => null,
         };
+
+    if (adaptToLandscape && AppLandscapeLayout.of(context).isLandscape) {
+      return SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 20, right: 24),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      title,
+                      style: AppTextStyles.pageTitle,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+              ),
+              if (action case final action?) ...[
+                action,
+                if (leadingWidget != null) const SizedBox(width: 12),
+              ],
+              if (leadingWidget != null)
+                SizedBox.square(
+                  dimension: 48,
+                  child: AppGlassSurface(child: leadingWidget),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return SizedBox(
       height: 56,

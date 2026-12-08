@@ -55,7 +55,7 @@ void main() {
       await _pumpShell(tester);
       final dock = find.byKey(const Key('shell-floating-dock'));
       final rect = tester.getRect(dock);
-      expect(rect.size, const Size(72, 156));
+      expect(rect.size, const Size(72, 100));
       expect(find.byIcon(Icons.home_rounded).hitTestable(), findsOneWidget);
       await tester.drag(dock, const Offset(0, -100));
       await tester.pumpAndSettle();

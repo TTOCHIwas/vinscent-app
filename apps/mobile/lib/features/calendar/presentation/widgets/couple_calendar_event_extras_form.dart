@@ -65,6 +65,7 @@ class CoupleCalendarEventExtrasForm extends StatelessWidget {
         children: [
           if (showHeader)
             AppPageHeader(
+              adaptToLandscape: false,
               title: '',
               onBackPressed: onBackPressed,
               action: IconButton(

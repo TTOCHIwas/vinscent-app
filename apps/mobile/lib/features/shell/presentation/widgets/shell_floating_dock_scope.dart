@@ -7,10 +7,14 @@ abstract final class ShellFloatingDockLayout {
   static const height = 196.0;
   static const margin = 12.0;
 
-  static Rect rectFor(MediaQueryData media, Size size) {
+  static Rect rectFor(
+    MediaQueryData media,
+    Size size, {
+    double topClearance = 0,
+  }) {
     final safe = Rect.fromLTRB(
       media.padding.left,
-      media.padding.top,
+      math.max(media.padding.top, topClearance),
       size.width - media.padding.right,
       size.height - media.padding.bottom,
     );

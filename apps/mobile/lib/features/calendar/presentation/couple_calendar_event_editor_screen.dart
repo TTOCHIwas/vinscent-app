@@ -290,6 +290,7 @@ class _CoupleCalendarEventEditorScreenState
       child: AppPageLayout(
         bodyPadding: EdgeInsets.zero,
         header: AppPageHeader(
+          adaptToLandscape: false,
           title: _step == _CalendarEventEditorStep.basic
               ? widget.isCreating
                     ? '일정 추가'

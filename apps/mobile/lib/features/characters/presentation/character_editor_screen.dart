@@ -448,6 +448,7 @@ class _CharacterEditorScreenState extends ConsumerState<CharacterEditorScreen> {
           child: Column(
             children: [
               AppPageHeader(
+                adaptToLandscape: false,
                 title: '',
                 onBackPressed: widget.isInitialSetup ? null : _requestClose,
                 leading: widget.isInitialSetup

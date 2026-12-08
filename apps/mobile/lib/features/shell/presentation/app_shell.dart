@@ -133,7 +133,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         body: LayoutBuilder(
           builder: (context, constraints) {
             final dockRect = useFloatingDock && media.viewInsets.bottom == 0
-                ? ShellFloatingDockLayout.rectFor(media, constraints.biggest)
+                ? ShellFloatingDockLayout.rectFor(
+                    media,
+                    constraints.biggest,
+                    topClearance: topInset + AppShell.headerHeight,
+                  )
                 : Rect.zero;
             final body =
                 NotificationListener<ShellBottomBarVisibilityNotification>(

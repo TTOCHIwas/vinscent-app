@@ -17,7 +17,6 @@ import 'package:go_router/go_router.dart';
 import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../core/presentation/widgets/app_answer_input.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
-import '../../../core/presentation/widgets/app_back_button.dart';
 import '../../../core/presentation/widgets/app_page_header.dart';
 import '../../../core/presentation/widgets/record_date_label.dart';
 import '../../../core/theme/app_colors.dart';
@@ -338,9 +337,7 @@ class MonthlyRetrospectiveScreenState
   Widget _header(String title) => AppPageHeader(
     title: title,
     titleStyle: AppTextStyles.pageTitle,
-    leading: widget.onBack == null
-        ? null
-        : AppBackButton(onPressed: widget.onBack),
+    onBackPressed: widget.onBack,
   );
 
   Widget _withBackButton(Widget child) => Column(
