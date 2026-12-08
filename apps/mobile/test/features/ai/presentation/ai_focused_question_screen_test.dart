@@ -75,6 +75,7 @@ void main() {
       await tester.tap(input);
       await tester.enterText(input, '함께 산책하고 싶어');
       final original = tester.widget<EditableText>(input);
+      final originalState = tester.state<EditableTextState>(input);
       original.controller.selection = const TextSelection(
         baseOffset: 2,
         extentOffset: 5,
@@ -92,10 +93,20 @@ void main() {
         expect(field.controller, same(original.controller));
         expect(field.focusNode, same(original.focusNode));
         expect(field.focusNode.hasFocus, isTrue);
+        expect(tester.state<EditableTextState>(input), same(originalState));
+        expect(tester.testTextInput.hasAnyClients, isTrue);
         expect(field.controller.text, '함께 산책하고 싶어');
         expect(
           field.controller.selection,
           const TextSelection(baseOffset: 2, extentOffset: 5),
+        );
+        tester.testTextInput.enterText('키보드 연결 확인');
+        await tester.pump();
+        expect(field.controller.text, '키보드 연결 확인');
+        tester.testTextInput.enterText('함께 산책하고 싶어');
+        field.controller.selection = const TextSelection(
+          baseOffset: 2,
+          extentOffset: 5,
         );
         expect(tester.takeException(), isNull);
       }

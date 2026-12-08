@@ -38,8 +38,8 @@ class AppAnswerInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (presentation == AppAnswerInputPresentation.document &&
-        focusNode != null) {
+    // 표면이 바뀌어도 EditableText와 키보드 연결을 유지한다.
+    if (focusNode != null) {
       return ListenableBuilder(
         listenable: focusNode!,
         builder: (context, _) => _buildField(context),
