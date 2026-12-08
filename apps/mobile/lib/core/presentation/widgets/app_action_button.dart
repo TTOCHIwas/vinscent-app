@@ -45,60 +45,70 @@ class AppActionButton extends StatelessWidget {
     final contentColor = isSecondary || isEnabled
         ? activeContentColor
         : AppColors.actionDisabledContent;
+    final caption = Text(
+      label,
+      style: AppTextStyles.onboardingButton.copyWith(color: contentColor),
+    );
+    final content = trailing == null
+        ? caption
+        : Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(
+              children: [
+                Expanded(child: caption),
+                const SizedBox(width: 12),
+                IconTheme(
+                  data: IconThemeData(color: contentColor, size: 24),
+                  child: trailing!,
+                ),
+              ],
+            ),
+          );
 
     return SizedBox(
       width: double.infinity,
-      height: 56,
-      child: Material(
-        color: backgroundColor,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(cornerRadius),
-          side: isSecondary
-              ? const BorderSide(color: AppColors.wireframeBorder)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          onTap: isEnabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(cornerRadius),
-          overlayColor: tone == AppActionTone.brand
-              ? const WidgetStatePropertyAll(AppColors.brandPressed)
-              : null,
-          child: Center(
-            child: isLoading
-                ? SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: contentColor,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Material(
+          color: backgroundColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(cornerRadius),
+            side: isSecondary
+                ? const BorderSide(color: AppColors.wireframeBorder)
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            onTap: isEnabled ? onPressed : null,
+            borderRadius: BorderRadius.circular(cornerRadius),
+            overlayColor: tone == AppActionTone.brand
+                ? const WidgetStatePropertyAll(AppColors.brandPressed)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                heightFactor: 1,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Visibility(
+                      visible: !isLoading,
+                      maintainState: true,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      child: content,
                     ),
-                  )
-                : trailing == null
-                ? Text(
-                    label,
-                    style: AppTextStyles.onboardingButton.copyWith(
-                      color: contentColor,
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: AppTextStyles.onboardingButton.copyWith(
-                              color: contentColor,
-                            ),
-                          ),
+                    if (isLoading)
+                      SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: contentColor,
                         ),
-                        const SizedBox(width: 12),
-                        IconTheme(
-                          data: IconThemeData(color: contentColor, size: 24),
-                          child: trailing!,
-                        ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
