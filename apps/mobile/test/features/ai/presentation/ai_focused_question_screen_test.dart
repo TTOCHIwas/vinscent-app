@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_keyboard_accessory.dart';
@@ -15,8 +16,50 @@ import 'package:vinscent/features/ai/data/ai_focused_question_flow.dart';
 import 'package:vinscent/features/ai/data/ai_focused_question_history_entry.dart';
 import 'package:vinscent/features/ai/presentation/ai_focused_question_screen.dart';
 import 'package:vinscent/features/settings/presentation/widgets/settings_page_header.dart';
+import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
 void main() {
+  testWidgets(
+    'compact keyboard retains a visible answer viewport in the actual shell',
+    (tester) async {
+      tester.view.physicalSize = const Size(740, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetViewInsets);
+      await _pump(tester, _flow(), shell: true);
+      final input = find.byType(EditableText);
+      await tester.enterText(input, '키보드 입력 확인');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(input);
+      await tester.pumpAndSettle();
+      final viewport = find
+          .ancestor(of: input, matching: find.byType(SingleChildScrollView))
+          .first;
+      expect(tester.getSize(viewport).height, greaterThan(0));
+      final editable = tester.state<EditableTextState>(input);
+      final render = editable.renderEditable;
+      final caret = render
+          .getLocalRectForCaret(
+            TextPosition(
+              offset: editable.textEditingValue.selection.extentOffset,
+            ),
+          )
+          .shift(render.localToGlobal(Offset.zero));
+      expect(tester.getRect(viewport).overlaps(caret), isTrue);
+      expect(
+        tester
+            .hitTestOnBinding(caret.center)
+            .path
+            .any((entry) => entry.target is RenderEditable),
+        isTrue,
+      );
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      tester.testTextInput.enterText('계속 입력할 수 있어');
+      await tester.pump();
+      expect(find.text('계속 입력할 수 있어'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   setUp(() {
     final view =
         TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
@@ -407,6 +450,7 @@ Future<void> _pump(
   Future<List<AiFocusedQuestionHistoryEntry>> Function()? loadHistory,
   bool settle = true,
   List<ui.DisplayFeature> features = const [],
+  bool shell = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -428,7 +472,12 @@ Future<void> _pump(
           ),
           child: child!,
         ),
-        home: const Scaffold(body: AiFocusedQuestionScreen()),
+        home: shell
+            ? const AppShell(
+                location: '/ai/focused',
+                child: AiFocusedQuestionScreen(),
+              )
+            : const Scaffold(body: AiFocusedQuestionScreen()),
       ),
     ),
   );

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vinscent/features/ai/application/ai_memory_attention_controller.dart';
 import 'package:vinscent/features/ai/application/ai_learning_controller.dart';
 import 'package:vinscent/features/ai/application/ai_direct_question_controller.dart';
@@ -34,6 +35,133 @@ void main() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
   });
+
+  for (final leaveMethod in ['stay', 'go', 'push']) {
+    testWidgets(
+      'landscape unlock respects the active route, leave: $leaveMethod',
+      (tester) async {
+        tester.view.physicalSize = const Size(1240, 790);
+        final controller = _LearningControllerProbe(_dashboard());
+        final router = GoRouter(
+          initialLocation: '/ai',
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (_, _) => const Scaffold(body: Text('Home target')),
+            ),
+            GoRoute(
+              path: '/monthly',
+              builder: (_, _) => const Scaffold(body: Text('Monthly target')),
+            ),
+            GoRoute(
+              path: '/ai',
+              builder: (_, _) =>
+                  const AppShell(location: '/ai', child: AiScreen()),
+              routes: [
+                GoRoute(
+                  path: 'focused',
+                  builder: (_, _) =>
+                      const Scaffold(body: Text('Focused target')),
+                ),
+              ],
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              aiLearningControllerProvider.overrideWith(() => controller),
+              aiMemoryAttentionControllerProvider.overrideWithBuild(
+                (ref, notifier) async => const AiMemoryAttentionState.empty(),
+              ),
+              coupleCharacterControllerProvider.overrideWithBuild(
+                (ref, notifier) async => null,
+              ),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('ai-focused-unlock')));
+        await tester.pump();
+        if (leaveMethod == 'go') router.go('/home');
+        if (leaveMethod == 'push') router.push('/monthly');
+        await tester.pumpAndSettle();
+        expect(controller.unlocks, 1);
+        expect(
+          find.text(switch (leaveMethod) {
+            'go' => 'Home target',
+            'push' => 'Monthly target',
+            _ => 'Focused target',
+          }).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.last.matchedLocation,
+          switch (leaveMethod) {
+            'go' => '/home',
+            'push' => '/monthly',
+            _ => '/ai/focused',
+          },
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final inset in [200.0, 240.0]) {
+    testWidgets('compact AI keeps back usable with keyboard $inset', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(740, 400);
+      addTearDown(tester.view.resetViewInsets);
+      final router = GoRouter(
+        initialLocation: '/ai',
+        routes: [
+          GoRoute(
+            path: '/ai',
+            builder: (_, _) =>
+                const AppShell(location: '/ai', child: AiScreen()),
+          ),
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => const Scaffold(body: Text('Home target')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            aiLearningControllerProvider.overrideWithBuild(
+              (ref, notifier) async => _dashboard(),
+            ),
+            aiMemoryAttentionControllerProvider.overrideWithBuild(
+              (ref, notifier) async => const AiMemoryAttentionState.empty(),
+            ),
+            coupleCharacterControllerProvider.overrideWithBuild(
+              (ref, notifier) async => null,
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      final back = find.byTooltip('뒤로가기').hitTestable();
+      expect(back, findsOneWidget);
+      expect(tester.getRect(back).bottom, lessThanOrEqualTo(56));
+      expect(
+        tester.getRect(back).overlaps(tester.getRect(find.byTooltip('월간 회고'))),
+        isFalse,
+      );
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(find.text('Home target'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'landscape learning pairs a large character with the primary action',
@@ -715,6 +843,7 @@ class _LearningControllerProbe extends AiLearningController {
   _LearningControllerProbe(this.dashboard);
   final AiLearningDashboard dashboard;
   bool? granted;
+  int unlocks = 0;
   @override
   Future<AiLearningDashboard> build() async => dashboard;
   @override
@@ -723,6 +852,20 @@ class _LearningControllerProbe extends AiLearningController {
     state = AsyncData(
       _dashboard(
         myConsent: granted ? AiConsentStatus.granted : AiConsentStatus.revoked,
+      ),
+    );
+  }
+
+  @override
+  Future<void> unlockFocusedQuestions() async {
+    unlocks++;
+    state = const AsyncLoading();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    state = AsyncData(
+      AiLearningDashboard(
+        progress: dashboard.progress,
+        memories: dashboard.memories,
+        enabledFeatures: const {AiFeatureKeys.focusedQuestions},
       ),
     );
   }
