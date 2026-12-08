@@ -31,10 +31,12 @@ class AiLearningDashboardView extends ConsumerWidget {
     super.key,
     required this.dashboard,
     required this.directQuestionComposerController,
+    required this.onUnlockFocusedQuestions,
   });
 
   final AiLearningDashboard dashboard;
   final AiDirectQuestionComposerController directQuestionComposerController;
+  final VoidCallback onUnlockFocusedQuestions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,17 +66,30 @@ class AiLearningDashboardView extends ConsumerWidget {
       minimumHeight: 220,
       padding: 24,
       primary: _LearningScene(progress: dashboard.progress),
-      secondary: _LearningTasks(dashboard: dashboard, landscape: true),
-      fallback: _LearningTasks(dashboard: dashboard, landscape: false),
+      secondary: _LearningTasks(
+        dashboard: dashboard,
+        landscape: true,
+        onUnlockFocusedQuestions: onUnlockFocusedQuestions,
+      ),
+      fallback: _LearningTasks(
+        dashboard: dashboard,
+        landscape: false,
+        onUnlockFocusedQuestions: onUnlockFocusedQuestions,
+      ),
     );
   }
 }
 
 class _LearningTasks extends ConsumerWidget {
-  const _LearningTasks({required this.dashboard, required this.landscape});
+  const _LearningTasks({
+    required this.dashboard,
+    required this.landscape,
+    required this.onUnlockFocusedQuestions,
+  });
 
   final AiLearningDashboard dashboard;
   final bool landscape;
+  final VoidCallback onUnlockFocusedQuestions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,7 +112,11 @@ class _LearningTasks extends ConsumerWidget {
           if (!progress.foundationComplete) ...[
             _LearningProgressSection(progress: progress),
             const SizedBox(height: 32),
-            _FocusedQuestionSection(dashboard: dashboard, prominent: true),
+            _FocusedQuestionSection(
+              dashboard: dashboard,
+              prominent: true,
+              onUnlock: onUnlockFocusedQuestions,
+            ),
             const SizedBox(height: 16),
             WordBoundaryText(
               '24개의 답변이 모이면 기억을 함께 확인해',
@@ -120,7 +139,10 @@ class _LearningTasks extends ConsumerWidget {
         if (progress.isEnabled) ...[
           if (!progress.foundationComplete) ...[
             const SizedBox(height: 40),
-            _FocusedQuestionSection(dashboard: dashboard),
+            _FocusedQuestionSection(
+              dashboard: dashboard,
+              onUnlock: onUnlockFocusedQuestions,
+            ),
             const SizedBox(height: 40),
           ] else
             const SizedBox(height: 16),
@@ -284,17 +306,19 @@ class _LearningManagement extends StatelessWidget {
   );
 }
 
-class _FocusedQuestionSection extends ConsumerWidget {
+class _FocusedQuestionSection extends StatelessWidget {
   const _FocusedQuestionSection({
     required this.dashboard,
+    required this.onUnlock,
     this.prominent = false,
   });
 
   final AiLearningDashboard dashboard;
   final bool prominent;
+  final VoidCallback onUnlock;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isUnlocked = dashboard.hasFeature(AiFeatureKeys.focusedQuestions);
 
     if (prominent) {
@@ -318,9 +342,9 @@ class _FocusedQuestionSection extends ConsumerWidget {
             enabled: true,
             cornerRadius: 28,
             trailing: const Icon(Icons.arrow_forward_rounded),
-            onPressed: () => isUnlocked
-                ? context.push('/ai/focused')
-                : _unlock(context, ref),
+            onPressed: isUnlocked
+                ? () => context.push('/ai/focused')
+                : onUnlock,
           ),
         ],
       );
@@ -346,9 +370,9 @@ class _FocusedQuestionSection extends ConsumerWidget {
           alignment: Alignment.centerRight,
           child: TextButton.icon(
             key: Key(isUnlocked ? 'ai-focused-continue' : 'ai-focused-unlock'),
-            onPressed: () => isUnlocked
-                ? context.push('/ai/focused')
-                : _unlock(context, ref),
+            onPressed: isUnlocked
+                ? () => context.push('/ai/focused')
+                : onUnlock,
             icon: Icon(
               isUnlocked
                   ? Icons.arrow_forward_rounded
@@ -360,23 +384,6 @@ class _FocusedQuestionSection extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _unlock(BuildContext context, WidgetRef ref) async {
-    try {
-      await ref
-          .read(aiLearningControllerProvider.notifier)
-          .unlockFocusedQuestions();
-      if (context.mounted) {
-        context.push('/ai/focused');
-      }
-    } catch (error) {
-      if (!context.mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
-    }
   }
 }
 

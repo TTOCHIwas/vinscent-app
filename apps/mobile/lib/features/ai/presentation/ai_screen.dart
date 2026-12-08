@@ -70,6 +70,7 @@ class _AiScreenState extends ConsumerState<AiScreen> {
         return AiLearningDashboardView(
           dashboard: data,
           directQuestionComposerController: _questionComposerController,
+          onUnlockFocusedQuestions: _unlockFocusedQuestions,
         );
       },
     );
@@ -113,6 +114,27 @@ class _AiScreenState extends ConsumerState<AiScreen> {
       context.go('/home');
     }
   }
+
+  Future<void> _unlockFocusedQuestions() async {
+    final router = GoRouter.of(context);
+    try {
+      await ref
+          .read(aiLearningControllerProvider.notifier)
+          .unlockFocusedQuestions();
+      if (_canFinishFocusedUnlock(router)) {
+        router.push('/ai/focused');
+      }
+    } catch (error) {
+      if (!_canFinishFocusedUnlock(router)) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(aiLearningErrorMessage(error))));
+    }
+  }
+
+  bool _canFinishFocusedUnlock(GoRouter router) =>
+      mounted &&
+      router.routerDelegate.currentConfiguration.matches.isNotEmpty &&
+      router.routerDelegate.currentConfiguration.last.matchedLocation == '/ai';
 
   void _scheduleVisibleReviewAcknowledgement(
     AiLearningDashboard dashboard,
