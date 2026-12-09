@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 class HomeForegroundPortal extends StatefulWidget {
   const HomeForegroundPortal({
@@ -27,6 +28,24 @@ class _HomeForegroundPortalState extends State<HomeForegroundPortal> {
   Size? _placeholderSize;
   bool _measurementScheduled = false;
   bool _showScheduled = false;
+
+  Rect? _ancestorViewportClip() {
+    final overlay = Overlay.of(context).context.findRenderObject();
+    RenderObject? ancestor = context.findRenderObject();
+    Rect? clip;
+    while (ancestor != null && ancestor != overlay) {
+      final box = ancestor is RenderBox ? ancestor : null;
+      if (ancestor is RenderAbstractViewport && box != null && box.hasSize) {
+        final bounds = MatrixUtils.transformRect(
+          box.getTransformTo(overlay),
+          Offset.zero & box.size,
+        );
+        clip = clip == null ? bounds : clip.intersect(bounds);
+      }
+      ancestor = ancestor.parent;
+    }
+    return clip;
+  }
 
   bool _isCoveredByPage() {
     final route = ModalRoute.of(context);
@@ -104,6 +123,25 @@ class _HomeForegroundPortalState extends State<HomeForegroundPortal> {
               info.childPaintTransform,
               Offset.zero,
             );
+            final clip = _ancestorViewportClip();
+            if (clip != null) {
+              return Positioned.fromRect(
+                rect: clip,
+                child: ClipRect(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: offset.dx - clip.left,
+                        top: offset.dy - clip.top,
+                        width: info.childSize.width,
+                        height: info.childSize.height,
+                        child: widget.child,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
             return Positioned(
               left: offset.dx,
               top: offset.dy,
