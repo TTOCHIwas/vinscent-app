@@ -31,6 +31,8 @@ import 'package:vinscent/features/couple/data/couple.dart';
 import 'package:vinscent/features/home/application/home_guide.dart';
 import 'package:vinscent/features/home/data/home_feedback_impression_store.dart';
 import 'package:vinscent/features/home/presentation/home_screen.dart';
+import 'package:vinscent/features/home/presentation/widgets/home_shared_recording_scene.dart';
+import 'package:vinscent/features/recordings/presentation/widgets/home_recording_artwork_layer.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_page_builder.dart';
 import 'package:vinscent/features/home/presentation/widgets/home_guide_rotator.dart';
 import 'package:vinscent/features/home/presentation/widgets/transient_home_feedback_presenter.dart';
@@ -112,15 +114,139 @@ Key _storyActionSheetKey(String cardId) =>
     Key('story-card-action-sheet-$cardId');
 
 void main() {
+  setUp(() {
+    final view = TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .implicitView!;
+    view.devicePixelRatio = 1;
+    view.physicalSize = const Size(390, 844);
+  });
+  tearDown(() {
+    final view = TestWidgetsFlutterBinding.ensureInitialized()
+        .platformDispatcher
+        .implicitView!;
+    view.resetPhysicalSize();
+    view.resetDevicePixelRatio();
+  });
+
+  testWidgets('카드 로딩 완료와 회전은 공유 공간 상태를 교체하지 않는다', (tester) async {
+    final repository = _PendingStoryLoopReadRepository();
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      storyLoopRepository: repository,
+      recordingOverview: _emptyRecordingOverview,
+      stubCapture: true,
+      settle: false,
+    );
+    await tester.pump();
+    final layer = find.byType(HomeRecordingArtworkLayer);
+    final state = tester.state(layer);
+    repository.pending.complete(_emptyTodaySummary(coupleDate: _today));
+    await tester.pumpAndSettle();
+    expect(tester.state(layer), same(state));
+    for (final size in [
+      const Size(1240, 790),
+      const Size(800, 720),
+      const Size(390, 844),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(tester.state(layer), same(state));
+      expect(
+        tester.getSize(find.byKey(const Key('home-shared-scene-canvas'))),
+        const Size.square(HomeSharedRecordingScene.referenceExtent),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  for (final type in StoryCardType.values) {
+    testWidgets('짧은 홈에서도 $type 카드 안에 추가 버튼과 원래 비율을 유지한다', (tester) async {
+      tester.view.physicalSize = const Size(560, 600);
+      await _pumpHome(
+        tester,
+        couple: _activeCouple,
+        today: _today,
+        stubCapture: true,
+        todaySummary: _summaryWithoutQuestion(
+          coupleDate: _today,
+          loopStatus: StoryLoopStatus.cardOnlyCompleted,
+          cardCount: 1,
+          canEditStory: true,
+          canAnswerQuestion: false,
+          storyEditLocked: false,
+          cards: [
+            samplePreviewCard(
+              authorUserId: _profile.id,
+              cardType: type,
+              layoutVersion: storyCardCurrentLayoutVersion,
+            ),
+          ],
+        ),
+      );
+      final card = tester.getRect(find.byKey(_storyThumbnailKey('card-1')));
+      final add = tester.getRect(find.byKey(_storyAddButtonKey));
+      expect(card.width / card.height, closeTo(type.canvasAspectRatio, .001));
+      expect(add.left, greaterThanOrEqualTo(card.left));
+      expect(add.right, lessThanOrEqualTo(card.right));
+      expect(add.bottom, lessThanOrEqualTo(card.bottom));
+      expect(add.width, greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+    });
+  }
+  testWidgets('가로 홈은 중앙 캐릭터 양옆에 카드를 두고 내 카드 안에 추가 동작을 둔다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1240, 790);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _pumpHome(
+      tester,
+      couple: _activeCouple,
+      today: _today,
+      stubCapture: true,
+      todaySummary: _summaryWithoutQuestion(
+        coupleDate: _today,
+        loopStatus: StoryLoopStatus.cardOnlyCompleted,
+        cardCount: 2,
+        canEditStory: true,
+        canAnswerQuestion: false,
+        storyEditLocked: false,
+        cards: [
+          samplePreviewCard(id: 'mine', authorUserId: _profile.id),
+          samplePreviewCard(id: 'partner', authorUserId: 'partner-id'),
+        ],
+      ),
+    );
+    final character = tester.getRect(find.byType(CharacterRecordingControl));
+    final mine = tester.getRect(find.byKey(_storyThumbnailKey('mine')));
+    final partner = tester.getRect(find.byKey(_storyThumbnailKey('partner')));
+    final add = tester.getRect(find.byKey(_storyAddButtonKey));
+    expect(character.center.dx, closeTo(620, 1));
+    expect(mine.right, lessThan(character.left));
+    expect(partner.left, greaterThan(character.right));
+    expect(mine.top, closeTo(partner.top, 1));
+    expect(add.left, greaterThanOrEqualTo(mine.left));
+    expect(add.right, lessThanOrEqualTo(mine.right));
+    expect(add.bottom, lessThanOrEqualTo(mine.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('집게는 사진과 함께 들어오며 복귀 후에는 모션을 반복하지 않는다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetDevicePixelRatio);
     final bytes = (await tester.runAsync(testImageBytes))!;
     final gate = Completer<HttpClientResponse>();
     final client = ControlledImageClient(gate.future);
     debugNetworkImageHttpClientProvider = () => client;
+    addTearDown(() {
+      debugNetworkImageHttpClientProvider = null;
+      ImageBytesCache.shared.clear();
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    });
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);
     final summary = _summaryWithoutQuestion(
@@ -201,6 +327,7 @@ void main() {
     visible.value = false;
     await tester.pump();
     tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(780, 1688);
     visible.value = true;
     for (var i = 0; i < 5; i++) {
       await tester.pump();
@@ -239,7 +366,13 @@ void main() {
         todaySummary: _emptyTodaySummary(coupleDate: _today),
       );
 
-      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .maxScrollExtent,
+        0,
+      );
       expect(find.byKey(_storyLineKey), findsOneWidget);
       expect(find.byKey(_storyClotheslineKey), findsOneWidget);
       expect(find.byKey(_storyAddButtonKey), findsOneWidget);
@@ -345,7 +478,8 @@ void main() {
     expect(router.canPop(), isTrue);
     expect(
       GoRouterState.of(tester.element(find.text('story editor route')))
-          .uri.queryParameters['entry'],
+          .uri
+          .queryParameters['entry'],
       'home-swipe-right',
     );
   });
@@ -380,8 +514,7 @@ void main() {
   testWidgets(
     '\uc9e7\uc740 \ud654\uba74\uc5d0\uc11c\ub3c4 \uc138\ub85c \uc2a4\ud06c\ub864\uacfc \uc624\ubc84\ud50c\ub85c\uc6b0\uac00 \uc5c6\ub2e4',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 520));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 520);
 
       await _pumpHome(
         tester,
@@ -390,7 +523,13 @@ void main() {
         todaySummary: _emptyTodaySummary(coupleDate: _today),
       );
 
-      expect(find.byType(Scrollable), findsNothing);
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .maxScrollExtent,
+        0,
+      );
       expect(find.byKey(_storyAddButtonKey), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -692,8 +831,7 @@ void main() {
   testWidgets(
     '\uc9c8\ubb38\uc774 \uc0dd\uc131\ub418\uc5b4\ub3c4 \ub450 \uce74\ub4dc \ubb36\uc74c\uc740 \ud45c\uc900 \ud06c\uae30\ub97c \uc720\uc9c0\ud55c\ub2e4',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 592));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 592);
 
       await _pumpHome(
         tester,
@@ -771,7 +909,7 @@ void main() {
       final addHalo = find.byKey(_storyAddHaloKey);
       expect(addHalo, findsOneWidget);
       expect(tester.getSize(addButton), const Size.square(44));
-      expect(tester.getSize(addHalo), const Size.square(52));
+      expect(tester.getSize(addHalo), const Size.square(44));
       expect(tester.getRect(myCard).overlaps(tester.getRect(addHalo)), isTrue);
       expect(
         tester.getCenter(addHalo),
@@ -779,24 +917,24 @@ void main() {
       );
       expect(
         tester.getTopRight(addHalo).dx,
-        greaterThan(tester.getTopRight(myCard).dx),
+        lessThanOrEqualTo(tester.getTopRight(myCard).dx),
       );
       expect(
         tester.getBottomRight(addHalo).dy,
-        greaterThan(tester.getBottomRight(myCard).dy),
+        lessThanOrEqualTo(tester.getBottomRight(myCard).dy),
       );
       expect(
         (tester.getSize(addHalo).width - tester.getSize(addButton).width) / 2,
-        closeTo(4, 0.1),
+        closeTo(0, 0.1),
       );
       final addButtonWidget = tester.widget<IconButton>(addButton);
       expect(
         addButtonWidget.style?.backgroundColor?.resolve({}),
-        AppColors.actionPrimary,
+        AppColors.white,
       );
       expect(
         addButtonWidget.style?.foregroundColor?.resolve({}),
-        AppColors.textInverse,
+        AppColors.textPrimary,
       );
       final addIcon = find.descendant(
         of: addButton,
@@ -1107,8 +1245,7 @@ void main() {
   );
 
   testWidgets('질문과 상대 카드가 생겨도 홈 카드 크기를 일정하게 유지한다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 592));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(360, 592);
 
     await _pumpHome(
       tester,
@@ -1440,8 +1577,7 @@ void main() {
   testWidgets(
     'keeps the full proactive suggestion bubble height on a short screen',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 520));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 520);
       final suggestion = AiProactiveSuggestion(
         id: 'proactive-long',
         text:
@@ -1541,8 +1677,7 @@ void main() {
   testWidgets(
     '\ube48 \uc0c1\ud0dc\uc640 \ub2f5\ubcc0 \uc804\ud6c4\uc5d0 \uac19\uc740 \uc704\uce58\uc758 \uc904\uc744 \uc0ac\uc6a9\ud55c\ub2e4',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 592));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 592);
 
       Future<double> lineTopFor(TodayStoryLoopSummary summary) async {
         await tester.pumpWidget(const SizedBox.shrink());
@@ -1590,8 +1725,7 @@ void main() {
   testWidgets(
     '\uce74\ub4dc \uc0c1\uc138\ub294 \uc911\uc559\uc5d0 \ud45c\uc2dc\ub418\uba70 \uce74\ub4dc \uc678\ubd80\uc640 \ub2eb\uae30 \ubc84\ud2bc\uc73c\ub85c \ub2eb\ud78c\ub2e4',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 640));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(360, 640);
       final router = await _pumpRoutedHome(
         tester,
         todaySummary: sampleTodaySummary(
@@ -1731,7 +1865,7 @@ void main() {
     },
   );
 
-  testWidgets('내 카드가 있으면 흰 링을 둔 추가 버튼을 모서리에 겹친다', (tester) async {
+  testWidgets('내 카드가 있으면 흰 추가 버튼을 카드 안쪽에 둔다', (tester) async {
     await _pumpHome(
       tester,
       couple: _activeCouple,
@@ -1762,7 +1896,7 @@ void main() {
     expect(addButton, findsOneWidget);
     expect(addHalo, findsOneWidget);
     expect(tester.getSize(addButton), const Size.square(44));
-    expect(tester.getSize(addHalo), const Size.square(52));
+    expect(tester.getSize(addHalo), const Size.square(44));
     expect(tester.getRect(thumbnail).overlaps(tester.getRect(addHalo)), isTrue);
     expect(
       tester.getCenter(addHalo),
@@ -1770,11 +1904,11 @@ void main() {
     );
     expect(
       tester.getTopRight(addHalo).dx,
-      greaterThan(tester.getTopRight(thumbnail).dx),
+      lessThanOrEqualTo(tester.getTopRight(thumbnail).dx),
     );
     expect(
       tester.getBottomRight(addHalo).dy,
-      greaterThan(tester.getBottomRight(thumbnail).dy),
+      lessThanOrEqualTo(tester.getBottomRight(thumbnail).dy),
     );
     final halo = tester.widget<DecoratedBox>(addHalo);
     final haloDecoration = halo.decoration as BoxDecoration;
@@ -1782,7 +1916,7 @@ void main() {
     expect(haloDecoration.shape, BoxShape.circle);
     expect(
       (tester.getSize(addHalo).width - tester.getSize(addButton).width) / 2,
-      closeTo(4, 0.1),
+      closeTo(0, 0.1),
     );
     expect(find.text(_storyEditAction), findsNothing);
   });
@@ -2025,8 +2159,7 @@ void main() {
   });
 
   testWidgets('세로 네컷 상세는 상단과 하단 동작 영역을 침범하지 않는다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(360, 640);
     final stripCard = StoryLoopCardPreview(
       id: 'strip-card',
       authorUserId: _profile.id,
@@ -2061,8 +2194,7 @@ void main() {
   });
 
   testWidgets('카드 상세를 짧게 아래로 당기면 손가락을 따라간 뒤 원위치로 돌아온다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(360, 640);
     await _pumpRoutedHome(
       tester,
       todaySummary: sampleTodaySummary(coupleDate: _today),
@@ -2095,8 +2227,7 @@ void main() {
   });
 
   testWidgets('카드 상세를 화면 높이의 임계점보다 아래로 내리면 닫힌다', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(360, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(360, 640);
     await _pumpRoutedHome(
       tester,
       todaySummary: sampleTodaySummary(coupleDate: _today),

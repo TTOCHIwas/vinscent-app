@@ -27,8 +27,6 @@ import '../../questions/presentation/question_route_context.dart';
 import '../../questions/application/daily_question_detail_provider.dart';
 import '../../questions/data/daily_question_detail_snapshot.dart';
 import '../../recordings/application/couple_recording_overview_controller.dart';
-import '../../recordings/presentation/widgets/home_character_recording_control.dart';
-import '../../recordings/presentation/widgets/home_recording_artwork_layer.dart';
 import '../../safety/data/safety_report.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import '../../story_loops/application/today_story_card_stacks_provider.dart';
@@ -44,6 +42,8 @@ import '../application/home_guide.dart';
 import 'widgets/home_foreground_portal.dart';
 import 'widgets/home_hanging_story_cards.dart';
 import 'widgets/home_guide_rotator.dart';
+import 'widgets/home_shared_recording_scene.dart';
+import 'widgets/home_stage_layout.dart';
 import 'widgets/persistent_home_proactive_suggestion_presenter.dart';
 import 'widgets/transient_home_feedback_presenter.dart';
 
@@ -108,43 +108,19 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeStageLayout extends StatelessWidget {
+class _HomeStageLayout extends StatefulWidget {
   const _HomeStageLayout();
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final layout = AppPortraitLayout.of(context);
-        final halfHeight = constraints.maxHeight / 2;
-        final availableWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : HomeCharacterRecordingControl.preferredControlSize;
-        final controlSize = math.min(
-          HomeCharacterRecordingControl.preferredControlSize,
-          math.min(availableWidth, halfHeight),
-        );
-        final characterOffset = (halfHeight - controlSize) / 2;
-        final mainStageHeight = layout.isTablet
-            ? constraints.maxHeight * .58
-            : halfHeight + characterOffset;
-        return Stack(
-          children: [
-            Column(
-              children: [
-                SizedBox(
-                  height: mainStageHeight,
-                  child: const _HomeMainStage(),
-                ),
-                const Expanded(child: HomeCharacterRecordingControl()),
-              ],
-            ),
-            const Positioned.fill(child: HomeRecordingArtworkLayer()),
-          ],
-        );
-      },
-    );
-  }
+  State<_HomeStageLayout> createState() => _HomeStageLayoutState();
+}
+
+class _HomeStageLayoutState extends State<_HomeStageLayout> {
+  final _sceneKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) =>
+      _HomeStoryLoopPreview(scene: HomeSharedRecordingScene(key: _sceneKey));
 }
 
 class _CoupleStatus extends ConsumerWidget {
@@ -217,38 +193,27 @@ class _CoupleStatusMessage extends StatelessWidget {
   }
 }
 
-class _HomeMainStage extends StatelessWidget {
-  const _HomeMainStage();
+class _HomeEmptyStage extends StatelessWidget {
+  const _HomeEmptyStage({required this.scene, this.message});
+
+  final Widget scene;
+  final Widget? message;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: AppPortraitLayout.of(context).homeContentWidth,
-              ),
-              child: const SizedBox(
-                width: double.infinity,
-                height: 36,
-                child: HomeStoryClothesline(),
-              ),
-            ),
-          ),
-          const _HomeStoryLoopPreview(),
-        ],
-      ),
+    return HomeStageLayout(
+      scene: scene,
+      clothesline: const HomeStoryClothesline(),
+      cardsBuilder: (_, _) => const SizedBox.shrink(),
+      question: message,
     );
   }
 }
 
 class _HomeStoryLoopPreview extends ConsumerWidget {
-  const _HomeStoryLoopPreview();
+  const _HomeStoryLoopPreview({required this.scene});
+
+  final Widget scene;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -266,8 +231,9 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
 
     if ((!hasUnansweredQuestion && questionAsync.hasError) ||
         (question == null && cards == null && cardsAsync.hasError)) {
-      return Center(
-        child: IconButton(
+      return _HomeEmptyStage(
+        scene: scene,
+        message: IconButton(
           onPressed: () {
             ref.invalidate(todayStoryCardStacksProvider);
             ref.invalidate(todayDailyQuestionProvider);
@@ -280,13 +246,14 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
     if (question == null &&
         cards == null &&
         (cardsAsync.isLoading || questionAsync.isLoading)) {
-      return const SizedBox.expand();
+      return _HomeEmptyStage(scene: scene);
     }
     if (cards == null && question == null) {
-      return const SizedBox.shrink();
+      return _HomeEmptyStage(scene: scene);
     }
 
     return _ResolvedHomeStoryLoopPreview(
+      scene: scene,
       cards: cards,
       question: question,
       currentUserId: profile?.id,
@@ -297,6 +264,7 @@ class _HomeStoryLoopPreview extends ConsumerWidget {
 
 class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
   const _ResolvedHomeStoryLoopPreview({
+    required this.scene,
     required this.cards,
     required this.question,
     required this.currentUserId,
@@ -304,6 +272,7 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
   });
 
   final TodayStoryCardStacks? cards;
+  final Widget scene;
   final DailyQuestionDetailSnapshot? question;
   final String? currentUserId;
   final bool isQuestionPending;
@@ -515,6 +484,7 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
                     : ValueKey('home-proactive-$proactivePresentationId');
 
                 return _HomeStoryLoopContent(
+                  scene: scene,
                   myStack: presentation.myStack,
                   partnerStack: presentation.partnerStack,
                   questionText: questionText,
@@ -626,6 +596,7 @@ class _HomeAiMessage {
 
 class _HomeStoryLoopContent extends StatelessWidget {
   const _HomeStoryLoopContent({
+    required this.scene,
     required this.myStack,
     required this.partnerStack,
     required this.questionText,
@@ -641,6 +612,7 @@ class _HomeStoryLoopContent extends StatelessWidget {
   });
 
   final StoryCardStackPreview? myStack;
+  final Widget scene;
   final StoryCardStackPreview? partnerStack;
   final String? questionText;
   final bool questionIsAiGenerated;
@@ -654,71 +626,38 @@ class _HomeStoryLoopContent extends StatelessWidget {
   final void Function(StoryCardStackPreview stack, Object transitionTag)
   onCardTap;
 
-  static const _entryGap = 8.0;
-
   @override
   Widget build(BuildContext context) {
-    final storyEntry = _HomeStoryEntry(
-      myStack: myStack,
-      partnerStack: partnerStack,
-      canAddCard: canAddCard,
-      onAddCard: onAddCard,
-      onCardTap: onCardTap,
-    );
     final questionText = this.questionText;
-    final hasStoryEntry = myStack != null || partnerStack != null || canAddCard;
-    final maximumCardHeight = AppPortraitLayout.of(context).isTablet
-        ? 36 + AppPortraitLayout.of(context).homeCardWidth / .8
-        : HomeHangingStoryCards.maximumStandardHeight;
-
-    if (questionText == null) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final cardHeight = constraints.hasBoundedHeight
-              ? math.min(maximumCardHeight, constraints.maxHeight)
-              : maximumCardHeight;
-          return Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(height: cardHeight, child: storyEntry),
-          );
-        },
-      );
-    }
-
-    return Column(
-      children: [
-        Expanded(
-          child: hasStoryEntry
-              ? LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cardHeight = constraints.hasBoundedHeight
-                        ? math.min(maximumCardHeight, constraints.maxHeight)
-                        : maximumCardHeight;
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: SizedBox(height: cardHeight, child: storyEntry),
-                    );
-                  },
-                )
-              : const SizedBox.shrink(),
-        ),
-        if (hasStoryEntry) const SizedBox(height: _entryGap),
-        _HomeQuestionAction(
-          questionText: questionText,
-          isAiGenerated: questionIsAiGenerated,
-          reportTarget: questionReportTarget,
-          opacity: questionOpacity,
-          onTap: onQuestionTap,
-          dismissibleKey: questionDismissibleKey,
-          onDismissed: onQuestionDismissed,
-        ),
-      ],
+    return HomeStageLayout(
+      scene: scene,
+      clothesline: const HomeStoryClothesline(),
+      cardsBuilder: (context, layout) => _HomeStoryEntry(
+        layout: layout,
+        myStack: myStack,
+        partnerStack: partnerStack,
+        canAddCard: canAddCard,
+        onAddCard: onAddCard,
+        onCardTap: onCardTap,
+      ),
+      question: questionText == null
+          ? null
+          : _HomeQuestionAction(
+              questionText: questionText,
+              isAiGenerated: questionIsAiGenerated,
+              reportTarget: questionReportTarget,
+              opacity: questionOpacity,
+              onTap: onQuestionTap,
+              dismissibleKey: questionDismissibleKey,
+              onDismissed: onQuestionDismissed,
+            ),
     );
   }
 }
 
 class _HomeStoryEntry extends StatelessWidget {
   const _HomeStoryEntry({
+    required this.layout,
     required this.myStack,
     required this.partnerStack,
     required this.canAddCard,
@@ -727,6 +666,7 @@ class _HomeStoryEntry extends StatelessWidget {
   });
 
   final StoryCardStackPreview? myStack;
+  final HomeStageCardLayout layout;
   final StoryCardStackPreview? partnerStack;
   final bool canAddCard;
   final VoidCallback? onAddCard;
@@ -742,6 +682,7 @@ class _HomeStoryEntry extends StatelessWidget {
       size: HomeHangingStoryCardSize.standard,
       showClothesline: false,
       deferClothespins: true,
+      homeLayout: layout,
       leftCardBuilder: myStack == null
           ? canAddCard
                 ? (context, cardWidth) => _HomeStoryAddButton(
@@ -778,7 +719,7 @@ class _HomeStoryAddButton extends StatelessWidget {
   });
 
   static const besideCardStackSize = 44.0;
-  static const besideCardStackHaloSize = 52.0;
+  static const besideCardStackHaloSize = 44.0;
 
   final VoidCallback? onPressed;
   final bool besideCardStack;
@@ -798,8 +739,12 @@ class _HomeStoryAddButton extends StatelessWidget {
       style: IconButton.styleFrom(
         fixedSize: Size.square(size),
         padding: EdgeInsets.zero,
-        backgroundColor: AppColors.actionPrimary,
-        foregroundColor: AppColors.textInverse,
+        backgroundColor: besideCardStack
+            ? AppColors.white
+            : AppColors.actionPrimary,
+        foregroundColor: besideCardStack
+            ? AppColors.textPrimary
+            : AppColors.textInverse,
         shape: const CircleBorder(),
       ),
       icon: Icon(Icons.add_rounded, size: besideCardStack ? 26 : 28),
@@ -816,7 +761,7 @@ class _HomeStoryAddButton extends StatelessWidget {
                 color: AppColors.white,
                 shape: BoxShape.circle,
               ),
-              child: Padding(padding: const EdgeInsets.all(4), child: button),
+              child: button,
             )
           : Stack(
               clipBehavior: Clip.none,
@@ -1029,7 +974,7 @@ class _HomeStoryCardStackThumbnailState
     );
     final cacheSize = HomeHangingStoryCards.previewCacheSize(
       card.canvasAspectRatio,
-      standardCardWidth: AppPortraitLayout.of(context).homeCardWidth,
+      standardCardWidth: widget.width,
     );
     return Padding(
       padding: const EdgeInsets.only(top: 5, right: 5),
@@ -1109,8 +1054,8 @@ class _HomeStoryCardStackThumbnailState
                   ),
                 if (widget.onAddCard != null)
                   Positioned(
-                    right: -10,
-                    bottom: -10,
+                    right: math.min(8, math.max(0, (previewWidth - 44) / 2)),
+                    bottom: 8,
                     child: _HomeStoryAddButton(
                       onPressed: widget.onAddCard,
                       besideCardStack: true,
