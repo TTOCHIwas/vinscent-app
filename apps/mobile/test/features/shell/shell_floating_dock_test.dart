@@ -9,6 +9,51 @@ import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart
 import 'package:vinscent/features/shell/presentation/widgets/shell_floating_dock_scope.dart';
 
 void main() {
+  for (final size in [const Size(1240, 790), const Size(720, 900)]) {
+    testWidgets('홈 독은 화면을 밀지 않고 안전한 오른쪽 하단에 놓인다: $size', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final hinge = size.width < size.height
+          ? const Rect.fromLTWH(350, 0, 20, 900)
+          : Rect.zero;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                displayFeatures: [
+                  if (!hinge.isEmpty)
+                    ui.DisplayFeature(
+                      bounds: hinge,
+                      type: ui.DisplayFeatureType.hinge,
+                      state: ui.DisplayFeatureState.postureHalfOpened,
+                    ),
+                ],
+              ),
+              child: child!,
+            ),
+            home: const AppShell(
+              location: '/home',
+              child: SizedBox.expand(key: Key('home-content')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final dock = tester.getRect(find.byKey(const Key('shell-floating-dock')));
+      expect(dock.width, 72);
+      expect(dock.overlaps(hinge), isFalse);
+      expect(
+        tester.getRect(find.byKey(const Key('home-content'))).width,
+        size.width,
+      );
+      expect(find.byTooltip('뒤로가기'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final size in [const Size(1240, 790), const Size(800, 720)]) {
     test('dock stays at the bottom right within system insets in $size', () {
       final media = MediaQueryData(

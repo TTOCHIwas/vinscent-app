@@ -59,7 +59,13 @@ class AppHeader extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            leading,
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: leading,
+              ),
+            ),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

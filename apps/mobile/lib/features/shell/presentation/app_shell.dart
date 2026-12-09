@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -67,8 +68,15 @@ class _AppShellState extends ConsumerState<AppShell> {
     final topInset = media.padding.top;
     final showBottomBar = !widget._hidesBottomBar;
     final landscape =
-        AppLandscapeLayout.of(context).isLandscape &&
-        widget.location != '/home';
+        AppLandscapeLayout.of(context).isLandscape ||
+        (widget.location == '/home' &&
+            media.displayFeatures.any(
+              (feature) =>
+                  feature.type == ui.DisplayFeatureType.hinge ||
+                  (feature.type == ui.DisplayFeatureType.fold &&
+                      feature.state ==
+                          ui.DisplayFeatureState.postureHalfOpened),
+            ));
     final useFloatingDock = landscape && showBottomBar;
     final isBottomBarHidden =
         !useFloatingDock &&
@@ -152,7 +160,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     media,
                     constraints.biggest,
                     topClearance: topInset + AppShell.headerHeight,
-                    reservedAbove: 60,
+                    reservedAbove: widget.location == '/home' ? 0 : 60,
                   )
                 : Rect.zero;
             final dockRect = useFloatingDock && media.viewInsets.bottom == 0
@@ -193,7 +201,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                 floatingDockRect.isEmpty &&
                 !canUseStandalone &&
                 !navigationRect.isEmpty;
-            final backRect = !floatingDockRect.isEmpty
+            final backRect = widget.location == '/home'
+                ? Rect.zero
+                : !floatingDockRect.isEmpty
                 ? Rect.fromLTWH(
                     floatingDockRect.center.dx - 24,
                     floatingDockRect.top - 60,
