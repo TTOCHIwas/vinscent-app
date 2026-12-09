@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../core/presentation/layout/app_trailing_navigation_scope.dart';
+import '../../../core/presentation/widgets/app_keyboard_accessory.dart'
+    show AppKeyboardVisibility;
 import '../application/app_attention_summary.dart';
 import '../application/shell_navigation_guard.dart';
 import 'widgets/app_bottom_bar.dart';
@@ -237,23 +239,29 @@ class _AppShellState extends ConsumerState<AppShell> {
             final body =
                 NotificationListener<ShellBottomBarVisibilityNotification>(
                   onNotification: _handleBottomBarVisibilityNotification,
-                  child: landscape
-                      ? SafeArea(
-                          top: false,
-                          bottom: false,
-                          child: Padding(
-                            padding: EdgeInsets.only(top: topInset),
-                            child: widget.child,
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            SizedBox(
-                              height: math.max(AppShell.topMinHeight, topInset),
+                  child: AppKeyboardVisibility(
+                    isVisible: media.viewInsets.bottom > 0,
+                    child: landscape
+                        ? SafeArea(
+                            top: false,
+                            bottom: false,
+                            child: Padding(
+                              padding: EdgeInsets.only(top: topInset),
+                              child: widget.child,
                             ),
-                            Expanded(child: widget.child),
-                          ],
-                        ),
+                          )
+                        : Column(
+                            children: [
+                              SizedBox(
+                                height: math.max(
+                                  AppShell.topMinHeight,
+                                  topInset,
+                                ),
+                              ),
+                              Expanded(child: widget.child),
+                            ],
+                          ),
+                  ),
                 );
             return AppTrailingNavigationScope(
               globalAxisX: navigationRect.isEmpty
