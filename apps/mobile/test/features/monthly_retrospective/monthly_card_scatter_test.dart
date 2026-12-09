@@ -10,6 +10,49 @@ import 'package:vinscent/features/monthly_retrospective/presentation/widgets/mon
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 void main() {
+  testWidgets('미리보기 재검증 중 오류 안내 높이를 유지해 본문 위치가 튀지 않는다', (tester) async {
+    final repository = _Repository()
+      ..pending = Completer<Map<String, String>>();
+    final version = ValueNotifier(0);
+    addTearDown(version.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          monthlyRetrospectiveRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                child: ValueListenableBuilder(
+                  valueListenable: version,
+                  builder: (context, value, child) => MonthlyCardScatter(
+                    cards: [(date: _card(0).date, card: _card(0))],
+                    onOpenCard: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    repository.pending!.completeError(StateError('preview unavailable'));
+    await tester.pumpAndSettle();
+    final height = tester.getSize(find.byType(MonthlyCardScatter)).height;
+    repository.pending = Completer<Map<String, String>>();
+    version.value++;
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('카드 미리보기 다시 불러오기'), findsOneWidget);
+    expect(tester.getSize(find.byType(MonthlyCardScatter)).height, height);
+    repository.pending!.complete({});
+    await tester.pumpAndSettle();
+    expect(find.text('카드 미리보기 다시 불러오기'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('keeps old cards ready while a newly added card awaits signing', (
     tester,
   ) async {

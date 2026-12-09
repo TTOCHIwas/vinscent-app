@@ -78,6 +78,7 @@ class MonthlyCardScatter extends ConsumerStatefulWidget {
 class _MonthlyCardScatterState extends ConsumerState<MonthlyCardScatter> {
   MonthlyRetrospectiveRepository? _repository;
   Future<Map<String, String>>? _urls;
+  bool _hadPreviewError = false;
 
   @override
   void didUpdateWidget(MonthlyCardScatter oldWidget) {
@@ -95,73 +96,78 @@ class _MonthlyCardScatterState extends ConsumerState<MonthlyCardScatter> {
     }
     return FutureBuilder<Map<String, String>>(
       future: _urls,
-      builder: (context, snapshot) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            fit: FlexFit.loose,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final availableWidth = math.min(constraints.maxWidth, 440.0);
-                if (widget.compact) {
-                  return _compactScatter(
-                    availableWidth,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          _hadPreviewError = snapshot.hasError;
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              fit: FlexFit.loose,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final availableWidth = math.min(constraints.maxWidth, 440.0);
+                  if (widget.compact) {
+                    return _compactScatter(
+                      availableWidth,
+                      math.min(
+                        widget.maxHeight ?? double.infinity,
+                        constraints.maxHeight,
+                      ),
+                      (
+                        values: snapshot.data ?? const {},
+                        pending:
+                            snapshot.connectionState == ConnectionState.waiting,
+                      ),
+                    );
+                  }
+                  final count = widget.cards.length;
+                  final naturalHeight = availableWidth * 0.78;
+                  final height = math.min(
+                    naturalHeight,
                     math.min(
-                      widget.maxHeight ?? double.infinity,
+                      widget.maxHeight ?? naturalHeight,
                       constraints.maxHeight,
                     ),
-                    (
-                      values: snapshot.data ?? const {},
-                      pending:
-                          snapshot.connectionState == ConnectionState.waiting,
+                  );
+                  final width = availableWidth * height / naturalHeight;
+                  final cardHeight = width * 0.66;
+                  return Center(
+                    heightFactor: 1,
+                    child: SizedBox(
+                      key: const Key('monthly-card-scatter'),
+                      width: width,
+                      height: height,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (var index = 0; index < count; index++)
+                            _card(index, width, height, cardHeight, (
+                              values: snapshot.data ?? const {},
+                              pending:
+                                  snapshot.connectionState ==
+                                  ConnectionState.waiting,
+                            )),
+                        ],
+                      ),
                     ),
                   );
-                }
-                final count = widget.cards.length;
-                final naturalHeight = availableWidth * 0.78;
-                final height = math.min(
-                  naturalHeight,
-                  math.min(
-                    widget.maxHeight ?? naturalHeight,
-                    constraints.maxHeight,
-                  ),
-                );
-                final width = availableWidth * height / naturalHeight;
-                final cardHeight = width * 0.66;
-                return Center(
-                  heightFactor: 1,
-                  child: SizedBox(
-                    key: const Key('monthly-card-scatter'),
-                    width: width,
-                    height: height,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        for (var index = 0; index < count; index++)
-                          _card(index, width, height, cardHeight, (
-                            values: snapshot.data ?? const {},
-                            pending:
-                                snapshot.connectionState ==
-                                ConnectionState.waiting,
-                          )),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                },
+              ),
             ),
-          ),
-          if (snapshot.hasError)
-            TextButton(
-              onPressed: () => setState(() {
-                _urls = repository.previewUrls(
-                  widget.cards.map((entry) => entry.card),
-                );
-              }),
-              child: const Text('카드 미리보기 다시 불러오기'),
-            ),
-        ],
-      ),
+            if (snapshot.hasError || _hadPreviewError)
+              TextButton(
+                onPressed: () => setState(() {
+                  _urls = repository.previewUrls(
+                    widget.cards.map((entry) => entry.card),
+                  );
+                }),
+                child: const Text('카드 미리보기 다시 불러오기'),
+              ),
+          ],
+        );
+      },
     );
   }
 
