@@ -5,6 +5,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/layout/app_landscape_layout.dart';
 
 void main() {
+  test(
+    'portrait safe region can avoid a hinge without changing its default',
+    () {
+      const layout = AppLandscapeLayout(
+        viewport: Size(720, 900),
+        features: [
+          ui.DisplayFeature(
+            bounds: Rect.fromLTWH(350, 0, 20, 900),
+            type: ui.DisplayFeatureType.hinge,
+            state: ui.DisplayFeatureState.postureHalfOpened,
+          ),
+        ],
+      );
+      expect(
+        layout.safeRegion(const Size(720, 900)),
+        const Rect.fromLTWH(0, 0, 720, 900),
+      );
+      expect(
+        layout.safeRegion(const Size(720, 900), avoidInPortrait: true).right,
+        lessThan(350),
+      );
+    },
+  );
+
   testWidgets(
     'nested panes avoid the real hinge after header and side insets',
     (tester) async {

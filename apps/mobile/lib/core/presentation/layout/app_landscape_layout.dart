@@ -106,9 +106,9 @@ class AppLandscapeLayout {
     );
   }
 
-  Rect safeRegion(Size size) {
+  Rect safeRegion(Size size, {bool avoidInPortrait = false}) {
     var region = Offset.zero & size;
-    if (!isLandscape) return region;
+    if (!isLandscape && !avoidInPortrait) return region;
     for (final feature in features) {
       if (!_separates(feature)) continue;
       final bounds = _localFeature(feature, size);
