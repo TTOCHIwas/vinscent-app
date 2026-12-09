@@ -1,0 +1,102 @@
+공유 홈 가로·세로 중앙 배치
+2026-12-09
+
+1. 배치와 공유 좌표
+
+기존 HomeScreen은 카드/질문과 캐릭터를 화면 높이로 나누고, 녹음 그림은 전체 창 위에 배치했다.
+화면의 종횡비가 바뀌면 캐릭터와 그림의 상대 위치·크기가 서로 다르게 바뀌는 구조였다.
+
+HomeScreen → HomeStageLayout → HomeSharedRecordingScene 경로로 배치를 구성했다.
+세로 화면은 상단 카드 두 장 아래에 질문과 캐릭터를 둔다.
+충분히 넓은 가로 화면은 카드 한 장씩 좌우에 두고 질문과 캐릭터를 중앙에 둔다.
+낮은 높이, 큰 글자, 좁은 창에서는 크기를 조정하거나 세로 구성을 사용하고 필요한 만큼 스크롤한다.
+카드 비율은 기존 카드 종류별 비율을 유지한다. 추가 버튼은 왼쪽 내 카드 안에 44dp로 둔다.
+
+캐릭터와 녹음 그림은 공통 400×400 논리 공간에서 함께 확대·축소한다.
+그림의 x/y, 상대 크기, 가장자리 제한과 드래그 좌표는 이 공간을 기준으로 해석한다.
+로딩/오류/데이터 완료 및 화면 회전 사이에도 같은 공유 공간의 상태를 유지한다.
+그림을 이동할 때는 기존 저장 API와 revision 검증을 사용한다.
+화면 회전 자체는 위치 저장 요청을 발생시키지 않는다.
+
+서버 스키마, API 및 저장된 normalized x/y의 자동 변환은 없다.
+기존 위치 값도 새 공유 공간에서 사용하므로, 이전의 전체 화면 배치와 표시 위치가 달라질 수 있다.
+새 배치의 비례 관계는 이번 버전으로 업데이트한 기기 사이에 적용된다.
+구버전 앱과 혼용하면 구버전의 화면 기준 배치 때문에 시각적 차이가 남는다.
+
+2. 화면 경계와 이미지 품질
+
+홈 가로 화면의 독은 오른쪽 아래에 떠 있고 본문 폭을 별도 영역으로 차감하지 않는다.
+홈에는 뒤로가기 버튼 공간을 만들지 않는다. 다른 페이지의 독과 뒤로가기는 유지한다.
+접힘 경계는 실제 본문 원점을 반영해 피하며, 홈에서는 세로 창의 경첩도 피한다.
+짧은 가로 화면에서 오른쪽 카드와 독 높이가 겹치면 해당 카드만 안쪽으로 이동한다.
+
+FittedBox 확대는 이미지 위젯의 논리 크기를 바꾸지 않아 큰 화면에서 디코딩 해상도가 부족해질 수 있다.
+AppImageRasterScale로 공유 공간의 실제 표시 배율을 AppSizedNetworkImage에 전달한다.
+기기 DPR은 그대로 두고 필요한 이미지 해상도에만 배율을 반영한다. 다른 화면의 기본 배율은 1이다.
+카드 미리보기 역시 실제 표시 폭을 디코딩 크기로 사용한다.
+
+스크롤 도입 후 HomeForegroundPortal이 스크롤 밖의 버튼을 헤더 위에 표시하는 문제를 재현했다.
+전경 UI를 해당 Overlay 좌표로 변환한 조상 viewport 교집합 안에만 표시·터치되게 수정했다.
+스크롤로 숨겨진 버튼이 헤더 터치를 가로채지 않으며, 다시 보이면 정상 작동한다.
+작은 폭/큰 글자의 헤더는 날짜 표시만 축소하고 우측 버튼의 48dp 터치 영역을 유지한다.
+
+3. 유지한 기능과 변경 파일
+
+카드 상세·추가, 질문/안내 우선순위와 이동, 동의 및 신고, 녹음·재생·삭제·드래그 저장을 유지한다.
+기존 글래스 렌더러와 서비스 문구, 카드 편집 및 서버 처리 변경은 없다.
+갤러리의 HomeHangingStoryCards 호출은 homeLayout을 생략하므로 기존 배치를 유지한다.
+
+홈: home_screen.dart, home_stage_layout.dart, home_shared_recording_scene.dart,
+home_hanging_story_cards.dart, home_foreground_portal.dart
+녹음: home_character_recording_control.dart의 선택적 크기 인자
+공통: app_landscape_layout.dart, app_image_raster_scale.dart, app_sized_network_image.dart
+셸: app_shell.dart, app_header.dart
+위 파일에 대응하는 home/recordings/core/shell 회귀 테스트를 보강했다.
+
+4. 검증
+
+최종 모바일 전체 테스트 1,782개 통과, 기존 서버 설정 의존 테스트 2개 건너뜀.
+홈·녹음 그림 집중 회귀 78개 통과. 최종 정적 분석 No issues found.
+실제 제품 위젯/테마로 여섯 화면 렌더 테스트 통과:
+390×844, 790×1240, 1240×790, 740×400, 800×720, 390×844 글자 배율 2.
+캐릭터/그림 비례, 드래그 저장 좌표, 회전 중 미완료 저장과 상태 유지,
+경첩 회피, 카드 유형별 비율·추가 버튼, 헤더 터치와 긴 질문을 검증했다.
+
+렌더: artifacts/home-centered-20261208/home-<폭>x<높이>-text<배율>.png
+실제 앱 위젯에 테스트용 카드 이미지와 그림 데이터를 넣어 렌더한 결과다.
+이미지 생성 결과나 실기기 캡처가 아니다. FakeGlass 경로이므로 GPU 품질·실기기 성능 측정 자료는 아니다.
+렌더 도구: .codex-temp/home-centered-20261208/render_test.dart
+로그: .codex-temp/home-centered-20261208/
+portal-before.log는 수정 전 터치 오류 재현, portal-after.log는 수정 후 집중 회귀 결과다.
+all-tests-delivery.log / analyze-final-delivery.log / render-final.log / build-delivery.log
+최종 Flutter 코드 리뷰: f06e74d4..29e76c0b의 19개 파일 APPROVE, P1/P2 없음.
+
+5. 커밋
+
+1c57e5e0 feat: 세로 창 경첩 회피 선택 지원
+c482a1d5 fix: 확대 이미지 디코딩 배율 반영
+1744c40b feat: 홈 공유 공간 비례 배치 추가
+72b73a0e feat: 홈 카드와 질문 중앙 배치 적용
+161e92fe feat: 홈 플로팅 독과 헤더 배치 보완
+29e76c0b fix: 홈 전경 UI 스크롤 경계 보존
+
+6. 설치용 결과물
+
+Android arm64 profile 빌드 68.1초 성공, 162.7MB(170,589,429 bytes).
+버전 1.0.0 / 2026120901, 패키지 com.vinscent.vinscent.
+APK: artifacts/android/home-centered-2026120901/app-profile.apk
+APK SHA256: C444A09674F17753DBABF57117B732EE2CD7B2658C0AC17D76248BB03C9D175C
+소스: 29e76c0bd125581c34e614ceb0e249ea2bf40480
+설정 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+실제 libapp.so/libflutter.so는 arm64-v8a에만 포함된다.
+AAPT의 다른 ABI 표시는 일부 플러그인 라이브러리에서 온 것이므로 설치 지원 ABI는 arm64-v8a다.
+기존 story_card_film.frag의 Windows 셰이더 경고가 출력됐으나 Android 빌드는 성공했다.
+
+USB 디버깅을 승인한 Android 기기 한 대를 연결한 뒤 다음 한 줄로 업데이트 설치한다.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+latest-preview.json은 위 APK를 가리킨다. 스크립트는 해시와 기기 ABI를 검사한 후 설치한다.
+연결된 iPlay50 mini Pro에서 -CheckOnly 통과: 해시·기기 ABI 호환성 확인, 실제 설치 없음.
+설치 사전 검증 로그: .codex-temp/home-centered-20261208/install-check.log
+앱 설치와 서버 배포는 이번 작업에서 실행하지 않는다.
