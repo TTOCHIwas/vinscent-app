@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'app_media_reveal.dart';
 import 'app_network_image.dart';
 import 'app_media_loading_group.dart';
+import 'app_image_raster_scale.dart';
 
 typedef AppNetworkImageFallbackBuilder = Widget Function(BuildContext context);
 
@@ -99,7 +100,9 @@ class _AppSizedNetworkImageState extends State<AppSizedNetworkImage> {
           : _revealSurface(surface, ready: true, synchronous: true);
     }
 
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final pixelRatio =
+        MediaQuery.devicePixelRatioOf(context) *
+        AppImageRasterScale.of(context);
     final cacheWidth = math.max(
       1,
       (resolvedCacheLogicalSize.width * pixelRatio).round(),

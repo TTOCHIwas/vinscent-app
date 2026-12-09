@@ -7,10 +7,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_sized_network_image.dart';
 import 'package:vinscent/core/presentation/widgets/app_network_image.dart';
 import 'package:vinscent/core/presentation/widgets/app_media_reveal.dart';
+import 'package:vinscent/core/presentation/widgets/app_image_raster_scale.dart';
 
 import '../../../support/controlled_image_client.dart';
 
 void main() {
+  testWidgets(
+    'scaled scenes decode enough pixels without changing logical size or device ratio',
+    (tester) async {
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final scale in [.5, 1.5]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: AppImageRasterScale(
+              scale: scale,
+              child: AppSizedNetworkImage(
+                url: 'https://example.com/scaled.png',
+                logicalSize: const Size(40, 50),
+                fallbackBuilder: (_) => const Text('fallback'),
+              ),
+            ),
+          ),
+        );
+        final image = tester.widget<Image>(find.byType(Image));
+        final provider = image.image as ResizeImage;
+        expect(provider.width, (80 * scale).round());
+        expect(provider.height, (100 * scale).round());
+        expect(image.width, 40);
+        expect(
+          MediaQuery.devicePixelRatioOf(tester.element(find.byType(Image))),
+          2,
+        );
+      }
+    },
+  );
+
   testWidgets(
     'shows a cached thumbnail until the sized image finishes without replaying reveal',
     (tester) async {
