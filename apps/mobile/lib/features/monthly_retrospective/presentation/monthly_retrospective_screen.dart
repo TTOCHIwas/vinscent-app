@@ -1,10 +1,9 @@
-import '../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
 
-import '../../../core/presentation/layout/app_portrait_layout.dart';
+import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -23,6 +22,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../ai/presentation/widgets/ai_character_speech_row.dart';
 import '../../questions/presentation/widgets/question_answer_sections.dart';
+import '../../questions/presentation/widgets/question_answer_prompt.dart';
 import '../../profile/application/profile_controller.dart';
 import '../../story_loops/presentation/widgets/story_card_stack_overlay.dart';
 import '../../safety/data/safety_report.dart';
@@ -30,7 +30,7 @@ import '../../safety/presentation/safety_report_sheet.dart';
 import '../application/monthly_retrospective_controller.dart';
 import '../data/monthly_retrospective.dart';
 import 'widgets/monthly_card_scatter.dart';
-import 'widgets/monthly_overview_layout.dart';
+import 'widgets/monthly_section_layout.dart';
 import 'widgets/monthly_retrospective_section.dart';
 
 class MonthlyRetrospectiveScreen extends ConsumerStatefulWidget {
@@ -53,6 +53,7 @@ class MonthlyRetrospectiveScreenState
     extends ConsumerState<MonthlyRetrospectiveScreen> {
   static const _contentTopSpacing = 12.0;
   final _answer = TextEditingController();
+  final _answerFocus = FocusNode();
   String? _reflectionId;
   String _savedText = '';
   String? _generatedMonth;
@@ -81,6 +82,7 @@ class MonthlyRetrospectiveScreenState
   void dispose() {
     _answer.removeListener(_changed);
     _answer.dispose();
+    _answerFocus.dispose();
     super.dispose();
   }
 
@@ -229,102 +231,91 @@ class MonthlyRetrospectiveScreenState
                 '${data.month.year}년 ${data.month.month.toString().padLeft(2, '0')}월',
               ),
               Expanded(
-                child: AppPortraitContent(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final bottomClearance = math.max(
-                        MediaQuery.paddingOf(context).bottom,
-                        ShellFloatingDockScope.bottomOf(context),
-                      );
-                      final split =
-                          AppLandscapeLayout.of(context)
-                                  .panes(constraints.biggest) !=
-                              null &&
-                          data.gallery.isNotEmpty;
-                      final content = SingleChildScrollView(
-                        key: PageStorageKey(
-                          'monthly-retrospective-${data.month}',
-                        ),
-                        primary: false,
-                        physics: const ClampingScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                          24,
-                          _contentTopSpacing,
-                          24,
-                          bottomClearance + 24,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (!data.hasRecords)
-                              const Text(
-                                '지난달에는 남긴 기록이 없어요',
-                                style: AppTextStyles.homeBody,
-                              )
-                            else ...[
-                              _overview(
-                                data,
-                                math.max(
-                                  0,
-                                  constraints.maxHeight - bottomClearance - 24,
-                                ),
-                                showPhotos: !split,
+                child: MonthlyReviewViewport(
+                  builder: (context, viewport) {
+                    final bottomClearance = math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      ShellFloatingDockScope.bottomOf(context),
+                    );
+                    final content = SingleChildScrollView(
+                      key: PageStorageKey(
+                        'monthly-retrospective-${data.month}',
+                      ),
+                      primary: false,
+                      physics: const ClampingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        _contentTopSpacing,
+                        24,
+                        bottomClearance + 24,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!data.hasRecords)
+                            const Text(
+                              '지난달에는 남긴 기록이 없어요',
+                              style: AppTextStyles.homeBody,
+                            )
+                          else ...[
+                            _overview(
+                              data,
+                              math.max(
+                                0,
+                                viewport.height - bottomClearance - 24,
                               ),
-                              if (data.conversation
-                                  case final conversation?) ...[
-                                const SizedBox(height: 64),
-                                Column(
-                                  key: const Key('monthly-conversation'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: _conversation(conversation),
-                                ),
-                              ],
+                            ),
+                            if (data.conversation case final conversation?) ...[
                               const SizedBox(height: 64),
-                              MonthlyRetrospectiveSection(
-                                key: const Key('monthly-memories'),
-                                title: '그날의 기억',
-                                description: data.moments.isEmpty
-                                    ? '지난달 사진이 담긴 날의 기록을 돌아봐요.'
-                                    : '사진이 남아 있는 날 중 최대 세 날의 기록을 골랐어요.',
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: _moments(data),
-                                ),
-                              ),
-                              if (data.reflection != null) ...[
-                                const SizedBox(height: 64),
-                                MonthlyRetrospectiveSection(
-                                  key: const Key('monthly-reflection'),
-                                  title: '마음 남기기',
-                                  description: '같은 질문에 각자의 답을 남기며 한 달을 마무리해요.',
+                              Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 760,
+                                  ),
                                   child: Column(
+                                    key: const Key('monthly-conversation'),
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: _reflection(data),
+                                    children: _conversation(conversation),
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                            const SizedBox(height: 64),
+                            MonthlyRetrospectiveSection(
+                              key: const Key('monthly-memories'),
+                              title: '그날의 기억',
+                              description: data.moments.isEmpty
+                                  ? '지난달 사진이 담긴 날의 기록을 돌아봐요.'
+                                  : '사진이 남아 있는 날 중 최대 세 날의 기록을 골랐어요.',
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: ShellFloatingDockScope.trailingOf(
+                                    context,
+                                  ),
+                                ),
+                                child: _moments(data),
+                              ),
+                            ),
+                            if (data.reflection != null) ...[
+                              const SizedBox(height: 64),
+                              MonthlyRetrospectiveSection(
+                                key: const Key('monthly-reflection'),
+                                title: '마음 남기기',
+                                description: '같은 질문에 각자의 답을 남기며 한 달을 마무리해요.',
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: _reflection(data),
+                                ),
+                              ),
                             ],
                           ],
-                        ),
-                      );
-                      if (!split) return content;
-                      return AppLandscapePanes(
-                        primary: MonthlyCardScatter(
-                          cards: selectMonthlyScatterCards(data.gallery),
-                          compact: true,
-                          onOpenCard: _openCard,
-                          onOpenWithTransition: (entry, tag, url) => _openCard(
-                            entry,
-                            transitionTag: tag,
-                            previewUrl: url,
-                          ),
-                        ),
-                        secondary: content,
-                        fallback: content,
-                      );
-                    },
-                  ),
+                        ],
+                      ),
+                    );
+                    return content;
+                  },
                 ),
               ),
             ],
@@ -347,70 +338,81 @@ class MonthlyRetrospectiveScreenState
     ],
   );
 
-  Widget _overview(
-    MonthlyRetrospective data,
-    double viewportHeight, {
-    bool showPhotos = true,
-  }) => MonthlyOverviewLayout(
-    key: const Key('monthly-overview'),
-    viewportHeight: viewportHeight,
-    spaceAbove: _contentTopSpacing,
-    photos: !showPhotos || data.gallery.isEmpty
-        ? null
-        : MonthlyCardScatter(
-            cards: selectMonthlyScatterCards(data.gallery),
-            compact: true,
-            onOpenCard: _openCard,
-            onOpenWithTransition: (entry, tag, url) =>
-                _openCard(entry, transitionTag: tag, previewUrl: url),
-          ),
-    information: Column(
-      key: const Key('monthly-overview-information'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            data.title,
-            key: const Key('monthly-overview-title'),
-            style: AppTextStyles.contentTitle,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Row(
-          key: const Key('monthly-overview-statistics'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _stat('${data.recordedDays}일', '기록한 날'),
-            _stat(
-              data.cardCountComplete ? '${data.cardCount}개' : '집계 불가',
-              '남긴 카드',
+  Widget _overview(MonthlyRetrospective data, double viewportHeight) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final information = _overviewInformation(data);
+          if (data.gallery.isEmpty) {
+            return KeyedSubtree(
+              key: const Key('monthly-overview'),
+              child: information,
+            );
+          }
+          return MonthlySectionLayout(
+            key: const Key('monthly-overview'),
+            sideBySide: MonthlySectionLayout.canSplit(
+              context,
+              constraints.maxWidth,
             ),
-            _stat('${data.completedQuestions}개', '함께 답한 질문'),
-          ],
+            primary: MonthlyCardScatter(
+              cards: selectMonthlyScatterCards(data.gallery),
+              compact: true,
+              maxHeight: (viewportHeight * .65).clamp(180.0, 440.0),
+              onOpenCard: _openCard,
+              onOpenWithTransition: (entry, tag, url) =>
+                  _openCard(entry, transitionTag: tag, previewUrl: url),
+            ),
+            secondary: information,
+          );
+        },
+      );
+
+  Widget _overviewInformation(MonthlyRetrospective data) => Column(
+    key: const Key('monthly-overview-information'),
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          data.title,
+          key: const Key('monthly-overview-title'),
+          style: AppTextStyles.contentTitle,
         ),
-        const SizedBox(height: 32),
-        AiCharacterSpeechRow(
-          key: const Key('monthly-overview-summary'),
-          speechText:
-              data.summary ??
-              '지난달 ${data.recordedDays}일에 기록을 남겼어. 함께 남긴 이야기를 돌아볼까?',
-          showGeneratedIndicator: data.summary != null,
-          onGeneratedIndicatorPressed: data.summary == null
-              ? null
-              : () => _reportAi(data.reflection!.id),
-        ),
-        if (data.needsGeneration) _generationAction(),
-        if (_generationFailure != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _generationFailure!,
-            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+      ),
+      const SizedBox(height: 24),
+      Row(
+        key: const Key('monthly-overview-statistics'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _stat('${data.recordedDays}일', '기록한 날'),
+          _stat(
+            data.cardCountComplete ? '${data.cardCount}개' : '집계 불가',
+            '남긴 카드',
           ),
+          _stat('${data.completedQuestions}개', '함께 답한 질문'),
         ],
+      ),
+      const SizedBox(height: 32),
+      AiCharacterSpeechRow(
+        key: const Key('monthly-overview-summary'),
+        speechText:
+            data.summary ??
+            '지난달 ${data.recordedDays}일에 기록을 남겼어. 함께 남긴 이야기를 돌아볼까?',
+        showGeneratedIndicator: data.summary != null,
+        onGeneratedIndicatorPressed: data.summary == null
+            ? null
+            : () => _reportAi(data.reflection!.id),
+      ),
+      if (data.needsGeneration) _generationAction(),
+      if (_generationFailure != null) ...[
+        const SizedBox(height: 12),
+        Text(
+          _generationFailure!,
+          style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+        ),
       ],
-    ),
+    ],
   );
 
   Widget _stat(String value, String label) => Expanded(
@@ -429,18 +431,29 @@ class MonthlyRetrospectiveScreenState
     ),
   );
 
-  List<Widget> _moments(MonthlyRetrospective data) => data.moments.isEmpty
-      ? [const Text('지난달에는 사진이 담긴 카드가 없어요', style: AppTextStyles.homeBody)]
-      : [
-          for (final (index, moment) in data.moments.indexed) ...[
-            if (index > 0) const SizedBox(height: 16),
-            Row(
-              key: ValueKey('monthly-moment-${moment.date}'),
-              children: [
-                SizedBox(
-                  width: 110,
-                  child: MonthlyCardScatter(
-                    maxHeight: 128,
+  Widget _moments(MonthlyRetrospective data) {
+    if (data.moments.isEmpty) {
+      return const Text('지난달에는 사진이 담긴 카드가 없어요', style: AppTextStyles.homeBody);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns =
+            MonthlySectionLayout.canSplit(context, constraints.maxWidth)
+            ? math.min(3, data.moments.length)
+            : 1;
+        final width = (constraints.maxWidth - 24 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 24,
+          runSpacing: 24,
+          children: [
+            for (final moment in data.moments)
+              SizedBox(
+                key: ValueKey('monthly-moment-${moment.date}'),
+                width: width,
+                child: MonthlySectionLayout(
+                  sideBySide: columns == 1,
+                  primary: MonthlyCardScatter(
+                    maxHeight: columns == 1 ? 144 : 240,
                     cards: [
                       for (final card in moment.cards)
                         (date: moment.date, card: card),
@@ -449,10 +462,7 @@ class MonthlyRetrospectiveScreenState
                     onOpenWithTransition: (entry, tag, url) =>
                         _openCard(entry, transitionTag: tag, previewUrl: url),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
+                  secondary: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -477,10 +487,12 @@ class MonthlyRetrospectiveScreenState
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
           ],
-        ];
+        );
+      },
+    );
+  }
 
   void _openRecord(DateTime date) {
     final formatted =
@@ -597,124 +609,150 @@ class MonthlyRetrospectiveScreenState
       ];
     }
     return [
-      AiCharacterSpeechRow(
-        speechText: reflection.question!,
-        showGeneratedIndicator: reflection.source == 'ai',
-        onGeneratedIndicatorPressed: reflection.source == 'ai'
-            ? () => _reportAi(reflection.id)
-            : null,
-      ),
-      const SizedBox(height: 16),
-      if (_editing || reflection.myAnswer == null) ...[
-        const Text('내 답변', style: AppTextStyles.homeBodyMedium),
-        const SizedBox(height: 12),
-        AppAnswerInput(
-          controller: _answer,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 500,
-          enforceMaxLength: false,
-          enabled: !_saving,
-        ),
-        AppAnswerCharacterCount(
-          characterCount: _answer.text.runes.length,
-          maxLength: 500,
-        ),
-        const SizedBox(height: 12),
-        if (_reflectionFailure != null) ...[
-          Text(
-            _reflectionFailure!,
-            key: const Key('monthly-reflection-error'),
-            style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+      LayoutBuilder(
+        builder: (context, constraints) => MonthlySectionLayout(
+          sideBySide: MonthlySectionLayout.canSplit(
+            context,
+            constraints.maxWidth,
           ),
-          const SizedBox(height: 12),
-        ],
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed:
-                _saving ||
-                    _conflictReflection != null ||
-                    _answer.text.trim().isEmpty ||
-                    _answer.text.runes.length > 500
-                ? null
-                : () => _save(_editingReflection ?? reflection),
-            child: Text(_saving ? '저장 중' : '마음 남기기'),
+          primary: QuestionAnswerPrompt(
+            key: const Key('monthly-reflection-prompt'),
+            questionText: reflection.question!,
+            compact:
+                AppKeyboardVisibility.of(context) ||
+                MediaQuery.viewInsetsOf(context).bottom > 0 ||
+                MediaQuery.sizeOf(context).height < 500,
+            showGeneratedIndicator: reflection.source == 'ai',
+            onGeneratedIndicatorPressed: reflection.source == 'ai'
+                ? () => _reportAi(reflection.id)
+                : null,
+          ),
+          secondary: Padding(
+            padding: EdgeInsets.only(
+              right: ShellFloatingDockScope.trailingOf(context),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _reflectionAnswers(reflection),
+            ),
           ),
         ),
-        if (_conflictReflection != null) ...[
-          const SizedBox(height: 16),
-          QuestionAnswerDisplaySection(
-            title: '다른 기기에 저장된 최신 답변',
-            body: _conflictReflection!.myAnswer ?? '',
-            isMuted: false,
-            displayStyle: QuestionAnswerDisplayStyle.plain,
-          ),
-          TextButton(
-            onPressed: () => setState(() {
-              _savedText = _conflictReflection!.myAnswer ?? '';
-              _answer.text = _savedText;
-              _editingReflection = _conflictReflection;
-              _conflictReflection = null;
-              _editing = false;
-              _reflectionFailure = null;
-            }),
-            child: const Text('최신 답변으로 돌아가기'),
-          ),
-          TextButton(
-            onPressed: _saving
-                ? null
-                : () {
-                    final latest = _conflictReflection!;
-                    setState(() {
-                      _editingReflection = latest;
-                      _conflictReflection = null;
-                    });
-                    unawaited(_save(latest));
-                  },
-            child: const Text('내 초안으로 다시 저장'),
-          ),
-        ],
-      ] else ...[
-        QuestionAnswerDisplaySection(
-          title: '내 답변',
-          body: reflection.myAnswer!,
-          isMuted: false,
-          displayStyle: QuestionAnswerDisplayStyle.plain,
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => setState(() {
-              _savedText = reflection.myAnswer ?? '';
-              _answer.text = _savedText;
-              _editingReflection = reflection;
-              _editing = true;
-            }),
-            child: const Text('수정하기'),
-          ),
-        ),
-      ],
-      const SizedBox(height: 16),
-      QuestionAnswerDisplaySection(
-        title: '상대방 답변',
-        body: reflection.myAnswer == null
-            ? '내 답변을 저장하면 상대방 답변을 확인할 수 있어요'
-            : reflection.partnerAnswer ?? '상대방은 아직 답변하지 않았어요',
-        isMuted: reflection.partnerAnswer == null,
-        displayStyle: QuestionAnswerDisplayStyle.plain,
-        onReportPressed: reflection.partnerAnswerId == null
-            ? null
-            : () => showSafetyReportSheet(
-                context: context,
-                target: SafetyReportTarget(
-                  type: SafetyReportTargetType.monthlyReflectionAnswer,
-                  id: reflection.partnerAnswerId!,
-                ),
-              ),
       ),
     ];
   }
+
+  List<Widget> _reflectionAnswers(RetrospectiveReflection reflection) => [
+    if (_editing || reflection.myAnswer == null) ...[
+      const Text('내 답변', style: AppTextStyles.homeBodyMedium),
+      const SizedBox(height: 12),
+      AppAnswerInput(
+        controller: _answer,
+        focusNode: _answerFocus,
+        presentation: AppAnswerInputPresentation.document,
+        minLines: 5,
+        maxLines: 8,
+        maxLength: 500,
+        enforceMaxLength: false,
+        enabled: !_saving,
+      ),
+      AppAnswerCharacterCount(
+        characterCount: _answer.text.runes.length,
+        maxLength: 500,
+      ),
+      const SizedBox(height: 12),
+      if (_reflectionFailure != null) ...[
+        Text(
+          _reflectionFailure!,
+          key: const Key('monthly-reflection-error'),
+          style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 12),
+      ],
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed:
+              _saving ||
+                  _conflictReflection != null ||
+                  _answer.text.trim().isEmpty ||
+                  _answer.text.runes.length > 500
+              ? null
+              : () => _save(_editingReflection ?? reflection),
+          child: Text(_saving ? '저장 중' : '마음 남기기'),
+        ),
+      ),
+      if (_conflictReflection != null) ...[
+        const SizedBox(height: 16),
+        QuestionAnswerDisplaySection(
+          title: '다른 기기에 저장된 최신 답변',
+          body: _conflictReflection!.myAnswer ?? '',
+          isMuted: false,
+          displayStyle: QuestionAnswerDisplayStyle.plain,
+        ),
+        TextButton(
+          onPressed: () => setState(() {
+            _savedText = _conflictReflection!.myAnswer ?? '';
+            _answer.text = _savedText;
+            _editingReflection = _conflictReflection;
+            _conflictReflection = null;
+            _editing = false;
+            _reflectionFailure = null;
+          }),
+          child: const Text('최신 답변으로 돌아가기'),
+        ),
+        TextButton(
+          onPressed: _saving
+              ? null
+              : () {
+                  final latest = _conflictReflection!;
+                  setState(() {
+                    _editingReflection = latest;
+                    _conflictReflection = null;
+                  });
+                  unawaited(_save(latest));
+                },
+          child: const Text('내 초안으로 다시 저장'),
+        ),
+      ],
+    ] else ...[
+      QuestionAnswerDisplaySection(
+        title: '내 답변',
+        body: reflection.myAnswer!,
+        isMuted: false,
+        displayStyle: QuestionAnswerDisplayStyle.plain,
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: () => setState(() {
+            _savedText = reflection.myAnswer ?? '';
+            _answer.text = _savedText;
+            _editingReflection = reflection;
+            _editing = true;
+          }),
+          child: const Text('수정하기'),
+        ),
+      ),
+    ],
+    const SizedBox(height: 16),
+    QuestionAnswerDisplaySection(
+      title: '상대방 답변',
+      body: reflection.myAnswer == null
+          ? '내 답변을 저장하면 상대방 답변을 확인할 수 있어요'
+          : reflection.partnerAnswer ?? '상대방은 아직 답변하지 않았어요',
+      isMuted: reflection.partnerAnswer == null,
+      displayStyle: QuestionAnswerDisplayStyle.plain,
+      onReportPressed: reflection.partnerAnswerId == null
+          ? null
+          : () => showSafetyReportSheet(
+              context: context,
+              target: SafetyReportTarget(
+                type: SafetyReportTargetType.monthlyReflectionAnswer,
+                id: reflection.partnerAnswerId!,
+              ),
+            ),
+    ),
+  ];
 
   Future<void> _save(RetrospectiveReflection reflection) async {
     setState(() {

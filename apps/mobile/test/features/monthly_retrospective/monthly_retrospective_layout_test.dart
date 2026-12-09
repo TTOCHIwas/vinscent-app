@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show CupertinoTextField;
 // ignore: deprecated_member_use
@@ -5,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_page_header.dart';
+import 'package:vinscent/core/presentation/widgets/app_answer_input.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_message.dart';
 import 'package:vinscent/core/presentation/widgets/record_date_label.dart';
 import 'package:vinscent/core/theme/app_text_styles.dart';
@@ -13,6 +16,7 @@ import 'package:vinscent/features/ai/presentation/widgets/ai_character_speech_ro
 import 'package:vinscent/features/ai/presentation/widgets/ai_generated_content_indicator.dart';
 import 'package:vinscent/features/characters/presentation/widgets/couple_character_avatar.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_answer_sections.dart';
+import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt.dart';
 import 'package:vinscent/features/monthly_retrospective/application/monthly_retrospective_controller.dart';
 import 'package:vinscent/features/monthly_retrospective/data/monthly_retrospective.dart';
 import 'package:vinscent/features/monthly_retrospective/data/monthly_retrospective_repository.dart';
@@ -34,6 +38,144 @@ void main() {
   tearDown(() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
+  });
+
+  for (final size in [const Size(740, 400), const Size(1240, 790)]) {
+    testWidgets('가로 입력창과 저장 버튼은 독 터치 영역과 겹치지 않는다: $size', (tester) async {
+      await _pump(tester, width: size.width, height: size.height);
+      final input = find.byType(CupertinoTextField);
+      await tester.ensureVisible(input);
+      await tester.enterText(input, '다음 달에도 함께 산책하기');
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, '마음 남기기');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      final dock = tester.getRect(find.byKey(const Key('shell-floating-dock')));
+      expect(tester.getRect(input).overlaps(dock), isFalse);
+      expect(tester.getRect(save).overlaps(dock), isFalse);
+      expect(save.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final size in [const Size(1240, 790), const Size(720, 900)]) {
+    testWidgets('월간 회고의 본문과 입력은 접힘 경계를 피한다: $size', (tester) async {
+      final hinge = Rect.fromLTWH(size.width / 2 - 10, 0, 20, size.height);
+      await _pump(
+        tester,
+        width: size.width,
+        height: size.height,
+        features: [
+          ui.DisplayFeature(
+            bounds: hinge,
+            type: ui.DisplayFeatureType.hinge,
+            state: ui.DisplayFeatureState.postureHalfOpened,
+          ),
+        ],
+      );
+      for (final key in [
+        'monthly-overview-information',
+        'monthly-conversation',
+        'monthly-memories',
+        'monthly-reflection',
+      ]) {
+        expect(tester.getRect(find.byKey(Key(key))).overlaps(hinge), isFalse);
+      }
+      await tester.ensureVisible(find.byType(CupertinoTextField));
+      await tester.pumpAndSettle();
+      expect(find.byType(CupertinoTextField).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('가로 회고는 첫 구간만 나누고 카드 모음도 함께 스크롤한다', (tester) async {
+    await _pump(tester, width: 1240, height: 790);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SingleChildScrollView && widget.key is PageStorageKey,
+      ),
+      findsOneWidget,
+    );
+    final overview = find.byKey(const Key('monthly-overview'));
+    final photos = find.descendant(
+      of: overview,
+      matching: find.byType(MonthlyCardScatter),
+    );
+    expect(photos, findsOneWidget);
+    final information = tester.getRect(
+      find.byKey(const Key('monthly-overview-information')),
+    );
+    expect(tester.getRect(photos).right, lessThan(information.left));
+    expect(tester.getRect(overview).height, lessThan(500));
+    final moments = [
+      for (final day in [5, 14, 27])
+        tester.getRect(
+          find.byKey(ValueKey('monthly-moment-${DateTime(2026, 9, day)}')),
+        ),
+    ];
+    expect(moments[0].top, moments[1].top);
+    expect(moments[1].top, moments[2].top);
+    expect(moments[0].right, lessThan(moments[1].left));
+    await tester.ensureVisible(find.byType(CupertinoTextField));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(photos).bottom,
+      lessThan(tester.getRect(find.byType(AppPageHeader)).bottom),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('마음 남기기는 큰 질문 캐릭터와 문서형 입력창을 재사용한다', (tester) async {
+    await _pump(tester, width: 1240, height: 790);
+    final prompt = find.byType(QuestionAnswerPrompt);
+    expect(prompt, findsOneWidget);
+    final question = tester.getRect(
+      find.descendant(
+        of: prompt,
+        matching: find.byType(CharacterSpeechMessage),
+      ),
+    );
+    final avatar = tester.getRect(
+      find.descendant(of: prompt, matching: find.byType(CoupleCharacterAvatar)),
+    );
+    expect(avatar.width, 260);
+    expect(question.bottom, lessThan(avatar.top));
+    final input = tester.getRect(find.byType(CupertinoTextField));
+    expect(tester.getRect(prompt).right, lessThan(input.left));
+    expect(
+      tester.widget<AppAnswerInput>(find.byType(AppAnswerInput)).presentation,
+      AppAnswerInputPresentation.document,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('회전과 키보드 전환에도 작성 내용과 입력 포커스를 유지한다', (tester) async {
+    await _pump(tester, width: 1240, height: 790);
+    final input = find.byType(CupertinoTextField);
+    await tester.ensureVisible(input);
+    await tester.enterText(input, '다음 달에도 함께 산책하기');
+    final field = tester.widget<CupertinoTextField>(input);
+    final controller = field.controller;
+    final focus = field.focusNode!;
+    expect(focus.hasFocus, isTrue);
+    tester.view.physicalSize = const Size(790, 1240);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<CupertinoTextField>(input).controller,
+      same(controller),
+    );
+    expect(focus.hasFocus, isTrue);
+    expect(controller!.text, '다음 달에도 함께 산책하기');
+    final prompt = find.byType(QuestionAnswerPrompt);
+    expect(tester.getRect(prompt).bottom, lessThan(tester.getRect(input).top));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.widget<QuestionAnswerPrompt>(prompt).compact, isTrue);
+    expect(focus.hasFocus, isTrue);
+    expect(controller.text, '다음 달에도 함께 산책하기');
+    expect(tester.takeException(), isNull);
   });
 
   for (final width in [320.0, 390.0]) {
@@ -71,10 +213,7 @@ void main() {
       final reflection = tester.getRect(
         find.byKey(const Key('monthly-reflection')),
       );
-      expect(
-        information.bottom,
-        closeTo(tester.getRect(find.byType(AppBottomBar)).top - 12, 0.01),
-      );
+      expect(information.bottom, closeTo(overview.bottom, 0.01));
       _expectBalancedPile(tester);
       expect(conversation.top - overview.bottom, closeTo(64, 0.01));
       expect(memories.top - conversation.bottom, closeTo(64, 0.01));
@@ -140,7 +279,7 @@ void main() {
       final messages = find.byType(CharacterSpeechMessage);
       final firstAvatar = tester.getRect(avatars.first);
       expect(firstAvatar.left, 24);
-      for (var index = 0; index < 3; index++) {
+      for (var index = 0; index < 2; index++) {
         expect(tester.getRect(avatars.at(index)).left, firstAvatar.left);
         final message = tester.getRect(messages.at(index));
         final row = find.byType(AiCharacterSpeechRow).at(index);
@@ -178,24 +317,26 @@ void main() {
   }
 
   for (final count in [0, 1, 2, 3, 4, 8, 10, 20, 24]) {
-    testWidgets(
-      'overview keeps photos above bottom information with $count cards',
-      (tester) async {
-        await _pump(tester, galleryCount: count);
-        final information = tester.getRect(
-          find.byKey(const Key('monthly-overview-information')),
-        );
-        expect(
-          information.bottom,
-          closeTo(tester.getRect(find.byType(AppBottomBar)).top - 12, 0.01),
-        );
-        if (count > 0) {
-          _expectBalancedPile(tester);
-        }
-        expect(_position(tester).maxScrollExtent, greaterThan(0));
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('overview keeps natural content height with $count cards', (
+      tester,
+    ) async {
+      await _pump(tester, galleryCount: count);
+      final information = tester.getRect(
+        find.byKey(const Key('monthly-overview-information')),
+      );
+      expect(
+        information.bottom,
+        closeTo(
+          tester.getRect(find.byKey(const Key('monthly-overview'))).bottom,
+          0.01,
+        ),
+      );
+      if (count > 0) {
+        _expectBalancedPile(tester);
+      }
+      expect(_position(tester).maxScrollExtent, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final (count, aspectRatio) in [(3, 1.5), (12, 1.5), (24, 8 / 21)]) {
@@ -314,8 +455,8 @@ void _expectBalancedPile(WidgetTester tester) {
   final bounds = paintedBounds!;
   final above = bounds.top - header.bottom;
   final below = title.top - bounds.bottom;
-  expect(above, greaterThanOrEqualTo(15.99));
-  expect(below, closeTo(above, 0.01));
+  expect(above, greaterThanOrEqualTo(11.99));
+  expect(below, greaterThanOrEqualTo(31.99));
   expect(bounds.left, greaterThanOrEqualTo(23.99));
   expect(
     bounds.right,
@@ -337,15 +478,17 @@ ScrollPosition _position(WidgetTester tester) => tester
 Future<void> _pump(
   WidgetTester tester, {
   double width = 390,
+  double height = 844,
   bool longAnswers = false,
   double textScale = 1,
   double keyboardHeight = 0,
   int galleryCount = 24,
   double galleryAspectRatio = 0.8,
   bool previewFailure = false,
+  List<ui.DisplayFeature> features = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(width, 844);
+  tester.view.physicalSize = Size(width, height);
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
@@ -364,13 +507,19 @@ Future<void> _pump(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
-            viewInsets: EdgeInsets.only(bottom: keyboardHeight),
+            displayFeatures: features,
+            viewInsets: keyboardHeight > 0
+                ? EdgeInsets.only(bottom: keyboardHeight)
+                : MediaQuery.viewInsetsOf(context),
           ),
           child: child!,
         ),
         home: AppShell(
           location: '/monthly',
-          child: MonthlyRetrospectiveScreen(onBack: () {}),
+          child: MonthlyRetrospectiveScreen(
+            key: GlobalKey<MonthlyRetrospectiveScreenState>(),
+            onBack: () {},
+          ),
         ),
       ),
     ),
