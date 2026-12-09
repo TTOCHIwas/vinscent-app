@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../story_loops/data/story_card_scene.dart';
 import '../../../../core/presentation/layout/app_portrait_layout.dart';
+import 'home_stage_layout.dart';
 
 typedef HomeHangingStoryCardBuilder = Widget Function(
   BuildContext context,
@@ -22,6 +23,7 @@ class HomeHangingStoryCards extends StatelessWidget {
     this.rightCardBuilder,
     this.showClothesline = true,
     this.deferClothespins = false,
+    this.homeLayout,
   }) : _galleryBuilders = null,
        _gallerySlotCount = null;
 
@@ -36,6 +38,7 @@ class HomeHangingStoryCards extends StatelessWidget {
        _gallerySlotCount = slotsPerRow,
        showClothesline = true,
        deferClothespins = false,
+       homeLayout = null,
        leadingBuilder = null,
        leftCardBuilder = null,
        rightCardBuilder = null;
@@ -59,7 +62,7 @@ class HomeHangingStoryCards extends StatelessWidget {
 
   static const _lineEdgeY = 10.0;
   static const _lineControlY = 36.0;
-  static const _cardTop = 36.0;
+  static const _cardTop = HomeStageCardLayout.topClearance;
   static const _compactBottomClearance = 12.0;
   static const _leftRotation = -0.055;
   static const _rightRotation = 0.055;
@@ -67,6 +70,7 @@ class HomeHangingStoryCards extends StatelessWidget {
   final HomeHangingStoryCardSize size;
   final bool showClothesline;
   final bool deferClothespins;
+  final HomeStageCardLayout? homeLayout;
   final HomeHangingStoryCardBuilder? leadingBuilder;
   final HomeHangingStoryCardBuilder? leftCardBuilder;
   final HomeHangingStoryCardBuilder? rightCardBuilder;
@@ -85,7 +89,8 @@ class HomeHangingStoryCards extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = AppPortraitLayout.of(context);
-        final maximumWidth = layout.homeContentWidth;
+        final maximumWidth =
+            homeLayout?.contentWidth ?? layout.homeContentWidth;
         final contentWidth = constraints.hasBoundedWidth
             ? constraints.maxWidth.clamp(0.0, maximumWidth).toDouble()
             : maximumWidth;
@@ -95,11 +100,13 @@ class HomeHangingStoryCards extends StatelessWidget {
           0.0,
           (contentWidth - (resolvedSlotGap * (slotCount - 1))) / slotCount,
         );
-        final maximumCardWidth = switch (size) {
-          HomeHangingStoryCardSize.standard => layout.homeCardWidth,
-          HomeHangingStoryCardSize.compact =>
-            layout.isTablet ? 128.0 : maximumCompactCardWidth,
-        };
+        final maximumCardWidth =
+            homeLayout?.cardWidth ??
+            switch (size) {
+              HomeHangingStoryCardSize.standard => layout.homeCardWidth,
+              HomeHangingStoryCardSize.compact =>
+                layout.isTablet ? 128.0 : maximumCompactCardWidth,
+            };
         final bottomClearance = switch (size) {
           HomeHangingStoryCardSize.standard => 0.0,
           HomeHangingStoryCardSize.compact => _compactBottomClearance,
@@ -117,12 +124,14 @@ class HomeHangingStoryCards extends StatelessWidget {
         );
         final cardHeight = cardWidth / storyCardCanvasAspectRatio;
         final preferredHeight = _cardTop + cardHeight + bottomClearance;
-        final maximumHeight = switch (size) {
-          HomeHangingStoryCardSize.standard =>
-            _cardTop + layout.homeCardWidth / storyCardCanvasAspectRatio,
-          HomeHangingStoryCardSize.compact =>
-            layout.isTablet ? 208.0 : maximumCompactHeight,
-        };
+        final maximumHeight =
+            homeLayout?.height ??
+            switch (size) {
+              HomeHangingStoryCardSize.standard =>
+                _cardTop + layout.homeCardWidth / storyCardCanvasAspectRatio,
+              HomeHangingStoryCardSize.compact =>
+                layout.isTablet ? 208.0 : maximumCompactHeight,
+            };
         final contentHeight = constraints.hasBoundedHeight
             ? math.min(preferredHeight, constraints.maxHeight)
             : math.min(preferredHeight, maximumHeight);
@@ -138,6 +147,17 @@ class HomeHangingStoryCards extends StatelessWidget {
                     leftCardBuilder,
                     rightCardBuilder,
                   ]);
+        final anchors = [
+          for (var index = 0; index < builders.length; index++)
+            homeLayout?.spread == true
+                ? index == 0
+                      ? 8 + cardWidth / 2
+                      : contentWidth -
+                            homeLayout!.trailingInset -
+                            8 -
+                            cardWidth / 2
+                : (slotWidth / 2) + index * (slotWidth + resolvedSlotGap),
+        ];
 
         return Align(
           alignment: Alignment.topCenter,
@@ -152,14 +172,8 @@ class HomeHangingStoryCards extends StatelessWidget {
                 for (var index = 0; index < builders.length; index++)
                   if (builders[index] case final builder?)
                     _HangingStoryCard(
-                      anchorX:
-                          (slotWidth / 2) +
-                          (index * (slotWidth + resolvedSlotGap)),
-                      anchorY: _lineY(
-                        (slotWidth / 2) +
-                            (index * (slotWidth + resolvedSlotGap)),
-                        contentWidth,
-                      ),
+                      anchorX: anchors[index],
+                      anchorY: _lineY(anchors[index], contentWidth),
                       cardWidth: cardWidth,
                       rotation: _rotationFor(
                         index: index,

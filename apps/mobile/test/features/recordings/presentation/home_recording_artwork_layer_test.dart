@@ -6,7 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
+import 'package:vinscent/core/presentation/widgets/app_image_raster_scale.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
+import 'package:vinscent/features/home/presentation/widgets/home_shared_recording_scene.dart';
+import 'package:vinscent/features/recordings/application/recording_capture_controller.dart';
+import 'package:vinscent/features/recordings/presentation/widgets/character_recording_control.dart';
 import 'package:vinscent/features/recordings/application/couple_recording_overview_controller.dart';
 import 'package:vinscent/features/recordings/application/recording_slot_placement_session.dart';
 import 'package:vinscent/features/recordings/data/couple_recording.dart';
@@ -16,6 +20,133 @@ import 'package:vinscent/features/recordings/presentation/widgets/home_recording
 import '../../../support/couple_fixtures.dart';
 
 void main() {
+  testWidgets('공유 공간은 회전해도 배치 비례와 상태를 유지하고 저장하지 않는다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _FakeRecordingRepository(
+      _overview(
+        slot: _slot(
+          placement: const CoupleRecordingSlotPlacement(
+            normalizedX: .2,
+            normalizedY: .2,
+            revision: 1,
+          ),
+        ),
+      ),
+    );
+    await _pumpLayer(tester, repository, shared: true);
+    final layer = find.byType(HomeRecordingArtworkLayer);
+    final state = tester.state(layer);
+    (Offset, Offset, double)? previousComposition;
+    for (final size in [
+      const Size(390, 844),
+      const Size(1240, 790),
+      const Size(800, 720),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      final canvas = tester.renderObject<RenderBox>(
+        find.byKey(const Key('home-shared-scene-canvas')),
+      );
+      final artwork = find.byKey(
+        const ValueKey('home-recording-artwork-slot-1'),
+      );
+      final localArtwork = canvas.globalToLocal(tester.getCenter(artwork));
+      final localCharacter = canvas.globalToLocal(
+        tester.getCenter(find.byType(CharacterRecordingControl)),
+      );
+      final composition = (
+        localArtwork,
+        localCharacter,
+        tester.getRect(artwork).width /
+            tester.getRect(find.byType(CharacterRecordingControl)).width,
+      );
+      expect(localArtwork.dx, closeTo(80, .001));
+      expect(localArtwork.dy, closeTo(80, .001));
+      if (previousComposition != null) {
+        final previous = previousComposition;
+        expect(composition.$1, offsetMoreOrLessEquals(previous.$1));
+        expect(composition.$2, offsetMoreOrLessEquals(previous.$2));
+        expect(composition.$3, closeTo(previous.$3, .001));
+      }
+      previousComposition = composition;
+      expect(tester.state(layer), same(state));
+      expect(repository.upsertCalls, 0);
+      expect(
+        AppImageRasterScale.of(tester.element(layer)),
+        closeTo(
+          tester
+                  .getRect(find.byKey(const Key('home-shared-scene-canvas')))
+                  .width /
+              HomeSharedRecordingScene.referenceExtent,
+          .001,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('확대된 공유 공간의 드래그 좌표는 기준 공간으로 저장한다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1240, 790);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final barrier = Completer<void>();
+    final repository = _FakeRecordingRepository(
+      _overview(
+        slot: _slot(
+          placement: const CoupleRecordingSlotPlacement(
+            normalizedX: .2,
+            normalizedY: .2,
+            revision: 1,
+          ),
+        ),
+      ),
+      upsertBarrier: barrier,
+    );
+    await _pumpLayer(tester, repository, shared: true);
+    final layer = find.byType(HomeRecordingArtworkLayer);
+    final state = tester.state(layer);
+    final artwork = find.byKey(const ValueKey('home-recording-artwork-slot-1'));
+    var canvas = tester.renderObject<RenderBox>(
+      find.byKey(const Key('home-shared-scene-canvas')),
+    );
+    final scale =
+        tester
+            .getRect(find.byKey(const Key('home-shared-scene-canvas')))
+            .width /
+        400;
+    final gesture = await tester.startGesture(tester.getCenter(artwork));
+    await gesture.moveBy(const Offset(30, 0));
+    await tester.pump();
+    final before = canvas.globalToLocal(tester.getCenter(artwork));
+    await gesture.moveBy(const Offset(40, 24) * scale);
+    await tester.pump();
+    final after = canvas.globalToLocal(tester.getCenter(artwork));
+    expect(after - before, offsetMoreOrLessEquals(const Offset(40, 24)));
+    await gesture.up();
+    await _waitUntil(tester, () => repository.upsertCalls == 1);
+    expect(repository.upsertedX, closeTo(after.dx / 400, .001));
+    expect(repository.upsertedY, closeTo(after.dy / 400, .001));
+    expect(repository.upsertedExpectedRevision, 1);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pump();
+    canvas = tester.renderObject<RenderBox>(
+      find.byKey(const Key('home-shared-scene-canvas')),
+    );
+    expect(
+      canvas.globalToLocal(tester.getCenter(artwork)),
+      offsetMoreOrLessEquals(after),
+    );
+    expect(tester.state(layer), same(state));
+    expect(repository.upsertCalls, 1);
+    barrier.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('uses a larger artwork and preserves an upper-stage position', (
     tester,
   ) async {
@@ -321,11 +452,16 @@ void main() {
 
 Future<ProviderContainer> _pumpLayer(
   WidgetTester tester,
-  _FakeRecordingRepository repository,
-) async {
+  _FakeRecordingRepository repository, {
+  bool shared = false,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (shared)
+          recordingCaptureControllerProvider.overrideWithBuild(
+            (ref, notifier) => const RecordingCaptureState.idle(),
+          ),
         coupleControllerProvider.overrideWithBuild(
           (ref, notifier) async => activeCouple(),
         ),
@@ -337,11 +473,13 @@ Future<ProviderContainer> _pumpLayer(
       child: MaterialApp(
         home: Scaffold(
           body: Center(
-            child: SizedBox(
-              width: 336,
-              height: 620,
-              child: HomeRecordingArtworkLayer(),
-            ),
+            child: shared
+                ? const SizedBox.expand(child: HomeSharedRecordingScene())
+                : SizedBox(
+                    width: 336,
+                    height: 620,
+                    child: HomeRecordingArtworkLayer(),
+                  ),
           ),
         ),
       ),
@@ -377,6 +515,7 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   final Completer<void>? fetchBarrier;
   bool fetchStarted = false;
   String? upsertedSlotId;
+  int upsertCalls = 0;
   double? upsertedX;
   double? upsertedY;
   int? upsertedExpectedRevision;
@@ -401,6 +540,7 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
     required double normalizedY,
     required int? expectedPlacementRevision,
   }) async {
+    upsertCalls++;
     upsertedSlotId = slotId;
     upsertedX = normalizedX;
     upsertedY = normalizedY;

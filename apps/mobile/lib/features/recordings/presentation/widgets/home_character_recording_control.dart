@@ -21,7 +21,10 @@ import '../../data/couple_recording.dart';
 import 'character_recording_control.dart';
 
 class HomeCharacterRecordingControl extends ConsumerWidget {
-  const HomeCharacterRecordingControl({super.key});
+  const HomeCharacterRecordingControl({super.key, this.size})
+    : assert(size == null || size > 0);
+
+  final double? size;
 
   static const preferredControlSize = 250.0;
   static const characterSpacing = 32.0;
@@ -112,7 +115,7 @@ class HomeCharacterRecordingControl extends ConsumerWidget {
             ? constraints.maxHeight
             : preferredControlSize;
         final controlSize = math.min(
-          AppPortraitLayout.of(context).homeControlSize,
+          size ?? AppPortraitLayout.of(context).homeControlSize,
           math.min(availableWidth, availableHeight),
         );
         final characterSize = math.max(0.0, controlSize - characterSpacing);
