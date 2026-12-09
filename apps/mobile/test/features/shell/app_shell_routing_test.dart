@@ -329,6 +329,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('monthly-reflection')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CupertinoTextField), '보존할 초안');
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('그날의 기록 보기'));
       await tester.pumpAndSettle();
       final recapScroll = tester
@@ -406,6 +407,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('monthly-reflection')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(CupertinoTextField), '닫을 초안');
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('그날의 기록 보기'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('그날의 기록 보기'));
