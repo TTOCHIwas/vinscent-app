@@ -17,6 +17,7 @@ import 'package:vinscent/features/ai/presentation/widgets/ai_generated_content_i
 import 'package:vinscent/features/characters/presentation/widgets/couple_character_avatar.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_answer_sections.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt.dart';
+import 'package:vinscent/features/questions/presentation/widgets/character_speech_prompt.dart';
 import 'package:vinscent/features/monthly_retrospective/application/monthly_retrospective_controller.dart';
 import 'package:vinscent/features/monthly_retrospective/data/monthly_retrospective.dart';
 import 'package:vinscent/features/monthly_retrospective/data/monthly_retrospective_repository.dart';
@@ -38,6 +39,109 @@ void main() {
   tearDown(() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
+  });
+
+  for (final count in [0, 24]) {
+    testWidgets('카드 유무와 관계없이 가로 회고는 기존 세로 독을 표시한다: $count', (tester) async {
+      await _pump(tester, width: 1240, height: 790, galleryCount: count);
+      final bar = tester.widget<AppBottomBar>(find.byType(AppBottomBar));
+      expect(bar.vertical, isTrue);
+      expect(
+        tester.getRect(find.byKey(const Key('shell-floating-dock'))).right,
+        greaterThan(1100),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('긴 답변을 읽기 시작할 때도 오른쪽 캐릭터 안내가 함께 보인다', (tester) async {
+    await _pump(tester, width: 1240, height: 790, longAnswers: true);
+    final reading = find.byKey(const Key('monthly-conversation-reading'));
+    final comment = find.byKey(const Key('monthly-conversation-comment'));
+    await tester.ensureVisible(reading);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(reading).height,
+      greaterThan(tester.getRect(comment).height * 2),
+    );
+    expect(
+      find
+          .descendant(of: comment, matching: find.byType(CoupleCharacterAvatar))
+          .hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(1240, 790), const Size(390, 844)]) {
+    testWidgets('카드가 없어도 기존 카드 외형과 안내를 유지한다: $size', (tester) async {
+      await _pump(
+        tester,
+        width: size.width,
+        height: size.height,
+        galleryCount: 0,
+      );
+      final empty = find.byKey(const Key('monthly-empty-card'));
+      expect(empty, findsOneWidget);
+      expect(
+        find.descendant(of: empty, matching: find.text('등록된 카드가 없어요')),
+        findsOneWidget,
+      );
+      final card = tester.widget<StoryCardPreviewSurface>(empty);
+      expect(card.onTap, isNull);
+      expect(tester.getSize(empty).aspectRatio, closeTo(.8, .001));
+      final information = tester.getRect(
+        find.byKey(const Key('monthly-overview-information')),
+      );
+      if (size.width > size.height) {
+        expect(tester.getRect(empty).right, lessThan(information.left));
+      } else {
+        expect(tester.getRect(empty).bottom, lessThan(information.top));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('가로 대화는 제목과 답변 왼쪽, 안내 위 캐릭터 오른쪽으로 배치한다', (tester) async {
+    await _pump(tester, width: 1240, height: 790);
+    final reading = find.byKey(const Key('monthly-conversation-reading'));
+    final comment = find.byKey(const Key('monthly-conversation-comment'));
+    expect(reading, findsOneWidget);
+    expect(comment, findsOneWidget);
+    expect(
+      tester.getRect(reading).right,
+      lessThan(tester.getRect(comment).left),
+    );
+    expect(
+      find.descendant(of: reading, matching: find.text('다시 함께하고 싶은 순간은?')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: reading,
+        matching: find.byType(QuestionAnswerDisplaySection),
+      ),
+      findsNWidgets(2),
+    );
+    final speech = tester.getRect(
+      find.descendant(
+        of: comment,
+        matching: find.byType(CharacterSpeechMessage),
+      ),
+    );
+    final avatar = tester.getRect(
+      find.descendant(
+        of: comment,
+        matching: find.byType(CoupleCharacterAvatar),
+      ),
+    );
+    expect(speech.bottom, lessThan(avatar.top));
+    expect(avatar.width, 260);
+    final prompt = tester.widget<CharacterSpeechPrompt>(comment);
+    expect(prompt.speechText, '지난달 함께 길게 남긴 말이야. 천천히 다시 읽어볼까?');
+    expect(prompt.speechTextStyle, AppTextStyles.homeQuestionBubble);
+    expect(find.byKey(const Key('shell-floating-dock')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   for (final size in [const Size(740, 400), const Size(1240, 790)]) {
@@ -279,7 +383,7 @@ void main() {
       final messages = find.byType(CharacterSpeechMessage);
       final firstAvatar = tester.getRect(avatars.first);
       expect(firstAvatar.left, 24);
-      for (var index = 0; index < 2; index++) {
+      for (var index = 0; index < 1; index++) {
         expect(tester.getRect(avatars.at(index)).left, firstAvatar.left);
         final message = tester.getRect(messages.at(index));
         final row = find.byType(AiCharacterSpeechRow).at(index);

@@ -68,9 +68,14 @@ class MonthlySectionLayout extends MultiChildRenderObjectWidget {
     required this.sideBySide,
     required Widget primary,
     required Widget secondary,
-  }) : super(children: [primary, secondary]);
+    this.primaryFraction = .42,
+    this.alignTop = false,
+  }) : assert(primaryFraction > 0 && primaryFraction < 1),
+       super(children: [primary, secondary]);
 
   final bool sideBySide;
+  final double primaryFraction;
+  final bool alignTop;
 
   static bool canSplit(BuildContext context, double width) =>
       AppLandscapeLayout.of(context).isLandscape &&
@@ -79,7 +84,7 @@ class MonthlySectionLayout extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderMonthlySection(sideBySide);
+      RenderMonthlySection(sideBySide, primaryFraction, alignTop);
 
   @override
   void updateRenderObject(
@@ -87,6 +92,8 @@ class MonthlySectionLayout extends MultiChildRenderObjectWidget {
     RenderMonthlySection renderObject,
   ) {
     renderObject.sideBySide = sideBySide;
+    renderObject.primaryFraction = primaryFraction;
+    renderObject.alignTop = alignTop;
   }
 }
 
@@ -96,8 +103,22 @@ class RenderMonthlySection extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SectionParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SectionParentData> {
-  RenderMonthlySection(this._sideBySide);
+  RenderMonthlySection(this._sideBySide, this._primaryFraction, this._alignTop);
   bool _sideBySide;
+  double _primaryFraction;
+  bool _alignTop;
+
+  set primaryFraction(double value) {
+    if (_primaryFraction == value) return;
+    _primaryFraction = value;
+    markNeedsLayout();
+  }
+
+  set alignTop(bool value) {
+    if (_alignTop == value) return;
+    _alignTop = value;
+    markNeedsLayout();
+  }
 
   set sideBySide(bool value) {
     if (_sideBySide == value) return;
@@ -118,7 +139,7 @@ class RenderMonthlySection extends RenderBox
     final secondary = lastChild!;
     final width = constraints.maxWidth;
     const gap = 32.0;
-    final primaryWidth = _sideBySide ? (width - gap) * .42 : width;
+    final primaryWidth = _sideBySide ? (width - gap) * _primaryFraction : width;
     final secondaryWidth = _sideBySide ? width - gap - primaryWidth : width;
     primary.layout(
       BoxConstraints.tightFor(width: primaryWidth),
@@ -133,10 +154,13 @@ class RenderMonthlySection extends RenderBox
         : primary.size.height + gap + secondary.size.height;
     (primary.parentData! as _SectionParentData).offset = Offset(
       0,
-      _sideBySide ? (height - primary.size.height) / 2 : 0,
+      _sideBySide && !_alignTop ? (height - primary.size.height) / 2 : 0,
     );
     (secondary.parentData! as _SectionParentData).offset = _sideBySide
-        ? Offset(primaryWidth + gap, (height - secondary.size.height) / 2)
+        ? Offset(
+            primaryWidth + gap,
+            _alignTop ? 0 : (height - secondary.size.height) / 2,
+          )
         : Offset(0, primary.size.height + gap);
     size = constraints.constrain(Size(width, height));
   }

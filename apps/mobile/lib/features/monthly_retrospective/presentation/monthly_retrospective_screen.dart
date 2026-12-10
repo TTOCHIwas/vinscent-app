@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
+import '../../../core/presentation/layout/app_portrait_layout.dart';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -23,8 +24,11 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../ai/presentation/widgets/ai_character_speech_row.dart';
 import '../../questions/presentation/widgets/question_answer_sections.dart';
 import '../../questions/presentation/widgets/question_answer_prompt.dart';
+import '../../questions/presentation/widgets/character_speech_prompt.dart';
 import '../../profile/application/profile_controller.dart';
 import '../../story_loops/presentation/widgets/story_card_stack_overlay.dart';
+import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
+import '../../story_loops/data/story_card_scene.dart';
 import '../../safety/data/safety_report.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import '../application/monthly_retrospective_controller.dart';
@@ -267,20 +271,7 @@ class MonthlyRetrospectiveScreenState
                             ),
                             if (data.conversation case final conversation?) ...[
                               const SizedBox(height: 64),
-                              Align(
-                                alignment: Alignment.topCenter,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 760,
-                                  ),
-                                  child: Column(
-                                    key: const Key('monthly-conversation'),
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: _conversation(conversation),
-                                  ),
-                                ),
-                              ),
+                              _conversation(conversation),
                             ],
                             const SizedBox(height: 64),
                             MonthlyRetrospectiveSection(
@@ -342,26 +333,51 @@ class MonthlyRetrospectiveScreenState
       LayoutBuilder(
         builder: (context, constraints) {
           final information = _overviewInformation(data);
-          if (data.gallery.isEmpty) {
-            return KeyedSubtree(
-              key: const Key('monthly-overview'),
-              child: information,
-            );
-          }
+          final photoHeight = (viewportHeight * .65).clamp(180.0, 440.0);
           return MonthlySectionLayout(
             key: const Key('monthly-overview'),
             sideBySide: MonthlySectionLayout.canSplit(
               context,
               constraints.maxWidth,
             ),
-            primary: MonthlyCardScatter(
-              cards: selectMonthlyScatterCards(data.gallery),
-              compact: true,
-              maxHeight: (viewportHeight * .65).clamp(180.0, 440.0),
-              onOpenCard: _openCard,
-              onOpenWithTransition: (entry, tag, url) =>
-                  _openCard(entry, transitionTag: tag, previewUrl: url),
-            ),
+            primary: data.gallery.isEmpty
+                ? LayoutBuilder(
+                    builder: (context, constraints) => Center(
+                      child: StoryCardPreviewSurface(
+                        key: const Key('monthly-empty-card'),
+                        previewUrl: null,
+                        width: math.min(
+                          200,
+                          math.min(
+                            constraints.maxWidth,
+                            photoHeight * storyCardCanvasAspectRatio,
+                          ),
+                        ),
+                        animateReveal: false,
+                        semanticsLabel: '등록된 카드가 없어요',
+                        placeholderBuilder: (context) => Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              '등록된 카드가 없어요',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.homeBody.copyWith(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : MonthlyCardScatter(
+                    cards: selectMonthlyScatterCards(data.gallery),
+                    compact: true,
+                    maxHeight: photoHeight,
+                    onOpenCard: _openCard,
+                    onOpenWithTransition: (entry, tag, url) =>
+                        _openCard(entry, transitionTag: tag, previewUrl: url),
+                  ),
             secondary: information,
           );
         },
@@ -533,7 +549,38 @@ class MonthlyRetrospectiveScreenState
     );
   }
 
-  List<Widget> _conversation(RetrospectiveConversation conversation) => [
+  Widget _conversation(RetrospectiveConversation conversation) => LayoutBuilder(
+    builder: (context, constraints) => MonthlySectionLayout(
+      key: const Key('monthly-conversation'),
+      sideBySide: MonthlySectionLayout.canSplit(context, constraints.maxWidth),
+      primaryFraction: .58,
+      alignTop: true,
+      primary: Column(
+        key: const Key('monthly-conversation-reading'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _conversationAnswers(conversation),
+      ),
+      secondary: Padding(
+        padding: EdgeInsets.only(
+          right: ShellFloatingDockScope.trailingOf(context),
+        ),
+        child: CharacterSpeechPrompt(
+          key: const Key('monthly-conversation-comment'),
+          speechText: '지난달 함께 길게 남긴 말이야. 천천히 다시 읽어볼까?',
+          characterSize: MediaQuery.sizeOf(context).shortestSide >= 600
+              ? 260
+              : 180,
+          maxSpeechWidth: double.infinity,
+          speechTextAlign: TextAlign.center,
+          speechTextStyle: AppPortraitLayout.of(context).isTablet
+              ? AppTextStyles.homeQuestionBubble.copyWith(fontSize: 20)
+              : AppTextStyles.homeQuestionBubble,
+        ),
+      ),
+    ),
+  );
+
+  List<Widget> _conversationAnswers(RetrospectiveConversation conversation) => [
     RecordDateLabel(date: conversation.date, annotation: '둘이 가장 길게 답한 질문'),
     const SizedBox(height: 16),
     Text(conversation.question, style: AppTextStyles.pageTitle),
@@ -558,8 +605,6 @@ class MonthlyRetrospectiveScreenState
         ),
       ),
     ),
-    const SizedBox(height: 20),
-    const AiCharacterSpeechRow(speechText: '지난달 함께 길게 남긴 말이야. 천천히 다시 읽어볼까?'),
   ];
 
   Widget _generationAction() => Padding(
