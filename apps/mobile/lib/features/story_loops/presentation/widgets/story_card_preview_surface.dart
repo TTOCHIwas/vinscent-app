@@ -23,6 +23,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
     this.aspectRatioOverride,
     this.isLoading = false,
     this.loadingBuilder,
+    this.placeholderBuilder,
     this.revealMotion = AppMediaRevealMotion.scale,
     this.surfaceBuilder,
     this.imageProvider,
@@ -47,6 +48,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
   final double? aspectRatioOverride;
   final bool isLoading;
   final WidgetBuilder? loadingBuilder;
+  final WidgetBuilder? placeholderBuilder;
   final AppMediaRevealMotion revealMotion;
   final Widget Function(BuildContext context, Widget surface)? surfaceBuilder;
   final ImageProvider? imageProvider;
@@ -101,6 +103,7 @@ class StoryCardPreviewSurface extends StatelessWidget {
               animateReveal: false,
               isLoading: isLoading,
               loadingBuilder: loadingBuilder,
+              placeholderBuilder: placeholderBuilder,
             ),
       child: Semantics(
         label: semanticsLabel,
@@ -132,8 +135,9 @@ class StoryCardPreviewSurface extends StatelessWidget {
                         logicalSize: Size(width, height),
                         loadingBuilder: loadingBuilder,
                         revealMotion: revealMotion,
-                        fallbackBuilder: (_) =>
-                            const _StoryCardPreviewPlaceholder(),
+                        fallbackBuilder:
+                            placeholderBuilder ??
+                            (_) => const _StoryCardPreviewPlaceholder(),
                         surfaceBuilder: (context, image) {
                           final surface = DecoratedBox(
                             decoration: BoxDecoration(
