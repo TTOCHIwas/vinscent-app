@@ -1,0 +1,108 @@
+월간 회고 반응형 배치와 질문 구성 통일
+2026-12-09
+최종 정리: 2026-12-10
+
+1. 원인과 배치 변경
+
+기존 MonthlyRetrospectiveScreen은 가로 화면의 카드 모음을 전체 본문 밖 왼쪽에 고정했다.
+오른쪽 요약도 MonthlyOverviewLayout이 화면 높이를 확보하고 하단에 배치해 상단 여백이 커졌다.
+월간 회고를 하나의 세로 스크롤로 통합하고, 첫 요약 구간만 카드/정보 두 열로 배치한다.
+카드 모음도 본문과 함께 스크롤되며 사진 유무에 따라 페이지 전체 구조가 바뀌지 않는다.
+대화의 내/상대방 답변은 기존 순서대로 세로 배치하며 읽기 폭을 최대760dp로 제한했다.
+그날의 기억은 넓은 가로에서 최대3열, 작은 창/세로/큰 글자에서는 날짜별 행으로 표시한다.
+카드의 종류별 비율·회전·상세 전환과 날짜 상세 진입을 유지했다.
+
+2. 마음 남기기
+
+작은 AiCharacterSpeechRow 대신 기존 질문 페이지의 QuestionAnswerPrompt를 재사용한다.
+질문 위, 큰 캐릭터 아래의 세로 구성이며 기본 크기는 휴대폰180dp, 태블릿260dp다.
+넓은 가로에서는 이 구성을 왼쪽에, 답변 입력·저장·상대방 답변을 오른쪽에 둔다.
+세로와 좁은 창에서는 질문/캐릭터 다음에 입력 영역이 이어진다.
+키보드 표시 또는 높이500dp 미만의 짧은 창에서는 기존 compact88dp를 사용한다.
+문서형 AppAnswerInput을 사용해 흰 본문과 입력 표면을 구분한다.
+
+MonthlySectionLayout은 같은 두 자식의 부모를 유지한 채 배치 방향만 바꾼다.
+질문과 입력창의 자연스러운 높이를 측정해 긴 질문·답변·저장 오류가 잘리지 않는다.
+월간 경로가 이미 사용하는 GlobalKey와 함께 회전 중 초안과 입력 포커스를 보존한다.
+읽기 공간은 최대1120dp이며 물리적 접힘 경계가 있으면 안전한 한 영역 안에서 표시한다.
+키보드나 창 크기가 바뀌어도 문구와 콘텐츠 순서는 같다.
+독은 기존처럼 오른쪽 아래에 떠 있으며, 입력 영역·기억 목록에만 필요한 우측 여백을 적용한다.
+짧은 가로 화면에서도 입력·저장과 독의 터치 영역이 겹치지 않도록 검증했다.
+
+3. 함께 보완한 문제
+
+Scaffold가 본문에서 viewInsets를 제거하므로 하위 질문 뷰가 키보드 표시를 놓칠 수 있었다.
+AppShell에서 원래 가림 상태를 AppKeyboardVisibility로 전달하도록 보완했다.
+기존 질문 페이지와 월간 회고가 같은 표시 상태를 사용한다.
+
+카드 URL을 재검증하는 동안 이전 오류의 재시도 버튼이 잠시 사라지는 경로도 확인했다.
+재검증 결과가 올 때까지 오류 안내의 공간을 유지해 본문 높이가 흔들리지 않게 했다.
+성공하면 오류 안내를 제거하며 기존 URL 재검증과 재시도 동작은 유지한다.
+
+기록 상세 라우팅 테스트는 입력 직후 커서의 예약된 자동 스크롤이 완료된 뒤 링크를 누르게 했다.
+즉시 다음 동작을 실행하면 커서 스크롤이 링크를25dp 이동시켜 헤더에 가리는 현상이 측정됐다.
+입력 전환 완료 후 실제 경로 진입·뒤로가기·초안·읽던 위치 보존 검증을 유지한다.
+
+4. 유지한 기능과 범위
+
+한 달 요약·통계·AI 생성/재시도/기본 질문, 함께 나눈 대화, 기억, 마음 남기기 순서를 유지한다.
+500자 제한, 공백/중복 저장 방지, 수정·저장 오류·다른 기기와의 버전 충돌 처리도 유지한다.
+내 답변 저장 후 상대방 답변 공개, 신고, 미저장 이탈 보호, 월 변경 시 초안 보호도 유지한다.
+서버 API, 데이터베이스, 집계·선정 규칙, 서비스 문구 및 글래스 렌더러 변경은 없다.
+
+변경 파일:
+features/monthly_retrospective/presentation/monthly_retrospective_screen.dart
+features/monthly_retrospective/presentation/widgets/monthly_section_layout.dart(추가)
+features/monthly_retrospective/presentation/widgets/monthly_overview_layout.dart(대체·제거)
+features/monthly_retrospective/presentation/widgets/monthly_card_scatter.dart
+features/shell/presentation/app_shell.dart
+각 월간 배치/카드·셸 키보드/라우팅 회귀 테스트
+
+로그: .codex-temp/monthly-review-20261209/
+before.log / focused.log / related.log / route-debug.log / all-tests.log
+analyze-final.log / render.log
+
+5. 현재 검증 및 실제 렌더
+
+최종 월간 회고·셸 입력/라우팅 관련 테스트94개 통과.
+최종 모바일 전체 테스트1,791개 통과, 기존 서버 설정 의존 테스트2개 건너뜀.
+최종 전체 로그: all-tests-final.log(1분56초).
+최종 Flutter 코드 리뷰: f627c178..f01493c6 APPROVE, 수정이 필요한 확인된 문제 없음.
+질문 페이지를 포함한 관련 회귀203개 통과 후 독 겹침/접힘 테스트를 추가했다.
+정적 분석 No issues found.
+실제 제품 위젯·폰트·테마로 네 화면의 시작/마음 남기기 렌더를 확인했다:
+390×844, 790×1240, 1240×790, 740×400.
+렌더 테스트4개 통과, 각 시작/답변 위치의 이미지8장.
+artifacts/monthly-review-20261209/overview-<폭>x<높이>.png
+artifacts/monthly-review-20261209/reflection-<폭>x<높이>.png
+이미지 생성 시안이 아니라 실제 위젯에 테스트 카드/답변 데이터를 넣은 결과다.
+실기기 캡처와 GPU 성능 측정은 아니며 FakeGlass 경로를 사용한다.
+도구: .codex-temp/monthly-review-20261209/render_test.dart
+최종 렌더 로그: render-final.log, 최종 집중 회귀: final-focused.log
+
+6. 커밋
+
+336a6183 fix: 셸 본문에 키보드 표시 상태 전달
+cc63412b fix: 카드 재검증 중 오류 안내 높이 유지
+9b0b261f feat: 월간 회고 구간별 반응형 배치 적용
+f01493c6 test: 회고 입력 완료 후 상세 복귀 검증
+
+7. 설치용 결과물
+
+Android arm64 profile 빌드67.4초 성공,162.7MB(170,654,965 bytes).
+버전1.0.0 / 2026120902, 패키지 com.vinscent.vinscent.
+APK: artifacts/android/monthly-review-2026120902/app-profile.apk
+APK SHA256: FC6127ABFF192A9EA75399BC33EE867DAC00330C906EF018CD65C6CF2076B95B
+소스: f01493c6a67902936bf49de5b6ea3d80626027e7
+설정 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+Flutter 실행 파일 libapp.so/libflutter.so는 arm64-v8a에만 포함된다.
+계속 진행 시 APK 해시·소스 커밋·빌드 설정 일치를 다시 확인했다.
+빌드 로그: .codex-temp/monthly-review-20261209/build.log
+
+USB 디버깅을 승인한 Android 기기 한 대를 연결하고 다음 한 줄을 실행한다.
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+latest-preview.json을 위 APK로 갱신했고 버전·소스·해시 일치를 확인했다.
+2026-12-10 최종 정리 시 ADB에 연결된 기기는 없었다. 기기 연결을 기다리거나 설치하지 않는다.
+이번 작업에서는 서버 배포, 기기 화면 종료 및 컴퓨터 종료를 실행하지 않는다.
