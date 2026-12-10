@@ -555,10 +555,16 @@ class MonthlyRetrospectiveScreenState
       sideBySide: MonthlySectionLayout.canSplit(context, constraints.maxWidth),
       primaryFraction: .58,
       alignTop: true,
-      primary: Column(
-        key: const Key('monthly-conversation-reading'),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: _conversationAnswers(conversation),
+      primary: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            key: const Key('monthly-conversation-reading'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _conversationAnswers(conversation),
+          ),
+        ),
       ),
       secondary: Padding(
         padding: EdgeInsets.only(

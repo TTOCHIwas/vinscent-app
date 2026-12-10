@@ -41,6 +41,19 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
+  testWidgets('큰 세로 태블릿에서도 기존 대화 읽기 폭 제한을 유지한다', (tester) async {
+    await _pump(tester, width: 1200, height: 1600, longAnswers: true);
+    final reading = tester.getRect(
+      find.byKey(const Key('monthly-conversation-reading')),
+    );
+    expect(reading.width, 760);
+    final comment = tester.getRect(
+      find.byKey(const Key('monthly-conversation-comment')),
+    );
+    expect(reading.bottom, lessThan(comment.top));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final count in [0, 24]) {
     testWidgets('카드 유무와 관계없이 가로 회고는 기존 세로 독을 표시한다: $count', (tester) async {
       await _pump(tester, width: 1240, height: 790, galleryCount: count);
