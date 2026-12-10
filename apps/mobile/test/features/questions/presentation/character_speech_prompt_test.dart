@@ -6,8 +6,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_bubble.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_message.dart';
 import 'package:vinscent/features/questions/presentation/widgets/character_speech_prompt.dart';
+import 'package:vinscent/features/characters/presentation/widgets/couple_character_avatar.dart';
 
 void main() {
+  testWidgets('기존 말풍선과 캐릭터를 재사용해 안내 위 캐릭터 아래로 배치한다', (tester) async {
+    const style = TextStyle(fontSize: 18);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 180,
+                child: CharacterSpeechPrompt(
+                  speechText: '기존 안내 문구',
+                  characterSize: 260,
+                  speechTextStyle: style,
+                  speechTextAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final message = find.byType(CharacterSpeechMessage);
+    final avatar = find.byType(CoupleCharacterAvatar);
+    expect(tester.widget<CharacterSpeechMessage>(message).textStyle, style);
+    expect(
+      tester.getRect(message).bottom,
+      lessThan(tester.getRect(avatar).top),
+    );
+    expect(tester.getSize(avatar), const Size.square(180));
+    expect(find.byType(CharacterSpeechBubble), findsNothing);
+    expect(find.text('질문'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('presents prompt speech without a bubble surface', (
     tester,
   ) async {
