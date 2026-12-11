@@ -1,0 +1,115 @@
+최초 카메라 권한 허용 후 시작 복구 — 2026-12-11
+
+1. 원인과 재현
+
+카드 편집 화면 → StoryCardCameraStage.initState → StoryCardCameraController.initialize
+→ camera 0.11.1 CameraController.initialize → CameraX 0.6.30 권한 요청 경로다.
+권한 창의 inactive 이벤트가 진행 요청을 무효화하고 resumed가 새 요청을 시작했다.
+CameraX는 동시 권한 요청을 CameraPermissionsRequestOngoing으로 거부한다.
+이후 원래 요청이 성공해도 앱의 generation 검사에서 오래된 요청으로 폐기돼
+미리보기가 만들어지지 않았다. CameraX dispose는 processCameraProvider.unbindAll을
+호출하므로 새 초기화와 이전 해제가 겹치지 않게 하는 것도 필요했다.
+
+수정 전 지연 권한 응답 + inactive/resumed 재현: 요청 2회, CameraPreview 0개로 실패.
+권한 허용만 있는 대조군은 요청 1회로 정상 표시됐다.
+첫 회귀 묶음 7개 중 6개가 기존 코드에서 실패하고 화면 닫기 사례 1개는 통과했다.
+
+2. 변경 범위
+
+StoryCardCameraController:
+같은 진행 중 초기화 요청은 같은 Future를 반환한다.
+카메라 초기화·해제·dispose를 인스턴스의 작업 큐에서 순서대로 실행한다.
+기존 generation 검사는 유지해 중지되거나 폐기된 요청이 현재 상태를 덮어쓰지 않게 한다.
+deactivate는 상태와 generation을 즉시 갱신하고 얼굴 추적 정리가 끝난 뒤 native 자원을 해제한다.
+실패가 발생해도 다음 정리 작업은 실행되며, 초기화 오류 표시는 기존 방식으로 유지한다.
+
+StoryCardCameraStage:
+최초 초기화 중 inactive는 권한 창에 의한 일시적인 포커스 손실일 수 있어 요청을 유지한다.
+hidden/paused/detached는 실제 중지로 처리한다.
+resumed에서는 실제 중지한 경우만 해제 완료를 기다렸다가 재시작한다.
+권한 거부 응답이 resumed보다 빠른 경우에도 자동 재요청하지 않는다.
+화면이 닫혔거나 다시 비활성화되면 대기 중인 복귀 처리는 시작하지 않는다.
+
+카메라 화질·NV21/bgra8888·전후면 선택·플래시·줌·노출·촬영·프레임·글래스 UI는 유지한다.
+서버/API·저장 데이터·로그인·기존 앱 권한은 수정하지 않는다.
+
+3. 검증
+
+신규 회귀 12개 통과:
+- 권한 대기 중 복귀, 복귀 전 응답 완료, 권한 거부의 두 응답 순서
+- 실제 백그라운드 전환의 두 응답 순서, 지연된 native 해제
+- 빠른 중지/복귀 왕복, 화면을 닫는 두 시점
+- 동일 초기화 Future 병합, 같은 컨트롤러에서 실패 후 재시도
+
+1차 관련 카메라·편집·정책 테스트 123개 통과(직접 컨트롤러 2개 추가 전).
+정적 분석 No issues found.
+로그: .codex-temp/camera-first-permission-20261211/
+before-fix.log / denial-order-before.log / regression-final.log / related-final.log
+
+4. 실제 기기 검증
+
+기존 앱의 설치·권한을 초기화하지 않고 별도 com.vinscent.vinscent.motiontest APK로 확인한다.
+APK를 먼저 빌드하고 실제 패키지 ID 확인 뒤 --use-application-binary로 실행한다.
+scripts/verify_android_dock.ps1에 Target/Driver 인자를 추가했으며 기존 기본값과 보호 검사는 유지한다.
+
+첫 실기기 실행에서는 최초 권한 창을 표시하고 ‘앱 사용 중에만 허용’을 선택했다.
+inactive → resumed를 실제로 기록했고, 같은 화면에서 CameraPreview 초기화와
+CameraX 세션 OPENED를 확인했다. 기존 앱 설치 식별 정보 전후 비교도 통과했다.
+기존 앱 버전 2026121101, UID 10252, firstInstallTime 2026-12-11 10:58:38 유지.
+측정 22,225ms에는 수동 권한 허용 대기 시간이 포함되므로 카메라 초기화 지연값으로 쓰지 않는다.
+초기 실행 로그 native-test.log / 결과 device-result.json.
+화면 캡처는 검증용으로 보관하며 밝기나 화면 이미지 내용만으로 프레임 도착을 판정하지 않는다.
+
+최종 전체 모바일 테스트 1,815개 통과, 기존 설정 의존 테스트 2개 건너뜀(3분11초).
+최종 정적 분석 No issues found, 변경 Dart 파일 형식 검사 통과.
+Flutter 리뷰의 테스트 import 누락 지적을 수정했고 최종 APPROVE를 받았다.
+
+최종 실기기 검증(native-final.log): 실제 카메라 스트림의 첫 CameraImage를 수신했다.
+프레임 크기 1920×1080, planes 비어 있지 않음. CameraPreview initialized, hasError=false.
+inactive → resumed 기록, 같은 촬영 화면에서 성공. 전체 실기기 테스트 PASS.
+device-result-final.json에 프레임 크기와 생명주기 기록을 저장했다.
+측정 4,515ms도 권한 처리 대기가 포함된 전체 검사 시간이며, 초기화 지연 성능 측정은 아니다.
+검증 전후 기존 앱 설치 식별 비교 통과. 일반 앱 삭제·권한 초기화는 실행하지 않았다.
+일반 앱 실행 복귀 Status: ok, 설치 버전 2026121101 유지.
+
+5. 커밋과 범위
+
+eec235a1 fix: 최초 권한 허용 뒤 카메라 시작 복구
+a2903511 test: 최초 권한 카메라 프레임 검증 추가
+
+수정 파일:
+apps/mobile/lib/features/story_loops/presentation/widgets/story_card_camera_controller.dart
+apps/mobile/lib/features/story_loops/presentation/widgets/story_card_camera_stage.dart
+apps/mobile/test/features/story_loops/presentation/widgets/story_card_camera_stage_test.dart
+apps/mobile/integration_test/camera_first_permission_test.dart
+scripts/verify_android_dock.ps1
+
+기존 한계: 서로 다른 촬영 Stage 인스턴스 사이의 전역 CameraX 소유권은 이번에 재설계하지 않았다.
+리뷰에서 서로 다른 인스턴스의 늦은 해제가 공유 CameraX 자원에 영향을 줄 수 있는 기존 구조를
+확인했다. 이 작업은 최초 권한 및 같은 Stage의 복귀·종료 경합 해결이며 전역 동시 사용 해결은 아니다.
+
+실기기 재검증은 일반 앱 APK를 사용하지 않는다. 전용 APK를 먼저 빌드한다.
+apps/mobile/flutterw.cmd build apk --profile --no-pub --target integration_test/camera_first_permission_test.dart --target-platform android-arm64
+그다음 패키지 검사를 거치는 실행기로 검증한다.
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify_android_dock.ps1 -ApkPath apps/mobile/build/app/outputs/flutter-apk/app-profile.apk -Serial <기기ID> -Target integration_test/camera_first_permission_test.dart
+
+사용자가 편집한 rebuild_ai_memories_for_memory_v6.sql은 변경·스테이징하지 않았다.
+SHA256: 4ACC5D8B9D71B6DD32BBE0ABAC239341A203AE503C1D45592649A4D6895F6EAF
+
+6. 설치용 APK
+
+일반 앱 profile 빌드 82.1초 성공, 170,654,965 bytes.
+버전 1.0.0 / 2026121102, com.vinscent.vinscent.
+앱과 Flutter engine 실행 파일은 arm64-v8a에만 포함한다.
+APK: artifacts/android/camera-permission-2026121102/app-profile.apk
+SHA256: 928F6D7D31C3015A15E24359FA3B3E3BF56F4C2B68058EC8B85A28AD30365DB5
+소스: a290351153df8e601e21cfddea14eff448111a9c
+설정 SHA256: 33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D
+이전 검증 설정을 그대로 사용했고 .env는 사용하지 않았다.
+latest-preview.json 갱신, 설치 스크립트 -CheckOnly 성공.
+기기에 수정된 일반 앱은 자동 설치하지 않았다.
+
+기기 연결과 USB 디버깅 승인 뒤 아래 한 줄로 기존 앱을 업데이트한다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+이번 작업에서 컴퓨터 종료나 기기 화면 종료는 실행하지 않았다.
