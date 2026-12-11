@@ -118,6 +118,8 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   bool _isPinching = false;
   StoryCardCameraFraming? _framing;
   Rect? _previewRect;
+  Future<void>? _cameraDeactivation;
+  bool _resumeAfterDeactivation = false;
 
   @override
   void initState() {
@@ -188,9 +190,15 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive) {
       _hideFocusOverlay();
+      // A permission dialog temporarily removes focus during initialization.
+      if (!_camera.isInitializing) unawaited(_deactivateCamera());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _hideFocusOverlay();
       unawaited(_deactivateCamera());
     } else if (state == AppLifecycleState.resumed) {
-      unawaited(_camera.initialize());
+      unawaited(_resumeCamera());
     }
   }
 
@@ -327,9 +335,24 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     }
   }
 
-  Future<void> _deactivateCamera() async {
-    await _stopFaceTracking();
-    await _camera.deactivate();
+  Future<void> _deactivateCamera() {
+    _resumeAfterDeactivation = true;
+    return _cameraDeactivation ??= _camera
+        .deactivate(beforeDispose: _stopFaceTracking())
+        .whenComplete(() => _cameraDeactivation = null);
+  }
+
+  Future<void> _resumeCamera() async {
+    await _cameraDeactivation;
+    if (!mounted ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        !_resumeAfterDeactivation ||
+        _camera.controller != null ||
+        _camera.isInitializing) {
+      return;
+    }
+    _resumeAfterDeactivation = false;
+    await _camera.initialize();
   }
 
   Future<void> _startFaceTracking() async {

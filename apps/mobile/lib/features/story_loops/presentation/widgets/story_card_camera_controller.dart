@@ -19,6 +19,11 @@ class StoryCardCameraController extends ChangeNotifier {
   FlashMode _flashMode = FlashMode.off;
   bool _isDisposed = false;
   int _generation = 0;
+  Future<void> _cameraOperations = Future<void>.value();
+  Future<void>? _initialization;
+  int _initializationGeneration = 0;
+  String? _initializationCameraName;
+  bool _initializationIsSwitching = false;
   int _pointerCount = 0;
   double _minimumZoom = 1;
   double _maximumZoom = 1;
@@ -38,6 +43,7 @@ class StoryCardCameraController extends ChangeNotifier {
   CameraController? get controller => _controller;
   Object? get error => _error;
   bool get isSwitching => _isSwitching;
+  bool get isInitializing => _initialization != null;
   bool get isChangingFlash => _isChangingFlash;
   bool get isFlashSupported => _isFlashSupported;
   FlashMode get flashMode => _flashMode;
@@ -74,8 +80,45 @@ class StoryCardCameraController extends ChangeNotifier {
   Future<void> initialize({
     String? preferredCameraName,
     bool isSwitching = false,
-  }) async {
+  }) {
+    if (_isDisposed) return Future<void>.value();
+    final pending = _initialization;
+    if (pending != null &&
+        _isCurrentGeneration(_initializationGeneration) &&
+        preferredCameraName == _initializationCameraName &&
+        isSwitching == _initializationIsSwitching) {
+      return pending;
+    }
     final generation = ++_generation;
+    _initializationGeneration = generation;
+    _initializationCameraName = preferredCameraName;
+    _initializationIsSwitching = isSwitching;
+    _isSwitching = isSwitching;
+    late final Future<void> initialization;
+    initialization = _enqueueCameraOperation(() async {
+      try {
+        if (_isCurrentGeneration(generation)) {
+          await _initialize(
+            generation,
+            preferredCameraName: preferredCameraName,
+            isSwitching: isSwitching,
+          );
+        }
+      } finally {
+        if (identical(_initialization, initialization)) {
+          _initialization = null;
+        }
+      }
+    });
+    _initialization = initialization;
+    return initialization;
+  }
+
+  Future<void> _initialize(
+    int generation, {
+    String? preferredCameraName,
+    required bool isSwitching,
+  }) async {
     final previousController = _controller;
     _cancelDeferredControls();
     _controller = null;
@@ -95,6 +138,7 @@ class StoryCardCameraController extends ChangeNotifier {
       notifyListeners();
     }
     await _disposeController(previousController);
+    if (!_isCurrentGeneration(generation)) return;
 
     CameraController? nextController;
     try {
@@ -182,7 +226,7 @@ class StoryCardCameraController extends ChangeNotifier {
     }
   }
 
-  Future<void> deactivate() async {
+  Future<void> deactivate({Future<void>? beforeDispose}) {
     _generation += 1;
     final currentController = _controller;
     _cancelDeferredControls();
@@ -201,7 +245,27 @@ class StoryCardCameraController extends ChangeNotifier {
     if (!_isDisposed && currentController != null) {
       notifyListeners();
     }
-    await _disposeController(currentController);
+    return _enqueueCameraOperation(() async {
+      try {
+        await beforeDispose;
+      } finally {
+        await _disposeController(currentController);
+      }
+    });
+  }
+
+  Future<void> _enqueueCameraOperation(Future<void> Function() operation) {
+    final previous = _cameraOperations;
+    final completed = Completer<void>();
+    _cameraOperations = completed.future;
+    return () async {
+      await previous;
+      try {
+        await operation();
+      } finally {
+        completed.complete();
+      }
+    }();
   }
 
   Future<void> switchCamera() async {
@@ -476,8 +540,11 @@ class StoryCardCameraController extends ChangeNotifier {
     _cancelDeferredControls();
     _pendingZoom = null;
     _pendingExposureOffset = null;
-    unawaited(_disposeController(_controller));
+    final currentController = _controller;
     _controller = null;
+    unawaited(
+      _enqueueCameraOperation(() => _disposeController(currentController)),
+    );
     super.dispose();
   }
 }

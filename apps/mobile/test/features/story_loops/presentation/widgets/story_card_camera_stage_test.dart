@@ -21,6 +21,7 @@ import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
 import 'package:vinscent/features/story_loops/data/story_card_camera_preference_store.dart';
 import 'package:vinscent/features/story_loops/data/story_card_type.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_stage.dart';
+import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_controller.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_camera_layout.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_type_icon.dart';
 
@@ -615,6 +616,235 @@ void main() {
     ]);
   });
 
+  group('카메라 초기화 순서', () {
+    testWidgets('진행 중인 동일 초기화 요청은 같은 완료를 기다린다', (tester) async {
+      final controller = StoryCardCameraController();
+      cameraPlatform.permissionGate = Completer<void>();
+      final first = controller.initialize();
+      await tester.pump();
+      final second = controller.initialize();
+      expect(identical(first, second), isTrue);
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      await Future.wait([first, second]);
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(controller.controller?.value.isInitialized, isTrue);
+      expect(controller.isInitializing, isFalse);
+      controller.dispose();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('실패한 초기화 이후에도 같은 컨트롤러에서 다시 시작한다', (tester) async {
+      final controller = StoryCardCameraController();
+      cameraPlatform.denyPermission = true;
+      final denied = controller.initialize();
+      await tester.pumpAndSettle();
+      await denied;
+      expect(controller.error, isA<CameraException>());
+      expect(controller.isInitializing, isFalse);
+
+      cameraPlatform.denyPermission = false;
+      final allowed = controller.initialize();
+      await tester.pumpAndSettle();
+      await allowed;
+      expect(controller.error, isNull);
+      expect(controller.controller?.value.isInitialized, isTrue);
+      controller.dispose();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('권한 대기 중 복귀해도 요청 하나로 미리보기를 연다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      expect(cameraPlatform.createdCameras, [_FakeCameraPlatform.backCamera]);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(cameraPlatform.createdCameras.length, 1);
+
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(CameraPreview), findsOneWidget);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+      expect(cameraPlatform.disposedCameraIds, isEmpty);
+    });
+
+    testWidgets('복귀 직전 권한 응답이 와도 완성된 카메라를 유지한다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+      expect(find.byType(CameraPreview), findsOneWidget);
+    });
+
+    testWidgets('권한 거부는 자동 재요청하지 않고 다음 진입에서 회복한다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      cameraPlatform.denyPermission = true;
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(find.byType(CameraPreview), findsNothing);
+      expect(find.textContaining('카메라를 사용할 수 없어요.'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      cameraPlatform.denyPermission = false;
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 2);
+      expect(find.byType(CameraPreview), findsOneWidget);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+    });
+
+    testWidgets('복귀 직전 권한이 거부돼도 자동 재요청하지 않는다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      cameraPlatform.denyPermission = true;
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(find.byType(CameraPreview), findsNothing);
+      expect(find.textContaining('카메라를 사용할 수 없어요.'), findsOneWidget);
+    });
+
+    testWidgets('백그라운드에서 권한 응답이 와도 복귀 전까지 열지 않는다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(cameraPlatform.isPreviewBound, isFalse);
+      expect(find.byType(CameraPreview), findsNothing);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 2);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+      expect(find.byType(CameraPreview), findsOneWidget);
+    });
+
+    testWidgets('권한 대기 중 실제 백그라운드 전환은 정리 후 재시작한다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(cameraPlatform.createdCameras.length, 1);
+
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 2);
+      expect(cameraPlatform.disposedCameraIds, [1]);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+      expect(find.byType(CameraPreview), findsOneWidget);
+    });
+
+    testWidgets('카메라 해제가 끝나기 전에 새 카메라를 만들지 않는다', (tester) async {
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      cameraPlatform.disposeGate = Completer<void>();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(cameraPlatform.createdCameras.length, 1);
+
+      cameraPlatform.disposeGate!.complete();
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 2);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+      expect(find.byType(CameraPreview), findsOneWidget);
+    });
+
+    testWidgets('중지 중 빠른 왕복은 마지막 복귀에 한 번만 시작한다', (tester) async {
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      cameraPlatform.disposeGate = Completer<void>();
+      for (var i = 0; i < 3; i++) {
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+      }
+      expect(cameraPlatform.createdCameras.length, 1);
+      cameraPlatform.disposeGate!.complete();
+      await tester.pumpAndSettle();
+      expect(cameraPlatform.createdCameras.length, 2);
+      expect(cameraPlatform.isPreviewBound, isTrue);
+    });
+
+    testWidgets('복귀 대기 중 화면을 닫으면 재시작하지 않는다', (tester) async {
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      cameraPlatform.disposeGate = Completer<void>();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      cameraPlatform.disposeGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(cameraPlatform.isPreviewBound, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('권한 응답 전에 화면을 닫으면 카메라를 남기지 않는다', (tester) async {
+      cameraPlatform.permissionGate = Completer<void>();
+      await tester.pumpWidget(_subject());
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      cameraPlatform.permissionGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(cameraPlatform.createdCameras.length, 1);
+      expect(cameraPlatform.disposedCameraIds, [1]);
+      expect(cameraPlatform.isPreviewBound, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   for (final size in [
     const Size(320, 640),
     const Size(390, 844),
@@ -944,6 +1174,11 @@ class _FakeCameraPlatform extends CameraPlatform {
     sensorOrientation: 270,
   );
 
+  Completer<void>? permissionGate;
+  Completer<void>? disposeGate;
+  bool _permissionPending = false;
+  bool denyPermission = false;
+  bool isPreviewBound = false;
   final createdCameras = <CameraDescription>[];
   final requestedResolutions = <ResolutionPreset?>[];
   XFile? captureFile;
@@ -979,6 +1214,9 @@ class _FakeCameraPlatform extends CameraPlatform {
   }
 
   void close() {
+    for (final gate in [permissionGate, disposeGate]) {
+      if (gate != null && !gate.isCompleted) gate.complete();
+    }
     unawaited(_imageStream.close());
   }
 
@@ -1006,7 +1244,22 @@ class _FakeCameraPlatform extends CameraPlatform {
   }) async {
     createdCameras.add(cameraDescription);
     requestedResolutions.add(resolutionPreset);
-    return _nextCameraId++;
+    if (_permissionPending) {
+      throw CameraException(
+        'CameraPermissionsRequestOngoing',
+        'Another request is ongoing and multiple requests cannot be handled at once.',
+      );
+    }
+    final cameraId = _nextCameraId++;
+    if (cameraId == 1 && permissionGate != null) {
+      _permissionPending = true;
+      await permissionGate!.future;
+      _permissionPending = false;
+    }
+    if (denyPermission) {
+      throw CameraException('CameraAccessDenied', 'Camera permission denied.');
+    }
+    return cameraId;
   }
 
   @override
@@ -1015,6 +1268,7 @@ class _FakeCameraPlatform extends CameraPlatform {
     ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown,
   }) async {
     requestedImageFormats.add(imageFormatGroup);
+    isPreviewBound = true;
   }
 
   @override
@@ -1091,7 +1345,9 @@ class _FakeCameraPlatform extends CameraPlatform {
 
   @override
   Future<void> dispose(int cameraId) async {
+    if (cameraId >= 0) await disposeGate?.future;
     disposedCameraIds.add(cameraId);
+    isPreviewBound = false;
   }
 
   @override
