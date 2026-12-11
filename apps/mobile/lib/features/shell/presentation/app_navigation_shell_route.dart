@@ -1,5 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show MaterialPage;
 import 'package:go_router/go_router.dart';
 
 import 'app_shell.dart';
@@ -33,11 +35,8 @@ ShellRoute buildAppNavigationShellRoute({
     routes: [
       StatefulShellRoute.indexedStack(
         key: branchKey,
-        pageBuilder: (context, state, shell) => CupertinoPage<void>(
-          key: state.pageKey,
-          canPop: false,
-          child: shell,
-        ),
+        pageBuilder: (context, state, shell) =>
+            MaterialPage<void>(key: state.pageKey, canPop: false, child: shell),
         branches: branches,
       ),
       ...routes,

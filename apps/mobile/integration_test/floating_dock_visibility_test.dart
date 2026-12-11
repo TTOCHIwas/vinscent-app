@@ -110,6 +110,18 @@ Future<void> _expectVisibleDock(
   final image = (await codec.getNextFrame()).image;
   try {
     final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    final backgroundPixel =
+        ((100 * tester.view.devicePixelRatio).round() * image.width +
+            (100 * tester.view.devicePixelRatio).round()) *
+        4;
+    expect(
+      [
+        for (var channel = 0; channel < 3; channel++)
+          data.getUint8(backgroundPixel + channel),
+      ],
+      [255, 255, 255],
+      reason: '$name: 일반 페이지의 흰 바탕이 회색으로 변하면 안 된다',
+    );
     for (final icon in [
       Icons.home_rounded,
       Icons.calendar_today_rounded,
