@@ -13,7 +13,7 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ca
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('실제 컷아웃 휴대폰에서 모든 촬영 프레임은 최대 크기·중앙 유지', (tester) async {
+  testWidgets('실제 컷아웃 휴대폰의 모든 촬영 프레임은 8dp 여백·비율·중앙 유지', (tester) async {
     try {
       await tester.pumpWidget(
         AppOrientationPolicy(
@@ -45,7 +45,7 @@ void main() {
         ),
         isTrue,
       );
-      final safe = media.padding.deflateRect(tester.getRect(stage));
+      final safe = media.padding.deflateRect(tester.getRect(stage)).deflate(8);
       for (final type in StoryCardType.editorOrder) {
         await tester.tap(find.byKey(const ValueKey('story-card-type-tool')));
         await tester.pump(const Duration(milliseconds: 500));
@@ -70,7 +70,8 @@ void main() {
         expect(frame.width, closeTo(width, .001));
         expect(frame.height, closeTo(width / ratio, .001));
         debugPrint(
-          'CUTOUT_FRAME_VERIFIED: ${type.name} safe=$safe frame=$frame',
+          'CUTOUT_FRAME_VERIFIED: ${type.name} '
+          'x=${frame.left} y=${frame.top} width=${frame.width} height=${frame.height}',
         );
         await tester.tap(find.byKey(const ValueKey('story-card-camera-close')));
         await tester.pump(const Duration(milliseconds: 500));
