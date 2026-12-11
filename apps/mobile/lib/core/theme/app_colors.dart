@@ -38,6 +38,7 @@ abstract final class AppColors {
   static const shellBottomBarIconIdle = Color(0xFFBFBFBF);
   static const shellBottomBarIconSelected = Color(0xFF000000);
 
+  static const settingsBackground = Color(0xFFF5F5F7);
   static const settingsSurface = Color(0xFFFFFFFF);
   static const settingsDivider = Color(0xFFE2E2E7);
   static const settingsIconBackground = Color(0xFFE7E7EC);

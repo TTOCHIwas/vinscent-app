@@ -13,12 +13,14 @@ class AppPageLayout extends StatelessWidget {
     required this.child,
     this.bodyPadding = const EdgeInsets.fromLTRB(20, 16, 20, 24),
     this.scrollsBehindDock = false,
+    this.backgroundColor = AppColors.background,
   });
 
   final Widget header;
   final Widget child;
   final EdgeInsetsGeometry bodyPadding;
   final bool scrollsBehindDock;
+  final Color backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,7 @@ class AppPageLayout extends StatelessWidget {
             ?.standaloneBottomClearance ??
         0;
     return ColoredBox(
-      color: AppColors.background,
+      color: backgroundColor,
       child: SafeArea(
         top: false,
         bottom: !scrollsBehindDock,

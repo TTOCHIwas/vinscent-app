@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/layout/app_landscape_list_detail.dart';
 import 'notification_settings_screen.dart';
@@ -27,10 +26,37 @@ class SettingsScreen extends StatelessWidget {
   final PolicyDocumentLinks policyDocumentLinks;
   final PolicyDocumentLauncher policyDocumentLauncher;
 
+  static const _notifications = AppLandscapeEntry(
+    id: 'notifications',
+    title: '알림',
+    detail: SettingsDetailScope(child: NotificationSettingsScreen()),
+  );
+  static const _calendar = AppLandscapeEntry(
+    id: 'calendar',
+    title: '캘린더',
+    detail: SettingsDetailScope(child: CalendarSettingsScreen()),
+  );
+  static const _couple = AppLandscapeEntry(
+    id: 'couple',
+    title: '커플 설정',
+    detail: SettingsDetailScope(child: CoupleSettingsScreen()),
+  );
+  static const _account = AppLandscapeEntry(
+    id: 'account',
+    title: '계정 관리',
+    detail: SettingsDetailScope(child: AccountSettingsScreen()),
+  );
+  static const _blocked = AppLandscapeEntry(
+    id: 'blocked',
+    title: '차단한 사용자',
+    detail: SettingsDetailScope(child: BlockedUsersScreen()),
+  );
+
   @override
   Widget build(BuildContext context) {
     return SettingsPageLayout(
       title: '설정',
+      grouped: true,
       onBackPressed: () {
         if (context.canPop()) {
           context.pop();
@@ -39,154 +65,105 @@ class SettingsScreen extends StatelessWidget {
         context.go('/home');
       },
       child: AppLandscapeListDetail(
-        entries: const [
-          AppLandscapeEntry(
-            id: 'notifications',
-            title: '알림 설정',
-            detail: SettingsDetailScope(child: NotificationSettingsScreen()),
-          ),
-          AppLandscapeEntry(
-            id: 'calendar',
-            title: '캘린더 설정',
-            detail: SettingsDetailScope(child: CalendarSettingsScreen()),
-          ),
-          AppLandscapeEntry(
-            id: 'couple',
-            title: '커플 설정',
-            detail: SettingsDetailScope(child: CoupleSettingsScreen()),
-          ),
-          AppLandscapeEntry(
-            id: 'account',
-            title: '계정 관리',
-            detail: SettingsDetailScope(child: AccountSettingsScreen()),
-          ),
-          AppLandscapeEntry(
-            id: 'blocked',
-            title: '차단한 사용자',
-            detail: SettingsDetailScope(child: BlockedUsersScreen()),
-          ),
-        ],
-        footer: Column(
+        entries: const [_notifications, _calendar, _couple, _account, _blocked],
+        listBuilder: (selectedId, select) =>
+            _menu(context, selectedId: selectedId, select: select),
+        fallback: _menu(context),
+      ),
+    );
+  }
+
+  Widget _menu(
+    BuildContext context, {
+    String? selectedId,
+    ValueChanged<String>? select,
+  }) {
+    Widget detailRow(AppLandscapeEntry entry, IconData icon, {String? route}) {
+      final path = route ?? entry.id;
+      return SettingsNavigationRow(
+        key: select == null
+            ? Key('settings-row-$path')
+            : ValueKey('landscape-entry-${entry.id}'),
+        iconData: icon,
+        title: entry.title,
+        selected: entry.id == selectedId,
+        onTap: () {
+          if (select != null) {
+            select(entry.id);
+          } else {
+            context.push('/settings/$path');
+          }
+        },
+      );
+    }
+
+    return AppPortraitSectionList(
+      spacing: 20,
+      padding: select == null
+          ? ShellFloatingDockScope.pageInsetsOf(context)
+          : const EdgeInsets.only(bottom: 24),
+      children: [
+        SettingsGroup.menu(
+          key: const Key('settings-group-notifications'),
+          label: '앱 설정',
           children: [
-            ListTile(
-              title: const Text('캐릭터 꾸미기'),
+            detailRow(_notifications, LucideIcons.bell),
+            detailRow(_calendar, LucideIcons.calendarDays),
+          ],
+        ),
+        SettingsGroup.menu(
+          key: const Key('settings-group-couple'),
+          label: '커플',
+          children: [
+            SettingsNavigationRow(
+              key: const Key('settings-row-character'),
+              iconData: LucideIcons.palette,
+              title: '캐릭터 꾸미기',
               onTap: () => context.push('/settings/character'),
             ),
-            ListTile(
-              title: const Text('개인정보처리방침'),
+            detailRow(_couple, LucideIcons.heart),
+          ],
+        ),
+        SettingsGroup.menu(
+          key: const Key('settings-group-account'),
+          label: '계정 및 안전',
+          children: [
+            detailRow(_account, LucideIcons.circleUserRound),
+            detailRow(
+              _blocked,
+              LucideIcons.userRoundMinus,
+              route: 'blocked-users',
+            ),
+          ],
+        ),
+        SettingsGroup.menu(
+          key: const Key('settings-group-policy'),
+          label: '서비스 정보',
+          children: [
+            SettingsNavigationRow(
+              key: const Key('settings-row-privacy'),
+              iconData: LucideIcons.shieldCheck,
+              title: '개인정보처리방침',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.privacy),
             ),
-            ListTile(
-              title: const Text('서비스 이용약관'),
+            SettingsNavigationRow(
+              key: const Key('settings-row-terms'),
+              iconData: LucideIcons.fileText,
+              title: '서비스 이용약관',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.terms),
             ),
-            ListTile(
-              title: const Text('고객지원'),
+            SettingsNavigationRow(
+              key: const Key('settings-row-support'),
+              iconData: LucideIcons.headset,
+              title: '고객지원',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.support),
             ),
           ],
         ),
-        fallback: AppPortraitSectionList(
-          padding: ShellFloatingDockScope.pageInsetsOf(context),
-          children: [
-            SettingsGroup(
-              key: const Key('settings-group-notifications'),
-              label: '알림',
-              dividerIndent: 58,
-              children: [
-                SettingsNavigationRow(
-                  key: const Key('settings-row-notifications'),
-                  icon: AppIcons.alarm,
-                  title: '알림 설정',
-                  onTap: () => context.push('/settings/notifications'),
-                ),
-                SettingsNavigationRow(
-                  key: const Key('settings-row-calendar'),
-                  icon: AppIcons.calendar,
-                  title: '캘린더 설정',
-                  onTap: () => context.push('/settings/calendar'),
-                ),
-              ],
-            ),
-            SettingsGroup(
-              key: const Key('settings-group-couple'),
-              label: '커플',
-              dividerIndent: 58,
-              children: [
-                SettingsNavigationRow(
-                  key: const Key('settings-row-character'),
-                  icon: AppIcons.user,
-                  title: '캐릭터 꾸미기',
-                  onTap: () => context.push('/settings/character'),
-                ),
-                SettingsNavigationRow(
-                  key: const Key('settings-row-couple'),
-                  icon: AppIcons.heart,
-                  title: '커플 설정',
-                  onTap: () => context.push('/settings/couple'),
-                ),
-              ],
-            ),
-            SettingsGroup(
-              key: const Key('settings-group-safety'),
-              label: '안전',
-              dividerIndent: 58,
-              children: [
-                SettingsNavigationRow(
-                  key: const Key('settings-row-blocked-users'),
-                  icon: AppIcons.user,
-                  title: '차단한 사용자',
-                  onTap: () => context.push('/settings/blocked-users'),
-                ),
-              ],
-            ),
-            SettingsGroup(
-              key: const Key('settings-group-account'),
-              label: '계정',
-              dividerIndent: 58,
-              children: [
-                SettingsNavigationRow(
-                  key: const Key('settings-row-account'),
-                  icon: AppIcons.user,
-                  title: '계정 관리',
-                  onTap: () => context.push('/settings/account'),
-                ),
-              ],
-            ),
-            SettingsGroup(
-              key: const Key('settings-group-policy'),
-              label: '서비스 정보',
-              dividerIndent: 58,
-              children: [
-                SettingsNavigationRow(
-                  key: const Key('settings-row-privacy'),
-                  iconData: LucideIcons.shieldCheck,
-                  title: '개인정보처리방침',
-                  onTap: () =>
-                      _openPolicyDocument(context, policyDocumentLinks.privacy),
-                ),
-                SettingsNavigationRow(
-                  key: const Key('settings-row-terms'),
-                  iconData: LucideIcons.fileText,
-                  title: '서비스 이용약관',
-                  onTap: () =>
-                      _openPolicyDocument(context, policyDocumentLinks.terms),
-                ),
-                SettingsNavigationRow(
-                  key: const Key('settings-row-support'),
-                  iconData: LucideIcons.lifeBuoy,
-                  title: '고객지원',
-                  onTap: () =>
-                      _openPolicyDocument(context, policyDocumentLinks.support),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 

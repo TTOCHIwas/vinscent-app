@@ -11,11 +11,19 @@ class SettingsGroup extends StatelessWidget {
     required this.children,
     this.label,
     this.dividerIndent = 16,
-  });
+  }) : _menu = false;
+
+  const SettingsGroup.menu({
+    super.key,
+    required this.label,
+    required this.children,
+  }) : dividerIndent = 58,
+       _menu = true;
 
   final String? label;
   final List<Widget> children;
   final double dividerIndent;
+  final bool _menu;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +43,7 @@ class SettingsGroup extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(_menu ? 18 : 8),
           child: Material(
             color: AppColors.settingsSurface,
             child: Column(
@@ -45,8 +53,8 @@ class SettingsGroup extends StatelessWidget {
                   children[index],
                   if (index < children.length - 1)
                     Divider(
-                      height: 1,
-                      thickness: 1,
+                      height: _menu ? .5 : 1,
+                      thickness: _menu ? .5 : 1,
                       indent: dividerIndent,
                       color: AppColors.settingsDivider,
                     ),
@@ -67,6 +75,7 @@ class SettingsNavigationRow extends StatelessWidget {
     required this.onTap,
     this.icon,
     this.iconData,
+    this.selected = false,
   }) : assert(
          (icon == null) != (iconData == null),
          'Provide exactly one icon source.',
@@ -74,6 +83,7 @@ class SettingsNavigationRow extends StatelessWidget {
 
   final String? icon;
   final IconData? iconData;
+  final bool selected;
   final String title;
   final VoidCallback onTap;
 
@@ -81,35 +91,39 @@ class SettingsNavigationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        splashColor: AppColors.settingsPressed,
-        highlightColor: AppColors.settingsPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.settingsIconBackground,
-                    borderRadius: BorderRadius.circular(6),
+      selected: selected ? true : null,
+      child: Ink(
+        color: selected ? AppColors.settingsPressed : null,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: AppColors.settingsPressed,
+          highlightColor: AppColors.settingsPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 54),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.settingsIconBackground,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: _buildIcon(),
                   ),
-                  child: _buildIcon(),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(title, style: AppTextStyles.homeBody)),
-                const SizedBox(width: 8),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 24,
-                  color: AppColors.textMuted,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(title, style: AppTextStyles.homeBody)),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 24,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

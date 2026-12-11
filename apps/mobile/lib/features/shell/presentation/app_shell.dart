@@ -152,7 +152,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: widget.location == '/settings'
+            ? AppColors.settingsBackground
+            : AppColors.background,
         extendBody: showBottomBar && !useFloatingDock,
         body: LayoutBuilder(
           builder: (context, constraints) {
