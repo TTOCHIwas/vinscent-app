@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import 'app_glass_capture.dart';
+
 enum AppGlassMaterial { regular, clear }
 
 class AppGlassSurface extends StatelessWidget {
@@ -60,7 +62,7 @@ class AppGlassSurface extends StatelessWidget {
         ),
       );
       surface = ImageFilter.isShaderFilterSupported
-          ? LiquidGlassCapture(child: layer)
+          ? AppGlassCapture(child: layer)
           : layer;
     }
     if (clipChild) return surface;
