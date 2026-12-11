@@ -1,0 +1,92 @@
+공통 플로팅 독과 화면 전환 정리 — 2026-12-11
+
+1. 원인
+
+기존 router.dart는 홈·달력·AI의 StatefulShellRoute와 월간 리뷰·설정의
+ShellRoute에서 각각 AppShell을 만들었다. AI에서 월간 리뷰를 push하면
+본문과 함께 새 독·글래스가 생성됐다. 경로별 숨김 조건 때문에 지난 질문,
+기억, 녹음 목록, 설정에서도 탐색 UI가 사라졌다.
+
+실제 앱 라우터의 수정 전 재현에서 AI → 월간 리뷰는
+독 Element 동일=false, 글래스 Element 동일=false, 위치 동일=true였다.
+AI 루트에만 별도로 AppTrailingNavigation 뒤로가기도 있었다.
+
+2. 변경
+
+buildAppNavigationShellRoute가 일반 페이지를 감싸는 ShellRoute를 하나 만들고,
+그 내부에 탭의 StatefulShellRoute와 월간 리뷰·설정을 배치한다.
+본문 Navigator가 전환되고 바깥 AppShell과 독은 유지된다.
+실제 라우팅 이력을 순회해 월간 리뷰에서도 진입한 탭 선택을 유지한다.
+직접 진입한 월간 리뷰의 기본 탭은 AI, 설정은 홈이다.
+
+홈·달력·AI 루트는 화면에 뒤로가기를 표시하지 않는다.
+일반 상세 페이지의 가로 뒤로가기는 기존 독 바로 위에 표시한다.
+매우 짧은 화면·키보드·접힘 경계는 기존 공통 안전 배치 규칙을 사용한다.
+키보드가 열리면 가로·세로 모두 독을 숨기되 Offstage로 인스턴스를 유지한다.
+뒤로가기 앵커가 추가·제거돼도 본문은 같은 KeyedSubtree를 사용한다.
+
+답변 편집·녹음 그림 편집·캐릭터 편집은 root Navigator의 독립 작업 페이지로
+열린다. 기존 카드 편집과 일정 작성 시트도 root Navigator를 사용한다.
+작업을 닫으면 아래의 일반 페이지와 독으로 돌아온다.
+
+독을 새로 표시하는 목록의 끝 여백은 공통 AppScrollInsets에서 계산한다.
+설정 목록, AI 질문 기록·기억, 녹음 목록과 가로 목록/상세의 마스터 목록이
+이를 스크롤 콘텐츠의 padding으로 사용한다. 화면 폭이나 목록 뷰포트 높이는
+줄이지 않는다. 기존 AppPageLayout의 바깥 여백은 변경하지 않았다.
+740×400 알림 설정에서 마지막 Switch 중심이 독 안에 남는 회귀를 확인했고,
+수정 후 ensureVisible로 독 위로 올려 실제 터치 가능한지 검사했다.
+scroll-insets-red.log는 실패, scroll-insets-green.log는 통과했다.
+
+3. 유지한 동작
+
+글래스의 색상·왜곡·테두리·GPU 캡처 구현과 탭 아이콘은 변경하지 않았다.
+기존 독의 세로/가로 방향, 오른쪽 하단 배치, 접힘 경계 회피를 유지한다.
+세로 캘린더 확장 시 빠른 일정 입력을 위해 독을 내리는 동작도 유지한다.
+숨김 알림에 출처 경로를 포함해 월간 리뷰 안의 캘린더를 펼치고 접어도
+메인 캘린더의 독 숨김 상태를 덮어쓰지 않게 했다. 해당 왕복 경로의
+회귀 테스트는 수정 전 독 top=510으로 실패했고 수정 뒤 통과했다.
+기존 URL·이전 URL 리다이렉트·날짜 파라미터·초안 이탈 확인·시스템 뒤로가기,
+홈에서 두 번 뒤로가기를 눌러 종료하는 규칙을 유지한다.
+서버·데이터·로그인·권한·사용자가 수정한 SQL은 변경하지 않았다.
+
+4. 검증 방식
+
+실제 VinscentApp 라우터로 일반 페이지 이동 중 독과 AppGlassSurface Element,
+위치, 출발 탭 선택, 원래 CalendarScreen과 날짜 복원을 검사한다.
+답변 작업을 닫은 뒤 원래 상세 화면과 독 인스턴스 복원도 검사한다.
+키보드에서는 독의 숨김과 동일 인스턴스 복원을 함께 검사한다.
+
+GPU 픽셀 검증용 floating_dock_visibility_test.dart도 실제 앱과 같은
+buildAppNavigationShellRoute를 사용하도록 변경했다.
+이번 작업 중 ADB 연결 기기가 없어 실기기 GPU 검증은 실행하지 않았다.
+일반 앱 자동 설치·제거·데이터 초기화·기기/컴퓨터 종료는 실행하지 않는다.
+
+검증 로그: .codex-temp/persistent-shell-20261211/
+전체 테스트 1,821개 통과, 기존 Supabase 테스트 설정 조건 2개 건너뜀.
+정적 분석 No issues found. Android profile 최종 빌드 성공(136.7초).
+full-tests-release.log / analyze-scroll-insets.log / build-release.log.
+
+설치 산출물: artifacts/android/persistent-navigation-2026121103/app-profile.apk
+패키지 com.vinscent.vinscent, 버전 1.0.0/2026121103, 170,654,969바이트.
+SHA256 5D5CAA9461217C0BB37B16E330DC795372DE7CF7B2FEE1F6F3644D5AB6F5919D
+libapp.so와 libflutter.so의 지원 ABI는 arm64-v8a다.
+일부 플러그인 라이브러리 때문에 aapt native-code에는 다른 ABI도 표시되지만
+Flutter 실행 파일 기준으로 arm64-v8a 기기에만 설치하도록 매니페스트를 기록한다.
+기존 app-defines.json의 SHA256은
+33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D로 확인했다.
+최종 Flutter 리뷰 APPROVE, CRITICAL/HIGH 0건. Dart 형식 검사도 통과했다.
+APK 소스 커밋 b51eed77b2a69766f7583e87ed656c1b436e2085.
+
+구현·회귀 커밋:
+bbd67da7 fix: 일반 페이지 플로팅 독 유지
+c472b005 fix: 탐색 목록 끝 조작부 가림 방지
+b51eed77 test: 공통 독 유지와 화면 복귀 검증
+
+5. 수동 설치
+
+기기를 연결한 뒤 다음 명령 하나를 실행한다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+검증 전용 앱은 APK를 먼저 빌드하고 motiontest 패키지를 확인한 뒤
+scripts/verify_android_dock.ps1로 실행한다. 일반 앱 APK를 flutter drive의
+빌드 결과나 종료 시 제거 대상으로 사용하지 않는다.
