@@ -9,6 +9,7 @@ import 'app/app.dart';
 import 'app/app_bootstrap_gate.dart';
 import 'core/bootstrap/app_bootstrap.dart';
 import 'core/presentation/widgets/app_glass_surface.dart';
+import 'core/presentation/layout/app_orientation_policy.dart';
 import 'features/auth/application/auth_sign_out_cleanup_provider.dart';
 import 'features/home_widgets/application/widget_recording_upload_dispatcher.dart';
 import 'features/home_widgets/application/home_widget_recording_background_handler.dart';
@@ -25,17 +26,19 @@ void main() {
   );
 
   runApp(
-    AppBootstrapGate(
-      initialize: AppBootstrap.initialize,
-      child: ProviderScope(
-        overrides: [
-          authSignOutCleanupProvider.overrideWith((ref) {
-            return PushTokenAuthSignOutCleanup(
-              ref.watch(pushTokenRepositoryProvider),
-            );
-          }),
-        ],
-        child: const VinscentApp(),
+    AppOrientationPolicy(
+      child: AppBootstrapGate(
+        initialize: AppBootstrap.initialize,
+        child: ProviderScope(
+          overrides: [
+            authSignOutCleanupProvider.overrideWith((ref) {
+              return PushTokenAuthSignOutCleanup(
+                ref.watch(pushTokenRepositoryProvider),
+              );
+            }),
+          ],
+          child: const VinscentApp(),
+        ),
       ),
     ),
   );
