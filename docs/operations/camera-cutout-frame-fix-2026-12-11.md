@@ -73,3 +73,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install
 
 - b2527f40 fix: 컷아웃 기기 촬영 프레임 중앙 정렬
 - 8b3cea30 test: 컷아웃 실기기 촬영 프레임 검증
+
+## 후속 조정: 촬영 프레임 8dp 여백
+
+프레임이 화면 끝에 닿으면 중앙 정렬된 1dp 테두리의 절반이 잘리는 현상이 있었다.
+안전 영역과 실제 분할 영역의 교집합에서 사방 8dp를 확보한 뒤,
+카드 비율을 유지하는 최대 크기로 중앙 배치하도록 공통 계산을 변경했다.
+표시 프레임과 촬영 변환이 같은 영역을 계속 사용한다.
+여백을 확보할 수 없는 작은 영역에서는 Rect.zero를 반환한다.
+
+관련 테스트 145개 통과, 정적 분석 No issues found, 독립 리뷰 APPROVE.
+일반 앱 profile 빌드 65.5초, 검증 앱 빌드 45.9초 성공.
+S24 실기기 검증은 기기가 잠금 화면으로 전환되어 중단했다.
+잠금 해제 요청을 전달했으며, 후속 실제 화면 확인은 아직 완료되지 않았다.
+
+새 일반 앱 APK: `artifacts/android/camera-frame-margin-2026121106/app-profile.apk`
+
+- 버전: 1.0.0 / 2026121106, arm64-v8a
+- SHA256: 945A1B63FA469C6DB369D641682F0AE06F91B3039D82F89EF8C6A55D7C10E6E0
+- latest-preview.json은 이 APK를 가리키며 S24 연결 상태에서 -CheckOnly 통과.
+- 기존 일반 앱 2026121105는 유지하고 별도 motiontest 앱만 설치했다.
+- 로그: `.codex-temp/camera-frame-margin-20261211/`
+- 커밋: 5c7d2649(여백 적용), 86423a81(검증 기준 반영)
+
+위 설치 명령 하나로 이 버전을 기존 앱에 업데이트 설치할 수 있다.
