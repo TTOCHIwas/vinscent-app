@@ -72,7 +72,104 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
-  testWidgets('landscape AI back returns home through the existing guard', (
+  for (final size in [
+    const Size(390, 844),
+    const Size(1240, 790),
+    const Size(740, 400),
+  ]) {
+    testWidgets('browsing routes keep dock, glass and geometry at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      await _pumpApp(
+        tester,
+        question: _dailyQuestion,
+        todayAnswerState: pendingAnswerState,
+        stubRecordingOverview: true,
+        retrospective: _retrospective,
+      );
+      final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+      final dockFinder = find.byType(AppBottomBar);
+      final glassFinder = find.descendant(
+        of: dockFinder,
+        matching: find.byType(AppGlassSurface),
+      );
+      final dock = tester.element(dockFinder);
+      final glass = tester.element(glassFinder);
+      final rect = tester.getRect(dockFinder);
+      for (final path in [
+        '/calendar?date=2026-05-30',
+        '/ai',
+        '/ai/ask',
+        '/ai/memories',
+        '/home/recordings',
+        '/settings',
+      ]) {
+        router.go(path);
+        await tester.pumpAndSettle();
+        expect(tester.element(dockFinder), same(dock), reason: path);
+        expect(tester.element(glassFinder), same(glass), reason: path);
+        expect(tester.getRect(dockFinder), rect, reason: path);
+        if (path == '/ai' || path.startsWith('/calendar?')) {
+          expect(find.byTooltip('뒤로가기').hitTestable(), findsNothing);
+        }
+      }
+      router.go('/calendar?date=2026-05-30');
+      await tester.pumpAndSettle();
+      final calendar = tester.element(find.byType(CalendarScreen));
+      router.push('/monthly');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.element(dockFinder), same(dock));
+      expect(tester.getRect(dockFinder), rect);
+      await tester.pumpAndSettle();
+      expect(_tabs(tester)[1].isSelected, isTrue);
+      if (size.width > size.height) {
+        expect(
+          rect.top -
+              tester.getRect(find.byTooltip('뒤로가기').hitTestable()).bottom,
+          12,
+        );
+      }
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(CalendarScreen)), same(calendar));
+      expect(_selectedCalendarDate(tester), DateTime(2026, 5, 30));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'answer task covers persistent dock and restores detail on close',
+    (tester) async {
+      tester.view.physicalSize = const Size(1240, 790);
+      await _pumpApp(
+        tester,
+        question: _dailyQuestion,
+        todayAnswerState: myAnswerOnlyState(),
+        stubRecordingOverview: true,
+      );
+      final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+      router.go('/home/question');
+      await tester.pumpAndSettle();
+      final dock = tester.element(find.byType(AppBottomBar));
+      final detail = tester.element(find.byType(TodayQuestionAnswerScreen));
+      router.push('/home/question/edit');
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBottomBar), findsNothing);
+      expect(dock.mounted, isTrue);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
+      expect(
+        tester.element(find.byType(TodayQuestionAnswerScreen)),
+        same(detail),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('landscape AI root hides back and system back respects guard', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1240, 790);
@@ -95,15 +192,13 @@ void main() {
       return false;
     });
     final back = find.byTooltip('뒤로가기').hitTestable();
-    expect(back, findsOneWidget);
-    final dock = tester.getRect(find.byKey(const Key('shell-floating-dock')));
-    expect(dock.top - tester.getRect(back).bottom, 12);
-    await tester.tap(back);
+    expect(back, findsNothing);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(confirmations, 1);
     expect(router.routeInformationProvider.value.uri.path, '/ai');
     guard.unregister(owner);
-    await tester.tap(back);
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(tester.takeException(), isNull);
@@ -244,6 +339,14 @@ void main() {
       final router = GoRouter.of(tester.element(find.byType(AppHeader)));
       router.go(source);
       await tester.pumpAndSettle();
+      final dock = tester.element(find.byType(AppBottomBar));
+      final glass = tester.element(
+        find.descendant(
+          of: find.byType(AppBottomBar),
+          matching: find.byType(AppGlassSurface),
+        ),
+      );
+      final dockRect = tester.getRect(find.byType(AppBottomBar));
       if (source == '/ai') {
         expect(find.text('AI 질문'), findsNothing);
         await tester.tap(find.byKey(const Key('ai-monthly-retrospective')));
@@ -255,13 +358,25 @@ void main() {
       expect(find.byType(AiTabHeader), findsNothing);
       expect(
         _tabs(tester).where((tab) => tab.isSelected).map((tab) => tab.label),
-        ['AI'],
+        [source == '/ai' ? 'AI' : '달력'],
       );
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
+      expect(
+        tester.element(
+          find.descendant(
+            of: find.byType(AppBottomBar),
+            matching: find.byType(AppGlassSurface),
+          ),
+        ),
+        same(glass),
+      );
+      expect(tester.getRect(find.byType(AppBottomBar)), dockRect);
       expect(tester.getRect(find.byType(AppPageHeader)).top, 56);
       expect(tester.getCenter(find.byTooltip('뒤로가기')), const Offset(44, 84));
       await tester.tap(find.byTooltip('뒤로가기'));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.toString(), source);
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
       expect(find.byType(MonthlyRetrospectiveScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -649,7 +764,7 @@ void main() {
 
     expect(find.byType(RecordingLibraryScreen), findsOneWidget);
     expect(find.byType(AppHeader), findsNothing);
-    expect(find.byType(AppBottomBar), findsNothing);
+    expect(find.byType(AppBottomBar), findsOneWidget);
     expect(
       tester.getTopLeft(find.byType(SettingsPageHeader)).dy,
       AppShell.topMinHeight,
@@ -812,7 +927,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AppHeader), findsNothing);
-      expect(find.byType(AppBottomBar), findsNothing);
+      expect(find.byType(AppBottomBar), findsOneWidget);
       expect(find.byType(SettingsScreen), findsOneWidget);
     },
   );
@@ -867,6 +982,52 @@ void main() {
     expect(tester.getRect(bottomBar).top, greaterThanOrEqualTo(screenHeight));
   });
 
+  testWidgets(
+    'monthly record viewport cannot overwrite the main calendar dock state',
+    (tester) async {
+      await _pumpApp(
+        tester,
+        question: _dailyQuestion,
+        todayAnswerState: pendingAnswerState,
+        retrospective: _retrospective,
+      );
+      final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+      router.go('/calendar');
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('calendar-scroll-view')),
+        const Offset(0, 1000),
+      );
+      await tester.pumpAndSettle();
+      final dock = tester.element(find.byType(AppBottomBar));
+      expect(
+        tester.getRect(find.byType(AppBottomBar)).top,
+        greaterThanOrEqualTo(600),
+      );
+      router.push('/monthly/record?date=2026-05-30');
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('calendar-scroll-view')),
+        const Offset(0, 1000),
+      );
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('calendar-scroll-view')),
+        const Offset(0, -1000),
+      );
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/calendar');
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
+      expect(
+        tester.getRect(find.byType(AppBottomBar)).top,
+        greaterThanOrEqualTo(600),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('집중 질문 경로에는 전용 헤더만 보여준다', (tester) async {
     await _pumpApp(
       tester,
@@ -894,7 +1055,7 @@ void main() {
 
     expect(find.byType(AiDirectQuestionScreen), findsOneWidget);
     expect(find.byType(AppHeader), findsNothing);
-    expect(find.byType(AppBottomBar), findsNothing);
+    expect(find.byType(AppBottomBar), findsOneWidget);
     expect(find.byType(SettingsPageHeader), findsOneWidget);
     expect(find.text('지난 질문'), findsOneWidget);
   });
@@ -911,7 +1072,7 @@ void main() {
 
     expect(find.byType(AiMemoryScreen), findsOneWidget);
     expect(find.byType(AppHeader), findsNothing);
-    expect(find.byType(AppBottomBar), findsNothing);
+    expect(find.byType(AppBottomBar), findsOneWidget);
     expect(find.byType(SettingsPageHeader), findsOneWidget);
     expect(find.text('기억한 내용'), findsOneWidget);
   });
@@ -1262,7 +1423,10 @@ void main() {
     await tester.tap(settingsControl);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(_appShellPage(tester, '/settings').canPop, isTrue);
+    expect(
+      GoRouter.of(tester.element(find.byType(SettingsScreen))).canPop(),
+      isTrue,
+    );
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -1667,18 +1831,6 @@ DateTime _selectedCalendarDate(WidgetTester tester) {
       .widgetList<CalendarMonthStoryCell>(find.byType(CalendarMonthStoryCell))
       .singleWhere((cell) => cell.isSelected)
       .date;
-}
-
-MaterialPage<void> _appShellPage(WidgetTester tester, String location) {
-  return tester
-      .widgetList<Navigator>(find.byType(Navigator))
-      .expand((navigator) => navigator.pages)
-      .whereType<MaterialPage<void>>()
-      .singleWhere(
-        (page) =>
-            page.child is AppShell &&
-            (page.child as AppShell).location == location,
-      );
 }
 
 bool? _lastFrameworkHandlesBack(List<MethodCall> calls) {

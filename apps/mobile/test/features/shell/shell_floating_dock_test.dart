@@ -123,6 +123,7 @@ void main() {
       addTearDown(tester.view.resetViewInsets);
       await _pumpShell(tester);
       final input = find.byType(TextField);
+      final dock = tester.element(find.byType(AppBottomBar));
       await tester.enterText(input, '유지할 입력');
       expect(find.byKey(const Key('shell-floating-dock')), findsOneWidget);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -133,6 +134,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('shell-floating-dock')), findsOneWidget);
       expect(find.text('유지할 입력'), findsOneWidget);
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
       expect(tester.takeException(), isNull);
     },
   );

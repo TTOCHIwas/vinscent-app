@@ -532,10 +532,8 @@ void main() {
       tester.getRect(save).width,
       tester.getRect(find.byType(CupertinoTextField)).width,
     );
-    expect(
-      tester.getRect(save).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(AppBottomBar)).top),
-    );
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(844 - 300));
+    expect(find.byType(AppBottomBar), findsNothing);
     expect(
       tester
           .widget<CupertinoTextField>(find.byType(CupertinoTextField))

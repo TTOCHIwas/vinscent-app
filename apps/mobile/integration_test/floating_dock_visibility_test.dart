@@ -2,8 +2,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use
-import 'package:flutter/cupertino.dart';
-// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/theme/app_theme.dart';
-import 'package:vinscent/features/shell/presentation/app_shell.dart';
+import 'package:vinscent/features/shell/presentation/app_navigation_shell_route.dart';
+import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -22,15 +21,8 @@ void main() {
       initialLocation: '/start',
       routes: [
         GoRoute(path: '/start', builder: (_, _) => const Scaffold()),
-        StatefulShellRoute.indexedStack(
-          pageBuilder: (_, state, shell) => CupertinoPage<void>(
-            key: state.pageKey,
-            child: AppShell(
-              location: state.uri.path,
-              navigationShell: shell,
-              child: shell,
-            ),
-          ),
+        buildAppNavigationShellRoute(
+          observeAttention: false,
           branches: [
             for (final path in ['/home', '/calendar', '/ai'])
               StatefulShellBranch(
@@ -42,11 +34,12 @@ void main() {
                 ],
               ),
           ],
-        ),
-        GoRoute(
-          path: '/monthly',
-          builder: (_, _) =>
-              const AppShell(location: '/monthly', child: SizedBox.expand()),
+          routes: [
+            GoRoute(
+              path: '/monthly',
+              builder: (_, _) => const SizedBox.expand(),
+            ),
+          ],
         ),
       ],
     );
@@ -66,6 +59,13 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     await _expectVisibleDock(tester, binding, 'home-entered');
+    final dock = tester.element(find.byType(AppBottomBar));
+    final glassFinder = find.descendant(
+      of: find.byType(AppBottomBar),
+      matching: find.byType(AppGlassSurface),
+    );
+    final glass = tester.element(glassFinder);
+    final rect = tester.getRect(find.byType(AppBottomBar));
     for (final (icon, name, location) in [
       (Icons.calendar_today_rounded, 'calendar', '/calendar'),
       (Icons.auto_awesome_rounded, 'ai', '/ai'),
@@ -75,15 +75,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, location);
       await _expectVisibleDock(tester, binding, name);
+      expect(tester.element(find.byType(AppBottomBar)), same(dock));
+      expect(tester.element(glassFinder), same(glass));
+      expect(tester.getRect(find.byType(AppBottomBar)), rect);
     }
     final monthly = router.push<void>('/monthly');
     await tester.pump();
     await tester.pumpAndSettle();
     await _expectVisibleDock(tester, binding, 'monthly');
+    expect(tester.element(find.byType(AppBottomBar)), same(dock));
+    expect(tester.element(glassFinder), same(glass));
+    expect(tester.getRect(find.byType(AppBottomBar)), rect);
     router.pop();
     await tester.pumpAndSettle();
     await monthly;
     await _expectVisibleDock(tester, binding, 'monthly-returned');
+    expect(tester.element(find.byType(AppBottomBar)), same(dock));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

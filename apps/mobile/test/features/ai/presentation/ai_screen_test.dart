@@ -111,56 +111,50 @@ void main() {
   }
 
   for (final inset in [200.0, 240.0]) {
-    testWidgets('compact AI keeps back usable with keyboard $inset', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(740, 400);
-      addTearDown(tester.view.resetViewInsets);
-      final router = GoRouter(
-        initialLocation: '/ai',
-        routes: [
-          GoRoute(
-            path: '/ai',
-            builder: (_, _) =>
-                const AppShell(location: '/ai', child: AiScreen()),
-          ),
-          GoRoute(
-            path: '/home',
-            builder: (_, _) => const Scaffold(body: Text('Home target')),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            aiLearningControllerProvider.overrideWithBuild(
-              (ref, notifier) async => _dashboard(),
+    testWidgets(
+      'compact AI root keeps monthly action without back with keyboard $inset',
+      (tester) async {
+        tester.view.physicalSize = const Size(740, 400);
+        addTearDown(tester.view.resetViewInsets);
+        final router = GoRouter(
+          initialLocation: '/ai',
+          routes: [
+            GoRoute(
+              path: '/ai',
+              builder: (_, _) =>
+                  const AppShell(location: '/ai', child: AiScreen()),
             ),
-            aiMemoryAttentionControllerProvider.overrideWithBuild(
-              (ref, notifier) async => const AiMemoryAttentionState.empty(),
-            ),
-            coupleCharacterControllerProvider.overrideWithBuild(
-              (ref, notifier) async => null,
+            GoRoute(
+              path: '/home',
+              builder: (_, _) => const Scaffold(body: Text('Home target')),
             ),
           ],
-          child: MaterialApp.router(routerConfig: router),
-        ),
-      );
-      tester.view.viewInsets = FakeViewPadding(bottom: inset);
-      await tester.pumpAndSettle();
-      final back = find.byTooltip('뒤로가기').hitTestable();
-      expect(back, findsOneWidget);
-      expect(tester.getRect(back).bottom, lessThanOrEqualTo(56));
-      expect(
-        tester.getRect(back).overlaps(tester.getRect(find.byTooltip('월간 회고'))),
-        isFalse,
-      );
-      await tester.tap(back);
-      await tester.pumpAndSettle();
-      expect(find.text('Home target'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              aiLearningControllerProvider.overrideWithBuild(
+                (ref, notifier) async => _dashboard(),
+              ),
+              aiMemoryAttentionControllerProvider.overrideWithBuild(
+                (ref, notifier) async => const AiMemoryAttentionState.empty(),
+              ),
+              coupleCharacterControllerProvider.overrideWithBuild(
+                (ref, notifier) async => null,
+              ),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        await tester.pumpAndSettle();
+        final back = find.byTooltip('뒤로가기').hitTestable();
+        expect(back, findsNothing);
+        expect(find.byTooltip('월간 회고').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(
