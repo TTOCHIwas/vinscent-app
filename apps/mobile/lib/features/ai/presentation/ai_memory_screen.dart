@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/layout/app_landscape_list_detail.dart';
 
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
@@ -193,7 +192,6 @@ class _MemoryList extends StatelessWidget {
             id: memory.id,
             title: memory.statement,
             detail: ListView(
-              padding: AppScrollInsets.paddingOf(context),
               children: [
                 if (memory.canConfirm)
                   AiMemorySection(memories: [memory], onDecision: onDecision)
@@ -219,10 +217,7 @@ class _MemoryList extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: AppScrollInsets.paddingOf(
-            context,
-            padding: const EdgeInsets.only(bottom: 24),
-          ),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
             if (pendingMemories.isNotEmpty) ...[
               AiMemorySection(

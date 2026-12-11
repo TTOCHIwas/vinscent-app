@@ -12,8 +12,8 @@ import 'package:vinscent/features/shell/presentation/app_shell.dart';
 import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 
 void main() {
-  testWidgets('가로 알림 목록 끝 스위치를 독 위로 스크롤할 수 있다', (tester) async {
-    tester.view.physicalSize = const Size(740, 400);
+  testWidgets('태블릿 목록 끝에 독 높이만큼 빈 공간을 추가하지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(1240, 790);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -44,7 +44,12 @@ void main() {
       scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
     );
     final toggle = find.descendant(of: lastRow, matching: find.byType(Switch));
-    await tester.ensureVisible(toggle);
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        )
+        .position;
+    position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(
       tester
@@ -53,6 +58,10 @@ void main() {
       isFalse,
     );
     expect(toggle.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(list).bottom - tester.getRect(lastRow).bottom,
+      lessThanOrEqualTo(24),
+    );
     expect(tester.getSize(list).height, greaterThan(200));
     expect(tester.takeException(), isNull);
   });

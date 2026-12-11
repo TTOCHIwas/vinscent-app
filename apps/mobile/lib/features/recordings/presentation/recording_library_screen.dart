@@ -2,7 +2,6 @@ import 'package:vinscent/core/presentation/widgets/app_glass_alert_dialog.dart';
 
 import 'dart:async';
 
-import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/layout/app_landscape_list_detail.dart';
 
@@ -202,7 +201,7 @@ class _RecordingLibraryScreenState
     ];
     final content = ListView(
       key: const ValueKey('recording-library-list'),
-      padding: AppScrollInsets.paddingOf(context),
+      padding: EdgeInsets.zero,
       children: [
         SettingsGroup(
           label: '현재 녹음',
@@ -266,7 +265,6 @@ class _RecordingLibraryScreenState
                 ? const Icon(Icons.mic_none_rounded)
                 : _SlotArtworkThumbnail(slot: slotsByIndex[index]!),
             detail: ListView(
-              padding: AppScrollInsets.paddingOf(context),
               children: [
                 if (slotsByIndex[index]?.artwork case final artwork?)
                   Center(

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
@@ -140,7 +139,7 @@ class _NotificationSettingsContent extends ConsumerWidget {
     );
 
     return ListView(
-      padding: AppScrollInsets.paddingOf(context),
+      padding: EdgeInsets.zero,
       children: [
         _NotificationPermissionGroup(
           permission: permission,

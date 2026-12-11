@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'app_scroll_insets.dart';
 import 'app_landscape_layout.dart';
 
 class AppLandscapeEntry {
@@ -46,7 +45,6 @@ class _AppLandscapeListDetailState extends State<AppLandscapeListDetail> {
         widget.entries.where((entry) => entry.id == _selectedId).firstOrNull ??
         widget.entries.first;
     final list = ListView(
-      padding: AppScrollInsets.paddingOf(context),
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         ?widget.header,

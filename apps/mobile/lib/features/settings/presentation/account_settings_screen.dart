@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../account/application/account_deletion_controller.dart';
 import '../../account/data/account_deletion_repository.dart';
@@ -32,7 +31,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       title: '계정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: AppScrollInsets.paddingOf(context),
+        padding: EdgeInsets.zero,
         children: [
           SettingsGroup(
             label: '프로필',
