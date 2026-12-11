@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/widgets/app_date_picker_sheet.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
@@ -99,7 +100,7 @@ class _RelationshipStartDateEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: AppScrollInsets.paddingOf(context),
       children: [
         const Text('처음 만난 날을 알려줘', style: AppTextStyles.sectionTitle),
         const SizedBox(height: 8),

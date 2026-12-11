@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../calendar/application/device_calendar_settings_controller.dart';
@@ -53,7 +54,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       title: '캘린더 설정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: AppScrollInsets.paddingOf(context),
         children: [
           SettingsGroup(
             label: '공휴일',

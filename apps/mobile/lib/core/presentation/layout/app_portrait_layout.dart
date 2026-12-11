@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'app_scroll_insets.dart';
+
 class AppPortraitLayout {
   const AppPortraitLayout(this.viewport);
 
@@ -98,12 +100,12 @@ class AppPortraitSectionList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (AppPortraitLayout.of(context).isTablet) {
       return ListView(
-        padding: EdgeInsets.zero,
+        padding: AppScrollInsets.paddingOf(context),
         children: [AppPortraitSections(children: children)],
       );
     }
     return ListView.separated(
-      padding: EdgeInsets.zero,
+      padding: AppScrollInsets.paddingOf(context),
       itemCount: children.length,
       itemBuilder: (_, index) => children[index],
       separatorBuilder: (_, _) => const SizedBox(height: 24),

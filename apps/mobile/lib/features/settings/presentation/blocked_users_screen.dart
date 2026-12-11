@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
@@ -125,7 +126,7 @@ class _BlockedUsersContent extends StatelessWidget {
     final isProcessing = unblockingUserId != null;
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: AppScrollInsets.paddingOf(context),
       children: [
         if (errorMessage case final errorMessage?) ...[
           Text(errorMessage, style: AppTextStyles.compactError),

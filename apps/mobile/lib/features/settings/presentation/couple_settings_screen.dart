@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
@@ -283,7 +284,7 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: AppScrollInsets.paddingOf(context),
       children: [
         SettingsGroup(
           label: '연결 상태',
@@ -376,7 +377,7 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
     final expiresAt = couple.archiveExpiresAt;
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: AppScrollInsets.paddingOf(context),
       children: [
         SettingsGroup(
           label: '보관 상태',
