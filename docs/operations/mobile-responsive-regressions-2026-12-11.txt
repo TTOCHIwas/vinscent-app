@@ -1,0 +1,89 @@
+공통 배경·화면 방향·카메라 반응형 회귀 수정 — 2026-12-11
+
+1. 합의한 범위
+
+독은 기존 위치에 떠 있는 형태를 유지한다. 별도 독 영역이나 콘텐츠 폭 제한을 추가하지 않는다.
+일반 스마트폰·접힌 폴더블은 세로 고정, 태블릿·펼친 폴더블은 회전을 유지한다.
+촬영 프레임은 카드 비율을 유지하면서 안전 영역 안에서 가능한 최대 크기로 배치한다.
+태블릿 가로의 갤러리·카메라 전환 버튼도 다른 보조 버튼과 같은 크기의 세로 열을 사용한다.
+
+2. 원인과 변경
+
+공통 내부 페이지:
+AppShell 아래에 추가했던 CupertinoPage의 0x18000000 배리어가 투명한 탭 뒤에 노출됐다.
+실제 S24와 기존 구조 비교에서 흰색255가231로 변한 것을 확인했다.
+내부 StatefulShellRoute의 페이지만 MaterialPage로 변경해 그 배리어를 제거했다.
+독·글래스·본문 Navigator·이탈 확인·뒤로가기 규칙은 유지한다.
+
+화면 방향:
+main의 최상위 AppOrientationPolicy가 실제 FlutterView.display의 물리 크기와 DPR로 판단한다.
+짧은 변이600dp 미만이면 portraitUp, 그 이상이면 OS 기본 방향 목록[]을 요청한다.
+회전·접힘 metrics 변화를 관찰하며 중복 요청은 생략한다. 레터박스된 MediaQuery 크기는 쓰지 않는다.
+iPhone 지원 방향은 portrait로 제한하고 iPad 지원 방향은 유지했다.
+공식 근거:
+https://api.flutter.dev/flutter/services/SystemChrome/setPreferredOrientations.html
+https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts
+
+목록 끝 여백:
+AppScrollInsets와 소비처를 제거하고 원래의 목록별 기본 padding을 복구했다.
+독·뒤로가기 높이 약280dp를 모든 목록에 넣던 동작을 제거했다.
+독을 위한 별도 레이아웃 영역은 추가하지 않았다.
+
+홈:
+질문의 실제 높이를 먼저 측정하고, 캐릭터 위에 질문이 놓였을 때의 전체 높이를 계산한다.
+가용 높이를 넘으면 공유 장면 크기를 조정한다. 긴 문구와 큰 글자 때문에 실제로 넘치는 경우에는
+최소 장면 크기와 기존 스크롤 접근성을 유지한다. 공유된 그림·녹음 데이터 좌표는 변경하지 않는다.
+
+카메라:
+상단56dp·하단170dp 또는 우측136dp를 먼저 제외하던 프레임 계산을 제거했다.
+안전 영역과 실제 접힘/선택 패널 영역 안에서 비율을 유지한 최대 사각형을 중앙 정렬한다.
+기존 촬영 결과의 프레이밍 변환은 유지한다.
+갤러리·전후면 전환은 가로 모드의 세로 열에 배치했다.
+보조 버튼54dp와 셔터80dp, 공통 글래스는 유지한다.
+세로 화면의 하단 여유가 부족하면 같은 버튼을 한 행에 배치해 프레임을 덜 가리도록 한다.
+위·아래 스와이프 전환 경로는 기존 Scale 이벤트와 정책을 재사용하고 가로 양방향 테스트를 추가했다.
+
+3. 검증
+
+전체 Flutter 테스트1,830개 통과. 기존 Supabase 테스트 설정 조건2개 건너뜀.
+정적 분석 No issues found. 일반 앱 profile APK 빌드72.4초 성공.
+배경색은 실제 공통 라우트의 투명 콘텐츠 뒤 픽셀 RGBA255,255,255,255로 검사한다.
+프레임은 다양한 크기/비율/비대칭 인셋에서 중앙·비율·최대 크기를 검사한다.
+폰 회전, 태블릿 좁은 창, 폴더블 펼침/접힘에 따른 플랫폼 방향 요청도 검사한다.
+기존 카메라 최초 권한·프레이밍/저장·필터·핀치·초점 테스트를 포함해 통과했다.
+
+실기기: iPlay50 mini Pro, Android13, 1920×1200 가로, density243.
+별도 com.vinscent.vinscent.motiontest APK를 미리 빌드하고 패키지 확인 뒤 보호 스크립트로 실행했다.
+홈/달력/AI/홈 복귀/월간/월간 복귀6화면의 GPU 아이콘·흰 배경과 같은 독 인스턴스 유지가 통과했다.
+실제 카메라 초기화, 보조 버튼54dp/동일 세로축/터치 가능, 위 스와이프 전면 전환,
+아래 스와이프 후면 복귀가 통과했다. 사진은 촬영·저장하지 않았다.
+카메라 검증은 화면 캡처 하네스의 준비/대기 문제를 제거하고 렌즈·좌표를 직접 검사하도록 보완했다.
+
+일반 앱 버전2026121103, UID10252, firstInstallTime2026-12-11 10:58:38이 전후 동일했다.
+기존 앱을 설치·제거·초기화하지 않았다. 검증 뒤 기존 앱으로 돌아가고 회전 설정free를 복구했다.
+기기 화면과 컴퓨터를 끄지 않았다. S24의 새 빌드 실기기 검증은 이번에 실행하지 않았다.
+최종 독립 Flutter 리뷰 APPROVE, 확인된 CRITICAL/HIGH0건.
+
+로그: .codex-temp/responsive-fixes-20261211/
+red.log / full-tests.log / analyze-release.log / build-main.log / native-test-verified.log
+GPU 화면: screenshots-verified/ 아래 PNG6개.
+
+4. 설치 산출물
+
+artifacts/android/responsive-fixes-2026121104/app-profile.apk
+com.vinscent.vinscent, 1.0.0/2026121104, 170,654,965바이트, Flutter 실행 ABI arm64-v8a.
+SHA256 DE0EC8FB663A136CBD2AEFE8251649EE0E49BEDB53315439C3D8633D12B22E80
+기존 app-defines 설정 SHA256
+33943A813C9AF2043A15E356516AAC56952876DD103E1E00F5325A6DE2B74D8D 유지.
+
+기기를 연결한 후 아래 명령 하나로 기존 앱에 업데이트 설치한다.
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\vinscent\scripts\install_android_preview.ps1"
+
+5. 커밋
+
+21ae77f7 fix: 공통 탭 배경 음영 제거
+34e3da2e fix: 휴대폰 화면 방향 세로 고정
+5ec42c03 fix: 목록 끝 과도한 여백 제거
+bc85b2b6 fix: 홈 장면 크기에 질문 높이 반영
+53a94b4e fix: 촬영 프레임과 도구 배치 개선
+70cb602f test: 실기기 카메라 전환 검증 보강
