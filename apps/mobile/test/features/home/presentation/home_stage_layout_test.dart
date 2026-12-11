@@ -7,6 +7,38 @@ import 'package:vinscent/features/home/presentation/widgets/home_stage_layout.da
 import 'package:vinscent/features/home/presentation/widgets/home_hanging_story_cards.dart';
 
 void main() {
+  for (final size in [const Size(828, 301), const Size(348, 600)]) {
+    testWidgets('일반 질문은 장면 높이에 포함해 불필요한 홈 스크롤을 만들지 않는다: $size', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox.fromSize(
+                size: size,
+                child: _stage(
+                  question: const SizedBox(width: 150, height: 110),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const Key('home-stage-scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scroll.position.maxScrollExtent, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
   for (final scenario in [
     (const Size(1240, 790), const Rect.fromLTWH(610, 0, 20, 790)),
     (const Size(720, 900), const Rect.fromLTWH(350, 0, 20, 900)),

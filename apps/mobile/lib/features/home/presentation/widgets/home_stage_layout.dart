@@ -128,6 +128,7 @@ class _HomeStageLayoutState extends State<HomeStageLayout> {
     );
     final center = _HomeCenterScene(
       extent: sceneExtent,
+      availableHeight: math.max(0, height - top - 12),
       scene: widget.scene,
       question: widget.question,
     );
@@ -168,15 +169,17 @@ class _HomeStageLayoutState extends State<HomeStageLayout> {
 class _HomeCenterScene extends MultiChildRenderObjectWidget {
   _HomeCenterScene({
     required this.extent,
+    required this.availableHeight,
     required Widget scene,
     Widget? question,
   }) : super(children: [scene, ?question]);
 
   final double extent;
+  final double availableHeight;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderHomeCenterScene(extent);
+      _RenderHomeCenterScene(extent, availableHeight);
 
   @override
   void updateRenderObject(
@@ -184,6 +187,7 @@ class _HomeCenterScene extends MultiChildRenderObjectWidget {
     _RenderHomeCenterScene renderObject,
   ) {
     renderObject.extent = extent;
+    renderObject.availableHeight = availableHeight;
   }
 }
 
@@ -193,8 +197,15 @@ class _RenderHomeCenterScene extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _HomeSceneParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _HomeSceneParentData> {
-  _RenderHomeCenterScene(this._extent);
+  _RenderHomeCenterScene(this._extent, this._availableHeight);
   double _extent;
+  double _availableHeight;
+
+  set availableHeight(double value) {
+    if (_availableHeight == value) return;
+    _availableHeight = value;
+    markNeedsLayout();
+  }
 
   set extent(double value) {
     if (_extent == value) return;
@@ -213,23 +224,31 @@ class _RenderHomeCenterScene extends RenderBox
   void performLayout() {
     final scene = firstChild!;
     final question = childAfter(scene);
-    scene.layout(
-      BoxConstraints.tight(Size.square(_extent)),
-      parentUsesSize: true,
-    );
     question?.layout(
       BoxConstraints(maxWidth: _extent * .58),
       parentUsesSize: true,
     );
     final questionHeight = question?.size.height ?? 0;
-    final questionBottom =
-        _extent *
-            HomeSharedRecordingScene.characterBounds.top /
-            HomeSharedRecordingScene.referenceExtent -
-        8;
+    final characterTop =
+        HomeSharedRecordingScene.characterBounds.top /
+        HomeSharedRecordingScene.referenceExtent;
+    final fittingExtent = question == null
+        ? _availableHeight
+        : math.min(
+            _availableHeight,
+            (_availableHeight - questionHeight - 8) / (1 - characterTop),
+          );
+    final sceneExtent = fittingExtent
+        .clamp(math.min(188.0, _extent), _extent)
+        .toDouble();
+    scene.layout(
+      BoxConstraints.tight(Size.square(sceneExtent)),
+      parentUsesSize: true,
+    );
+    final questionBottom = sceneExtent * characterTop - 8;
     final top = math.max(0.0, questionHeight - questionBottom);
     (scene.parentData! as ContainerBoxParentData<RenderBox>).offset = Offset(
-      0,
+      (_extent - sceneExtent) / 2,
       top,
     );
     if (question != null) {
@@ -239,7 +258,7 @@ class _RenderHomeCenterScene extends RenderBox
             top + questionBottom - questionHeight,
           );
     }
-    size = constraints.constrain(Size(_extent, _extent + top));
+    size = constraints.constrain(Size(_extent, sceneExtent + top));
   }
 
   @override
