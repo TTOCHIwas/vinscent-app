@@ -731,8 +731,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _shouldResetViewportAfterRouteChange = false;
     _viewportState = CalendarViewportState.weekly;
     _clearCalendarGesture();
-    const ShellBottomBarVisibilityNotification(isHidden: false)
-        .dispatch(context);
+    _notifyBottomBarVisibility(false);
 
     final target = metrics.weeklyScrollOffset.clamp(
       0.0,
@@ -995,8 +994,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _scrollController.position.maxScrollExtent,
       );
       _scrollController.jumpTo(target);
-      const ShellBottomBarVisibilityNotification(isHidden: false)
-          .dispatch(context);
+      _notifyBottomBarVisibility(false);
     });
   }
 
@@ -1082,9 +1080,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     if (_viewportState != decision.state) {
       _viewportState = decision.state;
-      ShellBottomBarVisibilityNotification(
-        isHidden: decision.state == CalendarViewportState.expanded,
-      ).dispatch(context);
+      _notifyBottomBarVisibility(
+        decision.state == CalendarViewportState.expanded,
+      );
     }
     final target = decision.offset.clamp(
       0.0,
@@ -1104,6 +1102,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _clearCalendarGesture() {
     _scrollBoundaryController.clear();
     _viewportMotionController.clear();
+  }
+
+  void _notifyBottomBarVisibility(bool isHidden) {
+    ShellBottomBarVisibilityNotification(
+      isHidden: isHidden,
+      location: GoRouter.maybeOf(context) == null
+          ? '/calendar'
+          : GoRouterState.of(context).uri.path,
+    ).dispatch(context);
   }
 
   Future<void> _animateViewportTo(double offset) async {

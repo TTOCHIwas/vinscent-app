@@ -19,6 +19,7 @@ class AppBottomBar extends StatelessWidget {
     this.showCalendarAttention = false,
     this.showAiAttention = false,
     this.vertical = false,
+    this.selectedIndex,
   });
 
   static const _baseBottomGap = 18.0;
@@ -32,6 +33,7 @@ class AppBottomBar extends StatelessWidget {
   final bool showCalendarAttention;
   final bool showAiAttention;
   final bool vertical;
+  final int? selectedIndex;
 
   static double bottomGapFor({
     required TargetPlatform platform,
@@ -88,7 +90,9 @@ class AppBottomBar extends StatelessWidget {
                   child: ShellTab(
                     label: '\ud648',
                     icon: Icons.home_rounded,
-                    isSelected: currentLocation.startsWith('/home'),
+                    isSelected: selectedIndex == null
+                        ? currentLocation.startsWith('/home')
+                        : selectedIndex == 0,
                     showAttentionIndicator: showHomeAttention,
                     attentionIndicatorKey: const Key(
                       'shell-tab-home-attention',
@@ -100,7 +104,9 @@ class AppBottomBar extends StatelessWidget {
                   child: ShellTab(
                     label: '\ub2ec\ub825',
                     icon: Icons.calendar_today_rounded,
-                    isSelected: currentLocation.startsWith('/calendar'),
+                    isSelected: selectedIndex == null
+                        ? currentLocation.startsWith('/calendar')
+                        : selectedIndex == 1,
                     showAttentionIndicator: showCalendarAttention,
                     attentionIndicatorKey: const Key(
                       'shell-tab-calendar-attention',
@@ -112,10 +118,11 @@ class AppBottomBar extends StatelessWidget {
                   child: ShellTab(
                     label: 'AI',
                     icon: Icons.auto_awesome_rounded,
-                    isSelected:
-                        currentLocation.startsWith('/ai') ||
-                        currentLocation == '/monthly' ||
-                        currentLocation.startsWith('/monthly/'),
+                    isSelected: selectedIndex == null
+                        ? currentLocation.startsWith('/ai') ||
+                              currentLocation == '/monthly' ||
+                              currentLocation.startsWith('/monthly/')
+                        : selectedIndex == 2,
                     showAttentionIndicator: showAiAttention,
                     attentionIndicatorKey: const Key('shell-tab-ai-attention'),
                     onPressed: onAiPressed,

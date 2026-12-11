@@ -47,6 +47,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/safety/application/ugc_safety_policy_controller.dart';
 import '../features/safety/presentation/ugc_safety_policy_screen.dart';
 import '../features/shell/presentation/app_shell.dart';
+import '../features/shell/presentation/app_navigation_shell_route.dart';
 import '../features/shell/presentation/home_tab_frame.dart';
 import '../features/shell/presentation/widgets/shell_root_back_scope.dart';
 import '../features/story_loops/presentation/story_card_editor_page_builder.dart';
@@ -144,19 +145,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               : null,
         ),
       ),
-      StatefulShellRoute.indexedStack(
-        pageBuilder: (context, state, navigationShell) => CupertinoPage<void>(
-          key: state.pageKey,
-          canPop: false,
-          child: AppShell(
-            location: state.uri.path.startsWith('/calendar/event')
-                ? '/calendar'
-                : state.uri.path,
-            navigationShell: navigationShell,
-            observeAttention: true,
-            child: navigationShell,
-          ),
-        ),
+      buildAppNavigationShellRoute(
         branches: [
           StatefulShellBranch(
             routes: [
@@ -188,12 +177,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'edit',
                         name: 'todayQuestionAnswerEdit',
-                        builder: (context, state) =>
-                            TodayQuestionAnswerEditScreen(
-                              routeContext: QuestionRouteContext.fromEditUri(
-                                state.uri,
-                              ),
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) => _taskPage(
+                          state,
+                          TodayQuestionAnswerEditScreen(
+                            routeContext: QuestionRouteContext.fromEditUri(
+                              state.uri,
                             ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -205,22 +197,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'create/:slotIndex',
                         name: 'recordingSlotCreate',
-                        builder: (context, state) =>
-                            RecordingSlotArtworkEditorScreen.create(
-                              slotIndex:
-                                  int.tryParse(
-                                    state.pathParameters['slotIndex'] ?? '',
-                                  ) ??
-                                  0,
-                            ),
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) => _taskPage(
+                          state,
+                          RecordingSlotArtworkEditorScreen.create(
+                            slotIndex:
+                                int.tryParse(
+                                  state.pathParameters['slotIndex'] ?? '',
+                                ) ??
+                                0,
+                          ),
+                        ),
                       ),
                       GoRoute(
                         path: ':slotId/artwork',
                         name: 'recordingSlotArtworkEditor',
-                        builder: (context, state) =>
-                            RecordingSlotArtworkEditorScreen(
-                              slotId: state.pathParameters['slotId']!,
-                            ),
+                        parentNavigatorKey: rootNavigatorKey,
+                        pageBuilder: (context, state) => _taskPage(
+                          state,
+                          RecordingSlotArtworkEditorScreen(
+                            slotId: state.pathParameters['slotId']!,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -345,17 +343,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
-      ),
-      ShellRoute(
-        pageBuilder: (context, state, child) => MaterialPage<void>(
-          key: state.pageKey,
-          child: AppShell(
-            location: state.uri.path,
-            rootBackHandledByChild: state.uri.path == '/monthly',
-            observeAttention: true,
-            child: child,
-          ),
-        ),
         routes: [
           GoRoute(
             path: '/monthly',
@@ -390,7 +377,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'character',
                 name: 'characterEditor',
-                builder: (context, state) => const CharacterEditorScreen(),
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) =>
+                    _taskPage(state, const CharacterEditorScreen()),
               ),
               GoRoute(
                 path: 'couple',
@@ -438,3 +427,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+CupertinoPage<void> _taskPage(GoRouterState state, Widget child) =>
+    CupertinoPage<void>(
+      key: state.pageKey,
+      child: AppShell(location: state.uri.path, child: child),
+    );

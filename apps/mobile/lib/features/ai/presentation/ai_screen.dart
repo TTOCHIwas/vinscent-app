@@ -6,9 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart';
-import '../../../core/presentation/widgets/app_back_button.dart';
-import '../../../core/presentation/widgets/app_trailing_navigation.dart';
-import '../../../core/presentation/layout/app_trailing_navigation_scope.dart';
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -17,7 +14,6 @@ import '../application/ai_direct_question_controller.dart';
 import '../application/ai_learning_controller.dart';
 import '../application/ai_memory_attention_controller.dart';
 import '../data/ai_learning_dashboard.dart';
-import '../../shell/application/shell_navigation_guard.dart';
 import 'ai_direct_question_composer_controller.dart';
 import 'widgets/ai_direct_question_keyboard_accessory.dart';
 import 'widgets/ai_learning_dashboard_view.dart';
@@ -78,28 +74,17 @@ class _AiScreenState extends ConsumerState<AiScreen> {
 
     return Column(
       children: [
-        AppTrailingNavigation(
-          navigation: AppBackButton(onPressed: _returnHome),
-          child: Padding(
-            padding: EdgeInsets.only(
-              right:
-                  AppTrailingNavigationScope.maybeOf(context)
-                      ?.headerTrailingClearance ??
-                  0,
-            ),
-            child: AiTabHeader(
-              onRetrospectivePressed: () => context.push('/monthly'),
-              isQuestionReady: isQuestionReady,
-              remainingQuestionCount: remainingQuestionCount,
-              onHistoryPressed: isQuestionReady
-                  ? () => context.push('/ai/ask')
-                  : null,
-              onMemoryPressed: isQuestionReady
-                  ? () => context.push('/ai/memories')
-                  : null,
-              showMemoryAttention: hasUnseenMemory,
-            ),
-          ),
+        AiTabHeader(
+          onRetrospectivePressed: () => context.push('/monthly'),
+          isQuestionReady: isQuestionReady,
+          remainingQuestionCount: remainingQuestionCount,
+          onHistoryPressed: isQuestionReady
+              ? () => context.push('/ai/ask')
+              : null,
+          onMemoryPressed: isQuestionReady
+              ? () => context.push('/ai/memories')
+              : null,
+          showMemoryAttention: hasUnseenMemory,
         ),
         Expanded(
           child: ListenableBuilder(
@@ -116,12 +101,6 @@ class _AiScreenState extends ConsumerState<AiScreen> {
         ),
       ],
     );
-  }
-
-  Future<void> _returnHome() async {
-    if (await ref.read(shellNavigationGuardProvider).allows('/ai') && mounted) {
-      context.go('/home');
-    }
   }
 
   Future<void> _unlockFocusedQuestions() async {

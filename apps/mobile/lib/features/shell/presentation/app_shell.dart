@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/presentation/layout/app_landscape_layout.dart';
+import '../../../core/presentation/layout/app_scroll_insets.dart';
 import '../../../core/presentation/layout/app_trailing_navigation_scope.dart';
 import '../../../core/presentation/widgets/app_keyboard_accessory.dart'
     show AppKeyboardVisibility;
@@ -23,6 +24,8 @@ class AppShell extends ConsumerStatefulWidget {
     required this.child,
     required this.location,
     this.navigationShell,
+    this.navigationShellKey,
+    this.selectedIndex,
     this.showHomeAttention = false,
     this.showCalendarAttention = false,
     this.showAiAttention = false,
@@ -39,6 +42,8 @@ class AppShell extends ConsumerStatefulWidget {
   final Widget child;
   final String location;
   final StatefulNavigationShell? navigationShell;
+  final GlobalKey<StatefulNavigationShellState>? navigationShellKey;
+  final int? selectedIndex;
   final bool showHomeAttention;
   final bool showCalendarAttention;
   final bool showAiAttention;
@@ -49,12 +54,12 @@ class AppShell extends ConsumerStatefulWidget {
   ConsumerState<AppShell> createState() => _AppShellState();
 
   bool get _hidesBottomBar {
-    return location.startsWith('/home/recordings') ||
+    return location.startsWith('/home/recordings/create/') ||
+        (location.startsWith('/home/recordings/') &&
+            location.endsWith('/artwork')) ||
         location.startsWith('/calendar/event') ||
-        location == '/ai/ask' ||
-        location == '/ai/memories' ||
         location == '/home/question/edit' ||
-        location.startsWith('/settings');
+        location == '/settings/character';
   }
 }
 
@@ -79,7 +84,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                       feature.state ==
                           ui.DisplayFeatureState.postureHalfOpened),
             ));
-    final useFloatingDock = landscape && showBottomBar;
+    final useFloatingDock = landscape;
+    final keyboardVisible = media.viewInsets.bottom > 0;
+    final dockOffstage = !showBottomBar || keyboardVisible;
     final isBottomBarHidden =
         !useFloatingDock &&
         showBottomBar &&
@@ -96,6 +103,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             vertical: useFloatingDock,
             height: AppShell.bottomBarHeight,
             currentLocation: widget.location,
+            selectedIndex: widget.selectedIndex,
             showHomeAttention:
                 attention?.hasHomeAttention ?? widget.showHomeAttention,
             showCalendarAttention:
@@ -117,13 +125,16 @@ class _AppShellState extends ConsumerState<AppShell> {
             offset: isBottomBarHidden ? const Offset(0, 1) : Offset.zero,
             duration: AppShell.bottomBarMotionDuration,
             curve: AppShell.bottomBarMotionCurve,
-            child: widget.observeAttention
-                ? Consumer(
-                    builder: (context, ref, child) => buildBottomBarContent(
-                      ref.watch(appAttentionSummaryProvider),
-                    ),
-                  )
-                : buildBottomBarContent(null),
+            child: Offstage(
+              offstage: dockOffstage,
+              child: widget.observeAttention
+                  ? Consumer(
+                      builder: (context, ref, child) => buildBottomBarContent(
+                        ref.watch(appAttentionSummaryProvider),
+                      ),
+                    )
+                  : buildBottomBarContent(null),
+            ),
           );
 
     return PopScope(
@@ -156,19 +167,24 @@ class _AppShellState extends ConsumerState<AppShell> {
                     topClearance: topInset + AppShell.headerHeight,
                   )
                 : Rect.zero;
-            final floatingDockRect =
-                useFloatingDock && media.viewInsets.bottom == 0
+            final floatingDockSlotRect = useFloatingDock
                 ? ShellFloatingDockLayout.rectFor(
                     media,
-                    constraints.biggest,
+                    Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight + media.viewInsets.bottom,
+                    ),
                     topClearance: topInset + AppShell.headerHeight,
-                    reservedAbove: widget.location == '/home' ? 0 : 60,
+                    reservedAbove: 60,
                   )
                 : Rect.zero;
-            final dockRect = useFloatingDock && media.viewInsets.bottom == 0
-                ? floatingDockRect.isEmpty
+            final floatingDockRect = dockOffstage
+                ? Rect.zero
+                : floatingDockSlotRect;
+            final dockRect = useFloatingDock && !dockOffstage
+                ? floatingDockSlotRect.isEmpty
                       ? navigationRect
-                      : floatingDockRect
+                      : floatingDockSlotRect
                 : Rect.zero;
             final standaloneBack = landscape && dockRect.isEmpty
                 ? ShellFloatingDockLayout.rectFor(
@@ -203,7 +219,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 floatingDockRect.isEmpty &&
                 !canUseStandalone &&
                 !navigationRect.isEmpty;
-            final backRect = widget.location == '/home'
+            final backRect =
+                const ['/home', '/calendar', '/ai'].contains(widget.location)
                 ? Rect.zero
                 : !floatingDockRect.isEmpty
                 ? Rect.fromLTWH(
@@ -290,38 +307,53 @@ class _AppShellState extends ConsumerState<AppShell> {
                     : constraints.maxWidth -
                           controlsRect.left +
                           ShellFloatingDockLayout.margin,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (!backRect.isEmpty)
-                      Positioned.fromRect(
-                        rect: backRect,
-                        child: CompositedTransformTarget(
-                          link: _trailingNavigationLink,
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                    body,
-                    if (!dockRect.isEmpty)
-                      Positioned.fromRect(
-                        key: const Key('shell-floating-dock'),
-                        rect: dockRect,
-                        child: ClipRect(
-                          child: SingleChildScrollView(
-                            child: widget.observeAttention
-                                ? Consumer(
-                                    builder: (context, ref, _) =>
-                                        buildBottomBarContent(
-                                          ref.watch(
-                                            appAttentionSummaryProvider,
-                                          ),
-                                        ),
-                                  )
-                                : buildBottomBarContent(null),
+                child: AppScrollInsets(
+                  bottom: dockRect.isEmpty ? 0 : bottomClearance,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (!backRect.isEmpty)
+                        Positioned.fromRect(
+                          rect: backRect,
+                          child: CompositedTransformTarget(
+                            link: _trailingNavigationLink,
+                            child: const SizedBox.expand(),
                           ),
                         ),
+                      KeyedSubtree(
+                        key: const Key('shell-page-body'),
+                        child: body,
                       ),
-                  ],
+                      if (showBottomBar &&
+                          useFloatingDock &&
+                          !(floatingDockSlotRect.isEmpty &&
+                              navigationRect.isEmpty))
+                        Positioned.fromRect(
+                          key: const Key('shell-floating-dock-slot'),
+                          rect: floatingDockSlotRect.isEmpty
+                              ? navigationRect
+                              : floatingDockSlotRect,
+                          child: Offstage(
+                            offstage: dockOffstage,
+                            child: ClipRect(
+                              key: const Key('shell-floating-dock'),
+                              child: SingleChildScrollView(
+                                child: widget.observeAttention
+                                    ? Consumer(
+                                        builder: (context, ref, _) =>
+                                            buildBottomBarContent(
+                                              ref.watch(
+                                                appAttentionSummaryProvider,
+                                              ),
+                                            ),
+                                      )
+                                    : buildBottomBarContent(null),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -335,6 +367,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   bool _handleBottomBarVisibilityNotification(
     ShellBottomBarVisibilityNotification notification,
   ) {
+    if (notification.location != '/calendar') return true;
     if (_isBottomBarRequestedHidden == notification.isHidden) {
       return true;
     }
@@ -354,6 +387,14 @@ class _AppShellState extends ConsumerState<AppShell> {
       return;
     }
     final shell = widget.navigationShell;
+    final shellState = widget.navigationShellKey?.currentState;
+    if (shellState != null) {
+      shellState.goBranch(
+        index,
+        initialLocation: index == 0 || shellState.widget.currentIndex == index,
+      );
+      return;
+    }
     if (shell == null) {
       context.go(location);
       return;
