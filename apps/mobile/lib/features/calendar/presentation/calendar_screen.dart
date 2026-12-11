@@ -154,9 +154,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final publicHolidays =
         ref.watch(publicHolidayMonthProvider(_visibleMonth)).asData?.value ??
         const <DateTime, PublicHoliday>{};
-    final bottomNavigationClearance = math.max(
-      MediaQuery.paddingOf(context).bottom,
-      ShellFloatingDockScope.bottomOf(context),
+    final bottomNavigationClearance = ShellFloatingDockScope.scrollBottomOf(
+      context,
     );
     final composerBottomGap = AppBottomBar.bottomGapFor(
       platform: Theme.of(context).platform,

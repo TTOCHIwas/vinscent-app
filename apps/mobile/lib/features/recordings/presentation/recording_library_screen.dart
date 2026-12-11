@@ -26,6 +26,7 @@ import '../../profile/application/profile_controller.dart';
 import '../../safety/data/safety_report.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import '../../settings/presentation/widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../settings/presentation/widgets/settings_page_layout.dart';
 import '../application/couple_recording_overview_controller.dart';
 import '../application/recording_attention_controller.dart';
@@ -201,7 +202,7 @@ class _RecordingLibraryScreenState
     ];
     final content = ListView(
       key: const ValueKey('recording-library-list'),
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         SettingsGroup(
           label: '현재 녹음',
@@ -265,6 +266,7 @@ class _RecordingLibraryScreenState
                 ? const Icon(Icons.mic_none_rounded)
                 : _SlotArtworkThumbnail(slot: slotsByIndex[index]!),
             detail: ListView(
+              padding: ShellFloatingDockScope.pageInsetsOf(context),
               children: [
                 if (slotsByIndex[index]?.artwork case final artwork?)
                   Center(

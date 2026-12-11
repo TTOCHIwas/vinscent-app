@@ -220,9 +220,7 @@ class _AiFocusedQuestionScreenState
           secondary: _FocusedQuestionHistoryPane(history: history),
           fallback: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.only(
-              bottom: 32 + ShellFloatingDockScope.bottomOf(context),
-            ),
+            padding: ShellFloatingDockScope.pageInsetsOf(context, gap: 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -359,9 +357,7 @@ class _FocusedQuestionStatusView extends StatelessWidget {
       ),
       secondary: _FocusedQuestionHistoryPane(history: history),
       fallback: ListView(
-        padding: EdgeInsets.only(
-          bottom: 32 + ShellFloatingDockScope.bottomOf(context),
-        ),
+        padding: ShellFloatingDockScope.pageInsetsOf(context, gap: 32),
         children: [
           ...statusContent,
           _FocusedQuestionHistory(history: history),
@@ -379,9 +375,7 @@ class _FocusedQuestionHistoryPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     key: const PageStorageKey('ai-focused-history-scroll'),
-    padding: EdgeInsets.only(
-      bottom: 32 + ShellFloatingDockScope.bottomOf(context),
-    ),
+    padding: ShellFloatingDockScope.pageInsetsOf(context, gap: 32),
     children: [_FocusedQuestionHistory(history: history, standalone: true)],
   );
 }

@@ -11,6 +11,7 @@ import '../../couple/application/question_delivery_time_editor_controller.dart';
 import '../../couple/application/question_delivery_time_editor_state.dart';
 import '../../couple/data/question_delivery_time.dart';
 import '../../couple/presentation/widgets/question_delivery_time_field.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class QuestionDeliveryTimeSettingsScreen extends ConsumerWidget {
@@ -105,7 +106,7 @@ class _QuestionDeliveryTimeEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         const Text('질문 받을 시간을 골라줘', style: AppTextStyles.sectionTitle),
         const SizedBox(height: 8),

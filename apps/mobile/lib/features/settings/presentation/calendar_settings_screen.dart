@@ -11,6 +11,7 @@ import '../../calendar/data/device_calendar_gateway.dart';
 import '../../calendar/data/public_holiday.dart';
 import 'widgets/device_calendar_selection_sheet.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class CalendarSettingsScreen extends ConsumerStatefulWidget {
@@ -53,7 +54,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       title: '캘린더 설정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: ShellFloatingDockScope.pageInsetsOf(context),
         children: [
           SettingsGroup(
             label: '공휴일',

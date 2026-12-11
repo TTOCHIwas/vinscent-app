@@ -32,12 +32,14 @@ class HomeStageLayout extends StatefulWidget {
     required this.clothesline,
     required this.scene,
     this.question,
+    this.bottomSpacing = 0,
   });
 
   final Widget Function(BuildContext, HomeStageCardLayout) cardsBuilder;
   final Widget clothesline;
   final Widget scene;
   final Widget? question;
+  final double bottomSpacing;
 
   @override
   State<HomeStageLayout> createState() => _HomeStageLayoutState();
@@ -80,7 +82,9 @@ class _HomeStageLayoutState extends State<HomeStageLayout> {
       return const SizedBox.shrink();
     }
     final width = constraints.maxWidth;
-    final height = constraints.maxHeight;
+    final bottomInset =
+        ShellFloatingDockScope.horizontalOf(context) + widget.bottomSpacing;
+    final height = math.max(0.0, constraints.maxHeight - bottomInset);
     final portrait = AppPortraitLayout.of(context);
     final spread =
         AppLandscapeLayout.of(context).isLandscape &&
@@ -134,6 +138,7 @@ class _HomeStageLayoutState extends State<HomeStageLayout> {
     );
     return SingleChildScrollView(
       key: const Key('home-stage-scroll'),
+      padding: EdgeInsets.only(bottom: bottomInset),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: Stack(

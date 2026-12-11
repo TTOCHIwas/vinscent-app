@@ -90,20 +90,25 @@ class AppPortraitSections extends StatelessWidget {
 }
 
 class AppPortraitSectionList extends StatelessWidget {
-  const AppPortraitSectionList({super.key, required this.children});
+  const AppPortraitSectionList({
+    super.key,
+    required this.children,
+    this.padding = EdgeInsets.zero,
+  });
 
   final List<Widget> children;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     if (AppPortraitLayout.of(context).isTablet) {
       return ListView(
-        padding: EdgeInsets.zero,
+        padding: padding,
         children: [AppPortraitSections(children: children)],
       );
     }
     return ListView.separated(
-      padding: EdgeInsets.zero,
+      padding: padding,
       itemCount: children.length,
       itemBuilder: (_, index) => children[index],
       separatorBuilder: (_, _) => const SizedBox(height: 24),

@@ -10,6 +10,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../couple/application/relationship_start_date_editor_controller.dart';
 import '../../couple/application/relationship_start_date_editor_state.dart';
 import '../../couple/presentation/widgets/relationship_start_date_field.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class RelationshipStartDateSettingsScreen extends ConsumerWidget {
@@ -99,7 +100,7 @@ class _RelationshipStartDateEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         const Text('처음 만난 날을 알려줘', style: AppTextStyles.sectionTitle),
         const SizedBox(height: 8),

@@ -68,7 +68,6 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bottomNavigationClearance = MediaQuery.paddingOf(context).bottom;
     final currentUserId = ref.watch(
       profileControllerProvider.select(
         (state) =>
@@ -91,12 +90,7 @@ class HomeScreen extends ConsumerWidget {
         context.push<void>(storyCardEditorSwipeRightLocation, extra: entrance),
       ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          12,
-          12,
-          12,
-          12 + bottomNavigationClearance,
-        ),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         child: const Column(
           children: [
             _CoupleStatus(),
@@ -202,6 +196,7 @@ class _HomeEmptyStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HomeStageLayout(
+      bottomSpacing: 12,
       scene: scene,
       clothesline: const HomeStoryClothesline(),
       cardsBuilder: (_, _) => const SizedBox.shrink(),
@@ -630,6 +625,7 @@ class _HomeStoryLoopContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final questionText = this.questionText;
     return HomeStageLayout(
+      bottomSpacing: 12,
       scene: scene,
       clothesline: const HomeStoryClothesline(),
       cardsBuilder: (context, layout) => _HomeStoryEntry(

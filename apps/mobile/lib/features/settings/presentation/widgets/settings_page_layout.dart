@@ -22,6 +22,7 @@ class SettingsPageLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     if (SettingsDetailScope.maybeOf(context)) return child;
     return AppPageLayout(
+      scrollsBehindDock: true,
       header: SettingsPageHeader(
         title: title,
         onBackPressed: onBackPressed,

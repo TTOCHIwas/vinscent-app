@@ -17,6 +17,7 @@ import '../../safety/data/safety_report.dart';
 import '../../safety/application/user_block_service.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class CoupleSettingsScreen extends ConsumerStatefulWidget {
@@ -283,7 +284,7 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         SettingsGroup(
           label: '연결 상태',
@@ -376,7 +377,7 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
     final expiresAt = couple.archiveExpiresAt;
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         SettingsGroup(
           label: '보관 상태',

@@ -9,6 +9,7 @@ import '../../account/data/account_deletion_repository.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../profile/application/profile_controller.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
@@ -31,7 +32,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       title: '계정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: ShellFloatingDockScope.pageInsetsOf(context),
         children: [
           SettingsGroup(
             label: '프로필',

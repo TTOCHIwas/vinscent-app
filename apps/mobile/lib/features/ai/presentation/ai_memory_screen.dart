@@ -12,6 +12,7 @@ import '../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../settings/presentation/widgets/settings_page_layout.dart';
 import '../application/ai_memory_attention_controller.dart';
 import '../application/ai_learning_controller.dart';
@@ -151,6 +152,7 @@ class _MemoryList extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: ShellFloatingDockScope.pageInsetsOf(context),
           children: [
             const SizedBox(height: 120),
             const Center(
@@ -192,6 +194,7 @@ class _MemoryList extends StatelessWidget {
             id: memory.id,
             title: memory.statement,
             detail: ListView(
+              padding: ShellFloatingDockScope.pageInsetsOf(context),
               children: [
                 if (memory.canConfirm)
                   AiMemorySection(memories: [memory], onDecision: onDecision)
@@ -217,7 +220,7 @@ class _MemoryList extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: ShellFloatingDockScope.pageInsetsOf(context),
           children: [
             if (pendingMemories.isNotEmpty) ...[
               AiMemorySection(

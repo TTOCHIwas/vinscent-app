@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../../../core/presentation/layout/app_landscape_layout.dart';
+
 abstract final class ShellFloatingDockLayout {
   static const width = 72.0;
   static const height = 196.0;
@@ -51,11 +53,37 @@ class ShellFloatingDockScope extends InheritedWidget {
     super.key,
     required this.bottomClearance,
     required this.trailingClearance,
+    this.horizontalClearance = 0,
     required super.child,
   });
 
   final double bottomClearance;
   final double trailingClearance;
+  final double horizontalClearance;
+
+  static double horizontalOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<ShellFloatingDockScope>()
+          ?.horizontalClearance ??
+      MediaQuery.paddingOf(context).bottom;
+
+  static double scrollBottomOf(BuildContext context) =>
+      math.max(horizontalOf(context), bottomOf(context));
+
+  static EdgeInsets pageInsetsOf(BuildContext context, {double gap = 24}) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<ShellFloatingDockScope>();
+    if (scope == null) return EdgeInsets.only(bottom: gap);
+    final centeredMargin = math.max(
+      0.0,
+      (MediaQuery.sizeOf(context).width - AppLandscapeContent.defaultMaxWidth) /
+          2,
+    );
+    return EdgeInsets.only(
+      bottom: gap + scope.horizontalClearance,
+      right: math.max(0, scope.trailingClearance - centeredMargin - 20),
+    );
+  }
 
   static double bottomOf(BuildContext context) =>
       context
@@ -71,6 +99,7 @@ class ShellFloatingDockScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ShellFloatingDockScope oldWidget) =>
+      horizontalClearance != oldWidget.horizontalClearance ||
       bottomClearance != oldWidget.bottomClearance ||
       trailingClearance != oldWidget.trailingClearance;
 }

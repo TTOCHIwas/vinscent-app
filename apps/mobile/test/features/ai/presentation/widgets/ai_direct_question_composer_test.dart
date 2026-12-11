@@ -477,7 +477,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetViewInsets);
-    await _pump(tester, _FakeDirectQuestionRepository(history: _history()));
+    await _pump(
+      tester,
+      _FakeDirectQuestionRepository(history: _history()),
+      withShell: true,
+    );
 
     final input = find.descendant(
       of: find.byKey(const Key('ai-direct-question-input')),
@@ -514,6 +518,7 @@ void main() {
       _FakeDirectQuestionRepository(history: _history()),
       platform: TargetPlatform.iOS,
       bottomViewPadding: 34,
+      withShell: true,
     );
 
     final inputDock = tester.widget<Padding>(
@@ -531,6 +536,7 @@ void main() {
       _FakeDirectQuestionRepository(history: _history()),
       platform: TargetPlatform.android,
       bottomViewPadding: 48,
+      withShell: true,
     );
 
     final inputDock = tester.widget<Padding>(

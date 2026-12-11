@@ -11,6 +11,7 @@ import '../../safety/application/user_block_providers.dart';
 import '../../safety/application/user_block_service.dart';
 import '../../safety/data/user_block.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class BlockedUsersScreen extends ConsumerStatefulWidget {
@@ -125,7 +126,7 @@ class _BlockedUsersContent extends StatelessWidget {
     final isProcessing = unblockingUserId != null;
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         if (errorMessage case final errorMessage?) ...[
           Text(errorMessage, style: AppTextStyles.compactError),

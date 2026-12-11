@@ -19,6 +19,10 @@ import 'package:vinscent/features/auth/application/auth_controller.dart';
 import 'package:vinscent/features/auth/application/auth_status.dart';
 import 'package:vinscent/features/ai/presentation/ai_direct_question_screen.dart';
 import 'package:vinscent/features/ai/presentation/ai_memory_screen.dart';
+import 'package:vinscent/features/ai/application/ai_direct_question_controller.dart';
+import 'package:vinscent/features/ai/application/ai_learning_controller.dart';
+import 'package:vinscent/features/ai/data/ai_direct_question_history.dart';
+import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/ai/presentation/widgets/ai_tab_header.dart';
 import 'package:vinscent/features/calendar/presentation/calendar_screen.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_month_story_cell.dart';
@@ -78,7 +82,8 @@ void main() {
       tester,
       question: _dailyQuestion,
       todayAnswerState: pendingAnswerState,
-      stubRecordingOverview: true,
+      recordingOverview: _recordingOverviewWithCurrentAudio(),
+      stubAiLists: true,
     );
     final router = GoRouter.of(tester.element(find.byType(AppHeader)));
     final dock = find.byType(AppBottomBar);
@@ -95,7 +100,8 @@ void main() {
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
-      final viewport = find.byType(ListView).first;
+      final viewport = find.byType(ListView);
+      expect(viewport, findsOneWidget, reason: path);
       expect(tester.getRect(viewport).bottom, 640, reason: path);
       expect(tester.getRect(dock), dockRect);
     }
@@ -1710,6 +1716,7 @@ Future<void> _pumpApp(
   required DailyQuestion question,
   required DailyQuestionAnswerState todayAnswerState,
   bool stubRecordingOverview = false,
+  bool stubAiLists = false,
   CoupleRecordingOverview? recordingOverview,
   MonthlyRetrospective? retrospective,
 }) async {
@@ -1748,6 +1755,36 @@ Future<void> _pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (stubAiLists) ...[
+          aiDirectQuestionControllerProvider.overrideWithBuild(
+            (ref, notifier) async => const AiDirectQuestionHistory(
+              dailyLimit: 3,
+              remainingCount: 3,
+              questions: [],
+            ),
+          ),
+          aiLearningControllerProvider.overrideWithBuild(
+            (ref, notifier) async => const AiLearningDashboard(
+              progress: AiLearningProgress(
+                curriculumVersion: 1,
+                completedCount: 24,
+                totalCount: 24,
+                stage: AiLearningStage.ready,
+                domainProgress: {},
+                myConsent: AiConsentStatus.granted,
+                partnerConsent: AiConsentStatus.granted,
+                isEnabled: true,
+                foundationComplete: true,
+                memoryProcessingComplete: true,
+                personalizationStatus: AiPersonalizationStatus.ready,
+                personalizationEnabled: true,
+                myPendingReviewCount: 0,
+                partnerPendingReviewCount: 0,
+              ),
+              memories: [],
+            ),
+          ),
+        ],
         if (retrospective != null)
           monthlyRetrospectiveControllerProvider.overrideWithBuild(
             (ref, notifier) async => retrospective,

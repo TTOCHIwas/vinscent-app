@@ -159,7 +159,7 @@ class _LearningTasks extends ConsumerWidget {
               24,
               16,
               24,
-              math.max(128, ShellFloatingDockScope.bottomOf(context)),
+              24 + ShellFloatingDockScope.scrollBottomOf(context),
             ),
             children: children,
           );

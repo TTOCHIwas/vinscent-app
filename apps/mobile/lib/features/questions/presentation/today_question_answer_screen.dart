@@ -332,9 +332,8 @@ class _QuestionDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomNavigationClearance = math.max(
-      MediaQuery.paddingOf(context).bottom,
-      ShellFloatingDockScope.bottomOf(context),
+    final bottomNavigationClearance = ShellFloatingDockScope.scrollBottomOf(
+      context,
     );
 
     final prompt = QuestionAnswerPrompt(

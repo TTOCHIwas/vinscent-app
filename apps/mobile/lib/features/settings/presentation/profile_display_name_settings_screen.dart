@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../profile/application/profile_display_name_editor_controller.dart';
 import '../../profile/application/profile_display_name_editor_state.dart';
 import '../../profile/presentation/widgets/profile_display_name_field.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class ProfileDisplayNameSettingsScreen extends ConsumerWidget {
@@ -90,7 +91,7 @@ class _ProfileDisplayNameEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
         const Text('어떻게 불러주면 될까?', style: AppTextStyles.sectionTitle),

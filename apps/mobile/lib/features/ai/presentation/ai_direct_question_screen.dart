@@ -9,6 +9,7 @@ import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../settings/presentation/widgets/settings_page_layout.dart';
 import '../application/ai_direct_question_controller.dart';
 import '../data/ai_direct_question_history.dart';
@@ -121,6 +122,7 @@ class _QuestionHistoryList extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: ShellFloatingDockScope.pageInsetsOf(context),
           children: const [
             SizedBox(height: 120),
             Center(
@@ -143,6 +145,7 @@ class _QuestionHistoryList extends StatelessWidget {
             id: question.id,
             title: question.questionText,
             detail: ListView(
+              padding: ShellFloatingDockScope.pageInsetsOf(context),
               children: [
                 AiDirectQuestionHistoryEntry(
                   key: ValueKey(question.id),
@@ -161,7 +164,7 @@ class _QuestionHistoryList extends StatelessWidget {
         onRefresh: onRefresh,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: ShellFloatingDockScope.pageInsetsOf(context),
           itemCount: history.questions.length,
           separatorBuilder: (context, index) =>
               const Divider(height: 1, color: AppColors.settingsDivider),

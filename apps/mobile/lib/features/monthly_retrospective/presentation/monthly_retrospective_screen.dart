@@ -237,10 +237,8 @@ class MonthlyRetrospectiveScreenState
               Expanded(
                 child: MonthlyReviewViewport(
                   builder: (context, viewport) {
-                    final bottomClearance = math.max(
-                      MediaQuery.paddingOf(context).bottom,
-                      ShellFloatingDockScope.bottomOf(context),
-                    );
+                    final bottomClearance =
+                        ShellFloatingDockScope.scrollBottomOf(context);
                     final content = SingleChildScrollView(
                       key: PageStorageKey(
                         'monthly-retrospective-${data.month}',

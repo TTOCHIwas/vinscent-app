@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import '../../../../core/presentation/widgets/app_keyboard_accessory.dart';
 import '../../../../core/presentation/layout/app_portrait_layout.dart';
-import '../../../../core/presentation/layout/app_landscape_layout.dart';
 import '../../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -15,8 +14,6 @@ import '../../data/ai_direct_question_history.dart';
 import '../../data/ai_direct_question_repository.dart';
 import '../ai_direct_question_composer_controller.dart';
 import '../../../characters/presentation/widgets/couple_character_avatar.dart';
-import '../../../shell/presentation/app_shell.dart';
-import '../../../shell/presentation/widgets/app_bottom_bar.dart';
 import 'ai_direct_question_entry_view.dart';
 import 'ai_direct_question_input_dock.dart';
 import 'ai_learning_error_message.dart';
@@ -102,13 +99,9 @@ class _DirectQuestionComposerContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final latestQuestion = history.questions.firstOrNull;
     final keyboardVisible = AppKeyboardVisibility.of(context);
-    final bottomNavigationClearance = AppLandscapeLayout.of(context).isLandscape
-        ? 0.0
-        : AppBottomBar.layoutHeightFor(
-            height: AppShell.bottomBarHeight,
-            platform: Theme.of(context).platform,
-            bottomInset: MediaQuery.viewPaddingOf(context).bottom,
-          );
+    final bottomNavigationClearance = ShellFloatingDockScope.horizontalOf(
+      context,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {

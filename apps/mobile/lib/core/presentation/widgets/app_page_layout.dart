@@ -12,11 +12,13 @@ class AppPageLayout extends StatelessWidget {
     required this.header,
     required this.child,
     this.bodyPadding = const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    this.scrollsBehindDock = false,
   });
 
   final Widget header;
   final Widget child;
   final EdgeInsetsGeometry bodyPadding;
+  final bool scrollsBehindDock;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,7 @@ class AppPageLayout extends StatelessWidget {
       color: AppColors.background,
       child: SafeArea(
         top: false,
+        bottom: !scrollsBehindDock,
         child: Column(
           children: [
             header,
@@ -41,7 +44,9 @@ class AppPageLayout extends StatelessWidget {
                 child: AppPortraitContent(
                   child: Padding(
                     padding: basePadding.copyWith(
-                      bottom: basePadding.bottom + navigationClearance,
+                      bottom: scrollsBehindDock
+                          ? 0
+                          : basePadding.bottom + navigationClearance,
                     ),
                     child: child,
                   ),

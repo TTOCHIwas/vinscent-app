@@ -14,6 +14,7 @@ import 'blocked_users_screen.dart';
 import '../application/policy_document_links.dart';
 import '../data/policy_document_launcher.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -89,6 +90,7 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
         fallback: AppPortraitSectionList(
+          padding: ShellFloatingDockScope.pageInsetsOf(context),
           children: [
             SettingsGroup(
               key: const Key('settings-group-notifications'),

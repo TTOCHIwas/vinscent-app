@@ -14,6 +14,7 @@ import '../application/notification_permission_controller.dart';
 import '../application/notification_preferences_controller.dart';
 import '../data/notification_preferences.dart';
 import 'widgets/settings_group.dart';
+import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
@@ -139,7 +140,7 @@ class _NotificationSettingsContent extends ConsumerWidget {
     );
 
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: ShellFloatingDockScope.pageInsetsOf(context),
       children: [
         _NotificationPermissionGroup(
           permission: permission,

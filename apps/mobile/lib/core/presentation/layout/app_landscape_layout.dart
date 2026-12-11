@@ -260,10 +260,12 @@ class _AppLandscapePanesState extends State<AppLandscapePanes> {
 }
 
 class AppLandscapeContent extends StatelessWidget {
+  static const defaultMaxWidth = 1120.0;
+
   const AppLandscapeContent({
     super.key,
     required this.child,
-    this.maxWidth = 1120,
+    this.maxWidth = defaultMaxWidth,
   });
   final Widget child;
   final double maxWidth;
