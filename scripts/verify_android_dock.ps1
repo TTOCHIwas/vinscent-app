@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory = $true)][string]$ApkPath,
     [string]$Serial,
     [string]$SdkPath = 'D:/Android/Sdk',
+    [string]$Target = 'integration_test/floating_dock_visibility_test.dart',
+    [string]$Driver = 'test_driver/floating_dock_visibility.dart',
     [switch]$CheckOnly
 )
 
@@ -19,7 +21,7 @@ if (-not $aapt) { throw 'Android aapt 도구를 찾을 수 없습니다.' }
 $badging = & $aapt dump badging $resolvedApk
 if ($LASTEXITCODE -ne 0 -or
     -not ($badging -match "^package: name='com\.vinscent\.vinscent\.motiontest' ")) {
-    throw '독 검증 전용 motiontest APK만 실행할 수 있습니다. 일반 앱 APK는 거부합니다.'
+    throw '실기기 검증 전용 motiontest APK만 실행할 수 있습니다. 일반 앱 APK는 거부합니다.'
 }
 if ($CheckOnly) {
     Write-Host '검증 전용 APK 패키지 확인 완료'
@@ -41,9 +43,8 @@ try {
     # prevents a stale production APK from becoming the uninstall target.
     & ./flutterw.cmd drive --profile --no-pub `
         --use-application-binary=$resolvedApk `
-        --driver=test_driver/floating_dock_visibility.dart `
-        --target=integration_test/floating_dock_visibility_test.dart -d $Serial
-    if ($LASTEXITCODE -ne 0) { throw '실기기 독 검증에 실패했습니다.' }
+        --driver=$Driver --target=$Target -d $Serial
+    if ($LASTEXITCODE -ne 0) { throw '실기기 검증에 실패했습니다.' }
 } finally {
     Pop-Location
     if ((Get-ProtectedPackageIdentity) -cne $protectedIdentity) {
