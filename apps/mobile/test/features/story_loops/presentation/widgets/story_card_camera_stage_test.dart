@@ -52,6 +52,46 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
+  testWidgets('가로 카메라의 보조 버튼은 같은 크기의 세로 열을 사용한다', (tester) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    await tester.pumpWidget(_subject());
+    await tester.pumpAndSettle();
+    final buttons = [
+      for (final name in [
+        'story-card-type-tool',
+        'story-card-camera-more-tools',
+        'story-card-camera-gallery',
+        'story-card-camera-switch',
+      ])
+        find.byKey(ValueKey(name)),
+    ];
+    final axis = tester.getCenter(buttons.first).dx;
+    var previousBottom = 0.0;
+    for (final button in buttons) {
+      final rect = tester.getRect(button);
+      expect(rect.size, const Size.square(54));
+      expect(rect.center.dx, axis);
+      expect(rect.top, greaterThan(previousBottom));
+      previousBottom = rect.bottom;
+    }
+  });
+
+  testWidgets('태블릿 가로 미리보기에서 위아래 스와이프는 모두 카메라를 전환한다', (tester) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    await tester.pumpWidget(_subject());
+    await tester.pumpAndSettle();
+    final preview = find.byKey(const ValueKey('story-card-camera-preview'));
+    for (final dy in [-140.0, 140.0]) {
+      await tester.drag(preview, Offset(0, dy));
+      await tester.pumpAndSettle();
+    }
+    expect(cameraPlatform.createdCameras, [
+      _FakeCameraPlatform.backCamera,
+      _FakeCameraPlatform.frontCamera,
+      _FakeCameraPlatform.backCamera,
+    ]);
+  });
+
   for (final hinge in [
     const Rect.fromLTWH(610, 0, 20, 790),
     const Rect.fromLTWH(0, 380, 1240, 20),
@@ -900,6 +940,7 @@ void main() {
     });
   }
   testWidgets('하단 카메라 조작계를 중앙 셔터 기준으로 대칭 배치한다', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
     await tester.pumpWidget(_subject());
     await tester.pumpAndSettle();
 

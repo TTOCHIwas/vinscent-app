@@ -4,7 +4,7 @@ import 'package:flutter/painting.dart';
 
 abstract final class StoryCardCameraLayout {
   static const headerHeight = 56.0;
-  static const controlsHeight = 170.0;
+  static const controlsHeight = 150.0;
   static const gap = 12.0;
 
   static Rect previewRect({
@@ -16,14 +16,11 @@ abstract final class StoryCardCameraLayout {
     if (!aspectRatio.isFinite || aspectRatio <= 0) {
       throw ArgumentError.value(aspectRatio, 'aspectRatio');
     }
-    final landscape = viewport.width > viewport.height;
     var available = Rect.fromLTRB(
-      safeInsets.left + gap,
-      safeInsets.top + headerHeight + gap,
-      viewport.width - safeInsets.right - (landscape ? 136 : gap),
-      viewport.height -
-          safeInsets.bottom -
-          (landscape ? gap : controlsHeight + gap),
+      safeInsets.left,
+      safeInsets.top,
+      viewport.width - safeInsets.right,
+      viewport.height - safeInsets.bottom,
     );
     if (availableRegion != null) {
       available = available.intersect(availableRegion);

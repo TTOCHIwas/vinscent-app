@@ -926,6 +926,12 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
                                   ),
                                 ),
                           child: _CameraBottomControls(
+                            compact:
+                                !landscape.isLandscape &&
+                                constraints.maxHeight -
+                                        MediaQuery.paddingOf(context).bottom -
+                                        guideRect.bottom <
+                                    StoryCardCameraLayout.controlsHeight,
                             canCapture:
                                 !guideRect.isEmpty &&
                                 controller != null &&
@@ -1119,6 +1125,7 @@ class _CameraCropMaskPainter extends CustomPainter {
 
 class _CameraBottomControls extends StatelessWidget {
   const _CameraBottomControls({
+    required this.compact,
     required this.canCapture,
     required this.isCapturing,
     required this.isPickingImage,
@@ -1134,6 +1141,7 @@ class _CameraBottomControls extends StatelessWidget {
   });
 
   final bool canCapture;
+  final bool compact;
   final bool isCapturing;
   final bool isPickingImage;
   final bool canSwitchCamera;
@@ -1149,6 +1157,78 @@ class _CameraBottomControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final busy = isCapturing || isPickingImage;
+    if (compact) {
+      return SizedBox(
+        height: 96,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (onGalleryPressed != null)
+                _CameraAuxiliaryButton(
+                  key: const ValueKey('story-card-camera-gallery'),
+                  tooltip: '갤러리',
+                  onPressed: busy ? null : onGalleryPressed,
+                  child: const Icon(
+                    LucideIcons.image,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                )
+              else
+                const SizedBox.square(dimension: 54),
+              if (showFrameButton)
+                _CameraAuxiliaryButton(
+                  key: const ValueKey('story-card-type-tool'),
+                  tooltip: '프레임',
+                  onPressed: busy ? null : onFramePressed,
+                  child: StoryCardTypeIcon(
+                    type: cardType,
+                    size: 28,
+                    color: Colors.white,
+                  ),
+                )
+              else
+                const SizedBox.square(dimension: 54),
+              _CaptureButton(
+                isEnabled: canCapture,
+                isCapturing: isCapturing,
+                onPressed: onCapturePressed,
+              ),
+              if (showFrameButton)
+                _CameraAuxiliaryButton(
+                  key: const ValueKey('story-card-camera-more-tools'),
+                  tooltip: '더보기',
+                  onPressed: busy ? null : onMorePressed,
+                  child: const Icon(
+                    Icons.apps_rounded,
+                    color: Colors.white,
+                    size: 27,
+                  ),
+                )
+              else
+                const SizedBox.square(dimension: 54),
+              if (canSwitchCamera)
+                _CameraAuxiliaryButton(
+                  key: const ValueKey('story-card-camera-switch'),
+                  tooltip: '카메라 전환',
+                  onPressed: isSwitchingCamera || busy
+                      ? null
+                      : onSwitchCameraPressed,
+                  child: const Icon(
+                    LucideIcons.refreshCcw,
+                    color: Colors.white,
+                    size: 29,
+                  ),
+                )
+              else
+                const SizedBox.square(dimension: 54),
+            ],
+          ),
+        ),
+      );
+    }
     if (AppLandscapeLayout.of(context).isLandscape) {
       return SizedBox(
         width: 124,
@@ -1189,8 +1269,8 @@ class _CameraBottomControls extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       if (onGalleryPressed != null)
                         _CameraAuxiliaryButton(
@@ -1203,6 +1283,8 @@ class _CameraBottomControls extends StatelessWidget {
                             size: 24,
                           ),
                         ),
+                      if (onGalleryPressed != null && canSwitchCamera)
+                        const SizedBox(height: 12),
                       if (canSwitchCamera)
                         _CameraAuxiliaryButton(
                           key: const ValueKey('story-card-camera-switch'),
@@ -1228,11 +1310,11 @@ class _CameraBottomControls extends StatelessWidget {
     return SizedBox(
       height: StoryCardCameraLayout.controlsHeight,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
         child: Column(
           children: [
             SizedBox(
-              height: 96,
+              height: 80,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
