@@ -13,6 +13,7 @@ import 'package:vinscent/features/settings/application/policy_document_links.dar
 import 'package:vinscent/features/settings/data/policy_document_launcher.dart';
 import 'package:vinscent/features/settings/presentation/settings_screen.dart';
 import 'package:vinscent/features/settings/presentation/widgets/settings_page_header.dart';
+import 'package:vinscent/features/settings/presentation/widgets/settings_group.dart';
 import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
 void main() {
@@ -206,6 +207,46 @@ void main() {
     final accountGroup = find.byKey(const Key('settings-group-account'));
     final policyGroup = find.byKey(const Key('settings-group-policy'));
 
+    expect(
+      tester
+          .widgetList<SettingsGroup>(find.byType(SettingsGroup))
+          .map((group) => group.label),
+      ['앱 설정', '커플', '계정 및 안전', '서비스 정보'],
+    );
+    final rows = tester.widgetList<SettingsNavigationRow>(
+      find.byType(SettingsNavigationRow),
+    );
+    expect(rows.map((row) => row.title), [
+      '알림',
+      '캘린더',
+      '캐릭터 꾸미기',
+      '커플 설정',
+      '계정 관리',
+      '차단한 사용자',
+      '개인정보처리방침',
+      '서비스 이용약관',
+      '고객지원',
+    ]);
+    expect(
+      rows.map((row) => row.iconData).whereType<IconData>().toSet(),
+      hasLength(9),
+    );
+    expect(
+      tester.getSize(find.byKey(const Key('settings-row-calendar'))).height,
+      54,
+    );
+    expect(
+      find.descendant(of: accountGroup, matching: find.text('차단한 사용자')),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0xFFF5F5F7),
+      ),
+      findsWidgets,
+    );
+
     expect(notificationGroup, findsOneWidget);
     expect(coupleGroup, findsOneWidget);
     expect(accountGroup, findsOneWidget);
@@ -259,6 +300,26 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('가로 설정은 같은 네 그룹에서 상세 화면을 전환한다', (tester) async {
+    tester.view.physicalSize = const Size(1240, 790);
+    await _pumpSettings(tester);
+    final menu = find.byKey(const ValueKey('landscape-primary'));
+    for (final heading in ['앱 설정', '커플', '계정 및 안전', '서비스 정보']) {
+      expect(
+        find.descendant(of: menu, matching: find.text(heading)),
+        findsOneWidget,
+      );
+    }
+    await tester.tap(find.byKey(const ValueKey('landscape-entry-account')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('account-settings-display-name-action')),
+      findsOneWidget,
+    );
+    expect(find.byType(AppPageHeader), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('개인정보처리방침을 검증된 외부 주소로 연다', (tester) async {
