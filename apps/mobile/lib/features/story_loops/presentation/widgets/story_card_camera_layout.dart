@@ -6,6 +6,7 @@ abstract final class StoryCardCameraLayout {
   static const headerHeight = 56.0;
   static const controlsHeight = 150.0;
   static const gap = 12.0;
+  static const frameMargin = 8.0;
 
   static Rect previewRect({
     required Size viewport,
@@ -25,6 +26,8 @@ abstract final class StoryCardCameraLayout {
     if (availableRegion != null) {
       available = available.intersect(availableRegion);
     }
+    if (available.isEmpty) return Rect.zero;
+    available = available.deflate(frameMargin);
     if (available.isEmpty) return Rect.zero;
     final width = math.min(available.width, available.height * aspectRatio);
     return Rect.fromCenter(

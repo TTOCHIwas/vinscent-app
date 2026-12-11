@@ -8,14 +8,14 @@ void main() {
     const Size(891, 411),
     const Size(1240, 790),
   ]) {
-    test('촬영 프레임은 안전 영역 중앙에서 비율을 유지한 최대 크기다: $size', () {
+    test('촬영 프레임은 안전 영역에 8dp 여백을 두고 비율·중앙을 유지한다: $size', () {
       const insets = EdgeInsets.fromLTRB(12, 30, 20, 24);
       final available = Rect.fromLTRB(
         insets.left,
         insets.top,
         size.width - insets.right,
         size.height - insets.bottom,
-      );
+      ).deflate(8);
       for (final aspect in [.8, 1.0, 1.5]) {
         final frame = StoryCardCameraLayout.previewRect(
           viewport: size,

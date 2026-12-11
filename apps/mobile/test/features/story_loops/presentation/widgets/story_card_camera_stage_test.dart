@@ -90,7 +90,7 @@ void main() {
           insets.top,
           size.width - insets.right,
           size.height - insets.bottom,
-        );
+        ).deflate(8);
         final expectedWidth = math.min(safe.width, safe.height * .8);
         void expectFullFrame() {
           final frame = tester.getRect(
