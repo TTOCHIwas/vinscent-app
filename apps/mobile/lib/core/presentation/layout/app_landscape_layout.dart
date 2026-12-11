@@ -27,6 +27,8 @@ class AppLandscapeLayout {
 
   bool get isLandscape => viewport.width > viewport.height;
 
+  bool get hasSeparatingFeature => features.any(_separates);
+
   ({Rect primary, Rect secondary})? panes(
     Size size, {
     double primaryFraction = .42,

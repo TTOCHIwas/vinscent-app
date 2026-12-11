@@ -52,6 +52,68 @@ void main() {
     CameraPlatform.instance = originalPlatform;
   });
 
+  for (final size in [const Size(411, 891), const Size(891, 411)]) {
+    for (final featureType in [
+      ui.DisplayFeatureType.cutout,
+      ui.DisplayFeatureType.fold,
+    ]) {
+      testWidgets('분리하지 않는 $featureType 화면에서도 프레임은 최대 크기·중앙 유지: $size', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        final portrait = size.height > size.width;
+        final insets = portrait
+            ? const EdgeInsets.only(top: 39, bottom: 9)
+            : const EdgeInsets.only(left: 39, bottom: 9);
+        await tester.pumpWidget(
+          _subject(
+            safeInsets: insets,
+            guideAspectRatio: .8,
+            displayFeatures: [
+              ui.DisplayFeature(
+                bounds: featureType == ui.DisplayFeatureType.cutout
+                    ? portrait
+                          ? Rect.fromLTWH(size.width / 2 - 11, 0, 22, 39)
+                          : Rect.fromLTWH(0, size.height / 2 - 11, 39, 22)
+                    : Rect.fromLTWH(size.width / 2, 0, 0, size.height),
+                type: featureType,
+                state: featureType == ui.DisplayFeatureType.cutout
+                    ? ui.DisplayFeatureState.unknown
+                    : ui.DisplayFeatureState.postureFlat,
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final safe = Rect.fromLTRB(
+          insets.left,
+          insets.top,
+          size.width - insets.right,
+          size.height - insets.bottom,
+        );
+        final expectedWidth = math.min(safe.width, safe.height * .8);
+        void expectFullFrame() {
+          final frame = tester.getRect(
+            find.byKey(const ValueKey('story-card-camera-crop-guide')),
+          );
+          expect(frame.center.dx, closeTo(safe.center.dx, .001));
+          expect(frame.center.dy, closeTo(safe.center.dy, .001));
+          expect(frame.width, closeTo(expectedWidth, .001));
+          expect(frame.height, closeTo(expectedWidth / .8, .001));
+        }
+
+        expectFullFrame();
+        await tester.tap(find.byKey(const ValueKey('story-card-type-tool')));
+        await tester.pumpAndSettle();
+        if (portrait) expectFullFrame();
+        await tester.tap(find.byKey(const ValueKey('story-card-camera-close')));
+        await tester.pumpAndSettle();
+        expectFullFrame();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('가로 카메라의 보조 버튼은 같은 크기의 세로 열을 사용한다', (tester) async {
     tester.view.physicalSize = const Size(1240, 790);
     await tester.pumpWidget(_subject());
@@ -1167,6 +1229,7 @@ Future<void> _openStyleSelector(WidgetTester tester) async {
 
 Widget _subject({
   List<ui.DisplayFeature> displayFeatures = const [],
+  EdgeInsets? safeInsets,
   StoryCardCameraPreferenceStore? preferenceStore,
   FutureOr<void> Function(StoryCardCameraSelection)? onImageSelected,
   StoryCardType initialCardType = StoryCardType.fullBleed,
@@ -1180,7 +1243,11 @@ Widget _subject({
 }) {
   return MaterialApp(
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(displayFeatures: displayFeatures),
+      data: MediaQuery.of(context).copyWith(
+        displayFeatures: displayFeatures,
+        padding: safeInsets,
+        viewPadding: safeInsets,
+      ),
       child: child!,
     ),
     home: Scaffold(

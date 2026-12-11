@@ -5,6 +5,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/presentation/layout/app_landscape_layout.dart';
 
 void main() {
+  test('컷아웃·평평한 접힘은 화면 분리가 아니며 경첩·반접힘만 화면을 분리한다', () {
+    for (final (type, state, separates) in [
+      (ui.DisplayFeatureType.cutout, ui.DisplayFeatureState.unknown, false),
+      (ui.DisplayFeatureType.fold, ui.DisplayFeatureState.unknown, false),
+      (ui.DisplayFeatureType.fold, ui.DisplayFeatureState.postureFlat, false),
+      (
+        ui.DisplayFeatureType.fold,
+        ui.DisplayFeatureState.postureHalfOpened,
+        true,
+      ),
+      (ui.DisplayFeatureType.hinge, ui.DisplayFeatureState.unknown, true),
+    ]) {
+      final layout = AppLandscapeLayout(
+        viewport: const Size(411, 891),
+        features: [
+          ui.DisplayFeature(
+            bounds: const Rect.fromLTWH(194, 0, 22, 39),
+            type: type,
+            state: state,
+          ),
+        ],
+      );
+      expect(layout.hasSeparatingFeature, separates, reason: '$type $state');
+    }
+    expect(
+      const AppLandscapeLayout(viewport: Size(411, 891)).hasSeparatingFeature,
+      isFalse,
+    );
+  });
+
   test(
     'portrait safe region can avoid a hinge without changing its default',
     () {

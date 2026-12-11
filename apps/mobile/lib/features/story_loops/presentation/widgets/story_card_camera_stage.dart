@@ -763,7 +763,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
             (_isStyleSelectorVisible || _isCardTypeSelectorVisible);
         final controlsRegion =
             panes?.secondary ?? landscape.safeRegion(constraints.biggest);
-        final guideRegion = landscape.features.isNotEmpty
+        final guideRegion = landscape.hasSeparatingFeature
             ? panes?.primary ??
                   Rect.fromLTRB(
                     controlsRegion.left,
@@ -904,7 +904,7 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
                             ? Alignment.centerRight
                             : Alignment.bottomCenter,
                         child: Padding(
-                          padding: landscape.features.isEmpty
+                          padding: !landscape.hasSeparatingFeature
                               ? EdgeInsets.zero
                               : EdgeInsets.only(
                                   top: math.max(
