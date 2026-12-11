@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../core/presentation/layout/app_landscape_list_detail.dart';
@@ -107,8 +106,8 @@ class SettingsScreen extends StatelessWidget {
           key: const Key('settings-group-notifications'),
           label: '앱 설정',
           children: [
-            detailRow(_notifications, LucideIcons.bell),
-            detailRow(_calendar, LucideIcons.calendarDays),
+            detailRow(_notifications, SettingsIcons.notifications),
+            detailRow(_calendar, SettingsIcons.calendar),
           ],
         ),
         SettingsGroup.menu(
@@ -117,23 +116,19 @@ class SettingsScreen extends StatelessWidget {
           children: [
             SettingsNavigationRow(
               key: const Key('settings-row-character'),
-              iconData: LucideIcons.palette,
+              iconData: SettingsIcons.character,
               title: '캐릭터 꾸미기',
               onTap: () => context.push('/settings/character'),
             ),
-            detailRow(_couple, LucideIcons.heart),
+            detailRow(_couple, SettingsIcons.couple),
           ],
         ),
         SettingsGroup.menu(
           key: const Key('settings-group-account'),
           label: '계정 및 안전',
           children: [
-            detailRow(_account, LucideIcons.circleUserRound),
-            detailRow(
-              _blocked,
-              LucideIcons.userRoundMinus,
-              route: 'blocked-users',
-            ),
+            detailRow(_account, SettingsIcons.account),
+            detailRow(_blocked, SettingsIcons.blocked, route: 'blocked-users'),
           ],
         ),
         SettingsGroup.menu(
@@ -142,21 +137,21 @@ class SettingsScreen extends StatelessWidget {
           children: [
             SettingsNavigationRow(
               key: const Key('settings-row-privacy'),
-              iconData: LucideIcons.shieldCheck,
+              iconData: SettingsIcons.privacy,
               title: '개인정보처리방침',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.privacy),
             ),
             SettingsNavigationRow(
               key: const Key('settings-row-terms'),
-              iconData: LucideIcons.fileText,
+              iconData: SettingsIcons.terms,
               title: '서비스 이용약관',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.terms),
             ),
             SettingsNavigationRow(
               key: const Key('settings-row-support'),
-              iconData: LucideIcons.headset,
+              iconData: SettingsIcons.support,
               title: '고객지원',
               onTap: () =>
                   _openPolicyDocument(context, policyDocumentLinks.support),

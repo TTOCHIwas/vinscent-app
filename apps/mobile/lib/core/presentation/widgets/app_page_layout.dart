@@ -7,11 +7,13 @@ import '../layout/app_landscape_layout.dart';
 import '../layout/app_trailing_navigation_scope.dart';
 
 class AppPageLayout extends StatelessWidget {
+  static const defaultPadding = EdgeInsets.fromLTRB(20, 16, 20, 24);
+
   const AppPageLayout({
     super.key,
     required this.header,
     required this.child,
-    this.bodyPadding = const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    this.bodyPadding = defaultPadding,
     this.scrollsBehindDock = false,
     this.backgroundColor = AppColors.background,
   });

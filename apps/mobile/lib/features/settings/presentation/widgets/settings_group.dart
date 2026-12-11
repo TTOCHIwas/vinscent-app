@@ -1,9 +1,25 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/presentation/widgets/app_svg_icon.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../shell/presentation/widgets/shell_floating_dock_scope.dart';
+
+abstract final class SettingsIcons {
+  static const notifications = LucideIcons.bell500;
+  static const calendar = LucideIcons.calendarDays500;
+  static const character = LucideIcons.palette500;
+  static const couple = LucideIcons.heart500;
+  static const account = LucideIcons.circleUserRound500;
+  static const blocked = LucideIcons.userRoundMinus500;
+  static const privacy = LucideIcons.shieldCheck500;
+  static const terms = LucideIcons.fileText500;
+  static const support = LucideIcons.headset500;
+  static const archive = LucideIcons.bookmark500;
+  static const size = 20.0;
+}
 
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({
@@ -136,7 +152,11 @@ class SettingsNavigationRow extends StatelessWidget {
     if (assetPath != null) {
       return AppSvgIcon(assetPath, size: 18, color: AppColors.textPrimary);
     }
-    return Icon(iconData, size: 18, color: AppColors.textPrimary);
+    return Icon(
+      iconData,
+      size: SettingsIcons.size,
+      color: AppColors.textPrimary,
+    );
   }
 }
 
@@ -159,7 +179,10 @@ class SettingsToggleRow extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 60),
       child: SwitchListTile.adaptive(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        contentPadding: EdgeInsets.only(
+          left: 16,
+          right: 16 + ShellFloatingDockScope.pageInsetsOf(context).right,
+        ),
         activeTrackColor: AppColors.controlActive,
         activeThumbColor: AppColors.onControlActive,
         title: Text(title, style: AppTextStyles.homeBody),
@@ -195,7 +218,7 @@ class SettingsStatusRow extends StatelessWidget {
     this.completedColor = AppColors.textMuted,
   });
 
-  final String icon;
+  final IconData icon;
   final String title;
   final String subtitle;
   final String? actionLabel;
@@ -209,7 +232,12 @@ class SettingsStatusRow extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 72),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          12 + ShellFloatingDockScope.pageInsetsOf(context).right,
+          12,
+        ),
         child: Row(
           children: [
             Container(
@@ -220,7 +248,11 @@ class SettingsStatusRow extends StatelessWidget {
                 color: AppColors.settingsIconBackground,
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: AppSvgIcon(icon, size: 18, color: AppColors.textPrimary),
+              child: Icon(
+                icon,
+                size: SettingsIcons.size,
+                color: AppColors.textPrimary,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -300,7 +332,12 @@ class SettingsActionRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 60),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16 + ShellFloatingDockScope.pageInsetsOf(context).right,
+              12,
+            ),
             child: Row(
               children: [
                 Expanded(

@@ -32,7 +32,10 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
       title: '계정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: ShellFloatingDockScope.pageInsetsOf(context),
+        padding: ShellFloatingDockScope.pageInsetsOf(
+          context,
+          insetTrailing: false,
+        ),
         children: [
           SettingsGroup(
             label: '프로필',

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/presentation/layout/app_landscape_layout.dart';
+import '../../../../core/presentation/widgets/app_page_layout.dart';
 
 abstract final class ShellFloatingDockLayout {
   static const width = 72.0;
@@ -70,18 +71,32 @@ class ShellFloatingDockScope extends InheritedWidget {
   static double scrollBottomOf(BuildContext context) =>
       math.max(horizontalOf(context), bottomOf(context));
 
-  static EdgeInsets pageInsetsOf(BuildContext context, {double gap = 24}) {
+  static EdgeInsets pageInsetsOf(
+    BuildContext context, {
+    double gap = 24,
+    bool insetTrailing = true,
+  }) {
     final scope = context
         .dependOnInheritedWidgetOfExactType<ShellFloatingDockScope>();
-    if (scope == null) return EdgeInsets.only(bottom: gap);
+    final bottom =
+        gap +
+        (scope?.horizontalClearance ?? MediaQuery.paddingOf(context).bottom);
+    if (scope == null || !insetTrailing || scope.trailingClearance == 0) {
+      return EdgeInsets.only(bottom: bottom);
+    }
     final centeredMargin = math.max(
       0.0,
       (MediaQuery.sizeOf(context).width - AppLandscapeContent.defaultMaxWidth) /
           2,
     );
     return EdgeInsets.only(
-      bottom: gap + scope.horizontalClearance,
-      right: math.max(0, scope.trailingClearance - centeredMargin - 20),
+      bottom: bottom,
+      right: math.max(
+        0,
+        scope.trailingClearance -
+            centeredMargin -
+            AppPageLayout.defaultPadding.right,
+      ),
     );
   }
 

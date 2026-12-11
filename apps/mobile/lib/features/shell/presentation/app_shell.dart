@@ -302,9 +302,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ? bottomClearance
                   : 0,
               child: ShellFloatingDockScope(
-                horizontalClearance: useFloatingDock || dockOffstage
-                    ? 0
-                    : MediaQuery.paddingOf(context).bottom,
+                horizontalClearance: MediaQuery.paddingOf(context).bottom,
                 bottomClearance: bottomClearance,
                 trailingClearance: controlsRect.isEmpty
                     ? 0

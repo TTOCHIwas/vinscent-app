@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -140,7 +139,10 @@ class _NotificationSettingsContent extends ConsumerWidget {
     );
 
     return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(context),
+      padding: ShellFloatingDockScope.pageInsetsOf(
+        context,
+        insetTrailing: false,
+      ),
       children: [
         _NotificationPermissionGroup(
           permission: permission,
@@ -301,13 +303,13 @@ class _NotificationPermissionGroup extends StatelessWidget {
       children: [
         permission.when(
           loading: () => const SettingsStatusRow(
-            icon: AppIcons.alarm,
+            icon: SettingsIcons.notifications,
             title: '기기 알림 확인 중',
             subtitle: '현재 권한 상태를 확인하고 있어요',
             isActionLoading: true,
           ),
           error: (error, stackTrace) => SettingsStatusRow(
-            icon: AppIcons.alarm,
+            icon: SettingsIcons.notifications,
             title: '기기 알림 상태를 확인하지 못했어요',
             subtitle: '잠시 후 다시 확인해 주세요',
             actionLabel: '다시 시도',
@@ -316,7 +318,7 @@ class _NotificationPermissionGroup extends StatelessWidget {
           data: (status) {
             final content = _permissionContent(status);
             return SettingsStatusRow(
-              icon: AppIcons.alarm,
+              icon: SettingsIcons.notifications,
               title: content.title,
               subtitle: content.subtitle,
               actionLabel: content.actionLabel,

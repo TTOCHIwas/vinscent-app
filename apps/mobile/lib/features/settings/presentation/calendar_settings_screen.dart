@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../calendar/application/device_calendar_settings_controller.dart';
 import '../../calendar/application/public_holiday_controller.dart';
@@ -54,20 +53,23 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
       title: '캘린더 설정',
       onBackPressed: () => context.pop(),
       child: ListView(
-        padding: ShellFloatingDockScope.pageInsetsOf(context),
+        padding: ShellFloatingDockScope.pageInsetsOf(
+          context,
+          insetTrailing: false,
+        ),
         children: [
           SettingsGroup(
             label: '공휴일',
             children: [
               holidayRegion.when(
                 loading: () => const SettingsStatusRow(
-                  icon: AppIcons.calendar,
+                  icon: SettingsIcons.calendar,
                   title: '공휴일 설정 확인 중',
                   subtitle: '기기 지역에 맞는 설정을 확인하고 있어요',
                   isActionLoading: true,
                 ),
                 error: (error, stackTrace) => SettingsStatusRow(
-                  icon: AppIcons.calendar,
+                  icon: SettingsIcons.calendar,
                   title: '공휴일 설정을 불러오지 못했어요',
                   subtitle: '잠시 후 다시 확인해 주세요',
                   actionLabel: '다시 시도',
@@ -92,13 +94,13 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
             children: [
               deviceSettings.when(
                 loading: () => const SettingsStatusRow(
-                  icon: AppIcons.calendar,
+                  icon: SettingsIcons.calendar,
                   title: '동기화 설정 확인 중',
                   subtitle: '이 기기의 캘린더 연결 상태를 확인하고 있어요',
                   isActionLoading: true,
                 ),
                 error: (error, stackTrace) => SettingsStatusRow(
-                  icon: AppIcons.calendar,
+                  icon: SettingsIcons.calendar,
                   title: '동기화 설정을 불러오지 못했어요',
                   subtitle: '잠시 후 다시 확인해 주세요',
                   actionLabel: '다시 시도',

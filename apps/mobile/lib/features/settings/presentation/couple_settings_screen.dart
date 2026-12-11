@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/assets/app_icons.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
@@ -284,13 +283,16 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(context),
+      padding: ShellFloatingDockScope.pageInsetsOf(
+        context,
+        insetTrailing: false,
+      ),
       children: [
         SettingsGroup(
           label: '연결 상태',
           children: [
             const SettingsStatusRow(
-              icon: AppIcons.heart,
+              icon: SettingsIcons.couple,
               title: '커플로 연결되어 있어요',
               subtitle: '카드와 답변, 녹음과 캐릭터를 함께 편집할 수 있어요',
               showCompleted: true,
@@ -377,13 +379,16 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
     final expiresAt = couple.archiveExpiresAt;
 
     return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(context),
+      padding: ShellFloatingDockScope.pageInsetsOf(
+        context,
+        insetTrailing: false,
+      ),
       children: [
         SettingsGroup(
           label: '보관 상태',
           children: [
             SettingsStatusRow(
-              icon: AppIcons.bookmark,
+              icon: SettingsIcons.archive,
               title: '기록을 보관 중이에요',
               subtitle: expiresAt == null
                   ? '보관 만료일을 불러오지 못했어요'

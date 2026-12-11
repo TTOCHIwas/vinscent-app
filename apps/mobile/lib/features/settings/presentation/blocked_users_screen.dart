@@ -126,7 +126,10 @@ class _BlockedUsersContent extends StatelessWidget {
     final isProcessing = unblockingUserId != null;
 
     return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(context),
+      padding: ShellFloatingDockScope.pageInsetsOf(
+        context,
+        insetTrailing: false,
+      ),
       children: [
         if (errorMessage case final errorMessage?) ...[
           Text(errorMessage, style: AppTextStyles.compactError),
