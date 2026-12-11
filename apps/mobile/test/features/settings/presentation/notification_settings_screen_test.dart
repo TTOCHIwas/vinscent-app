@@ -12,59 +12,81 @@ import 'package:vinscent/features/shell/presentation/app_shell.dart';
 import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 
 void main() {
-  testWidgets('태블릿 목록 끝에 독 높이만큼 빈 공간을 추가하지 않는다', (tester) async {
-    tester.view.physicalSize = const Size(1240, 790);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          notificationPreferencesControllerProvider.overrideWithBuild(
-            (ref, notifier) async => _preferences,
-          ),
-          notificationPermissionControllerProvider.overrideWithBuild(
-            (ref, notifier) async => NotificationPermissionStatus.enabled,
-          ),
-        ],
-        child: const MaterialApp(
-          home: AppShell(
-            location: '/settings/notifications',
-            child: NotificationSettingsScreen(),
+  for (final size in [
+    const Size(1240, 790),
+    const Size(800, 720),
+    const Size(740, 400),
+  ]) {
+    testWidgets('세로 독 옆에서 마지막 스위치를 누르고 목록 끝 여백을 제한한다 $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notificationPreferencesControllerProvider.overrideWithBuild(
+              (ref, notifier) async => _preferences,
+            ),
+            notificationPermissionControllerProvider.overrideWithBuild(
+              (ref, notifier) async => NotificationPermissionStatus.enabled,
+            ),
+          ],
+          child: const MaterialApp(
+            home: AppShell(
+              location: '/settings/notifications',
+              child: NotificationSettingsScreen(),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final list = find.byType(ListView);
-    final lastRow = find.widgetWithText(SwitchListTile, '캐릭터가 전하는 소식');
-    await tester.scrollUntilVisible(
-      lastRow,
-      200,
-      scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
-    );
-    final toggle = find.descendant(of: lastRow, matching: find.byType(Switch));
-    final position = tester
-        .state<ScrollableState>(
-          find.descendant(of: list, matching: find.byType(Scrollable)),
-        )
-        .position;
-    position.jumpTo(position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .getRect(find.byType(AppBottomBar))
-          .contains(tester.getCenter(toggle)),
-      isFalse,
-    );
-    expect(toggle.hitTestable(), findsOneWidget);
-    expect(
-      tester.getRect(list).bottom - tester.getRect(lastRow).bottom,
-      lessThanOrEqualTo(24),
-    );
-    expect(tester.getSize(list).height, greaterThan(200));
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      final list = find.byType(ListView);
+      final lastRow = find.widgetWithText(SwitchListTile, '캐릭터가 전하는 소식');
+      await tester.scrollUntilVisible(
+        lastRow,
+        200,
+        scrollable: find.descendant(
+          of: list,
+          matching: find.byType(Scrollable),
+        ),
+      );
+      final toggle = find.descendant(
+        of: lastRow,
+        matching: find.byType(Switch),
+      );
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)),
+          )
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .getRect(find.byType(AppBottomBar))
+            .contains(tester.getCenter(toggle)),
+        isFalse,
+      );
+      expect(toggle.hitTestable(), findsOneWidget);
+      expect(
+        tester
+            .getRect(toggle)
+            .overlaps(tester.getRect(find.byType(AppBottomBar))),
+        isFalse,
+      );
+      expect(
+        tester.getRect(list).right,
+        greaterThan(tester.getRect(find.byType(AppBottomBar)).left),
+      );
+      expect(
+        tester.getRect(list).bottom - tester.getRect(lastRow).bottom,
+        lessThanOrEqualTo(24),
+      );
+      expect(tester.getSize(list).height, greaterThan(200));
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets('알림 항목을 사용자 작업에 맞는 그룹으로 나누어 보여준다', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;

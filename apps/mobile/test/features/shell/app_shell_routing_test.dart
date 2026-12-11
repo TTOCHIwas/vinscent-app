@@ -72,6 +72,56 @@ void main() {
     window.resetDevicePixelRatio();
   });
 
+  testWidgets('가로 독 뒤까지 스크롤하고 마지막 설정 항목은 독 위에서 누른다', (tester) async {
+    tester.view.physicalSize = const Size(390, 640);
+    await _pumpApp(
+      tester,
+      question: _dailyQuestion,
+      todayAnswerState: pendingAnswerState,
+      stubRecordingOverview: true,
+    );
+    final router = GoRouter.of(tester.element(find.byType(AppHeader)));
+    final dock = find.byType(AppBottomBar);
+    final dockRect = tester.getRect(dock);
+    expect(
+      tester.getRect(find.byKey(const Key('home-stage-scroll'))).bottom,
+      640,
+    );
+    for (final path in [
+      '/home/recordings',
+      '/ai/ask',
+      '/ai/memories',
+      '/settings',
+    ]) {
+      router.go(path);
+      await tester.pumpAndSettle();
+      final viewport = find.byType(ListView).first;
+      expect(tester.getRect(viewport).bottom, 640, reason: path);
+      expect(tester.getRect(dock), dockRect);
+    }
+    final scroll = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    final support = find.byKey(const Key('settings-row-support'));
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(support.hitTestable(), findsOneWidget);
+    expect(
+      dockRect.top - tester.getRect(support).bottom,
+      inInclusiveRange(0, 24),
+    );
+    scroll.jumpTo(scroll.maxScrollExtent - 64);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(support).overlaps(dockRect), isTrue);
+    expect(tester.getRect(dock), dockRect);
+  });
   for (final size in [
     const Size(390, 844),
     const Size(1240, 790),
