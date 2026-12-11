@@ -79,6 +79,7 @@ void main() {
         tester.getRect(list).right,
         greaterThan(tester.getRect(find.byType(AppBottomBar)).left),
       );
+      expect(tester.getRect(lastRow).right, tester.getRect(list).right);
       expect(
         tester.getRect(list).bottom - tester.getRect(lastRow).bottom,
         lessThanOrEqualTo(24),

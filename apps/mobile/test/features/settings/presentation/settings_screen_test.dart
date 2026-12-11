@@ -231,6 +231,11 @@ void main() {
       rows.map((row) => row.iconData).whereType<IconData>().toSet(),
       hasLength(9),
     );
+    for (final row in rows) {
+      final icon = tester.widget<Icon>(find.byIcon(row.iconData!));
+      expect(icon.icon!.fontFamily, 'Lucide500');
+      expect(icon.size, 20);
+    }
     expect(
       tester.getSize(find.byKey(const Key('settings-row-calendar'))).height,
       54,
