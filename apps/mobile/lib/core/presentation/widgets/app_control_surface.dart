@@ -6,16 +6,16 @@ class AppControlSurface extends StatelessWidget {
     super.key,
     required this.child,
     this.cornerRadius = 100,
+    this.color = const Color(0x99191919),
   });
 
   final Widget child;
   final double cornerRadius;
+  final Color color;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: MediaQuery.highContrastOf(context)
-        ? const Color(0xFF191919)
-        : const Color(0x99191919),
+    color: MediaQuery.highContrastOf(context) ? const Color(0xFF191919) : color,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(cornerRadius),
     ),

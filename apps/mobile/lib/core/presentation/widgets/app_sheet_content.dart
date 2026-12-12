@@ -7,6 +7,7 @@ class AppSheetContent extends StatelessWidget {
   const AppSheetContent({
     super.key,
     this.title,
+    this.description,
     this.leading,
     this.trailing,
     this.scrollable = true,
@@ -14,6 +15,7 @@ class AppSheetContent extends StatelessWidget {
   });
 
   final Widget? title;
+  final String? description;
   final Widget? leading;
   final Widget? trailing;
   final bool scrollable;
@@ -63,6 +65,16 @@ class AppSheetContent extends StatelessWidget {
                       ),
                       if (hasActions) SizedBox(width: 48, child: trailing),
                     ],
+                  ),
+                ],
+                if (description case final description?) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.homeCharacterLabel.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ],

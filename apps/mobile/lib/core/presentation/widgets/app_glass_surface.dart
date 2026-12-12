@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'app_glass_capture.dart';
+import 'app_glass_style.dart';
 
-enum AppGlassMaterial { regular, clear }
+export 'app_glass_style.dart' show AppGlassMaterial;
 
 class AppGlassSurface extends StatelessWidget {
   const AppGlassSurface({
@@ -17,6 +18,7 @@ class AppGlassSurface extends StatelessWidget {
     this.material = AppGlassMaterial.regular,
     this.clipChild = true,
     this.shareBackdrop = false,
+    this.useNativeBackdrop = false,
   }) : assert(cornerRadius == null || cornerRadius >= 0);
 
   static Future<void> precache() => LiquidGlass.precache();
@@ -28,40 +30,37 @@ class AppGlassSurface extends StatelessWidget {
   final bool clipChild;
   final bool shareBackdrop;
 
+  /// Lets the renderer size its own blur pass for a moving surface.
+  final bool useNativeBackdrop;
+
   @override
   Widget build(BuildContext context) {
     final radius = cornerRadius ?? 100;
     final highContrast = MediaQuery.highContrastOf(context);
+    final style = AppGlassStyle.resolve(
+      brightness: brightness,
+      material: material,
+    );
     final content = Material(color: Colors.transparent, child: child);
     final surfaceContent = clipChild ? content : const SizedBox.expand();
     final Widget surface;
     if (highContrast) {
       surface = ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: ColoredBox(
-          color: brightness == Brightness.dark
-              ? const Color(0xFF202024)
-              : Colors.white,
-          child: surfaceContent,
-        ),
+        child: ColoredBox(color: style.opaqueColor, child: surfaceContent),
       );
     } else {
-      final clear = material == AppGlassMaterial.clear;
       final layer = LiquidGlassLayer(
         useBackdropGroup: shareBackdrop,
-        settings: clear
-            ? LiquidGlassSettings.ios27Clear()
-            : LiquidGlassSettings.ios27Regular(brightness: brightness),
-        defaultAppearance: clear
-            ? const LiquidGlassAppearance.ios27Clear()
-            : LiquidGlassAppearance.ios27Regular(brightness: brightness),
+        settings: style.settings,
+        defaultAppearance: style.appearance,
         child: LiquidGlass(
           shape: LiquidRoundedRectangle(borderRadius: radius),
           clipBehavior: Clip.antiAlias,
           child: surfaceContent,
         ),
       );
-      surface = ImageFilter.isShaderFilterSupported
+      surface = !useNativeBackdrop && ImageFilter.isShaderFilterSupported
           ? AppGlassCapture(child: layer)
           : layer;
     }

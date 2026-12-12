@@ -33,11 +33,12 @@ Future<bool> showAppConfirmationDialog({
   bool isDestructive = true,
   Brightness? brightness,
 }) async {
-  final result = await showDialog<bool>(
+  final result = await showAppGlassDialog<bool>(
     context: context,
     useRootNavigator: true,
     anchorPoint: appPresentationAnchor(context),
     barrierDismissible: true,
+    isDestructive: isDestructive,
     builder: (context) => Theme(
       data: brightness == null || brightness == Theme.of(context).brightness
           ? Theme.of(context)

@@ -1,9 +1,29 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import 'app_glass_surface.dart';
+import 'app_modal_backdrop.dart';
 import 'app_modal_style.dart';
 import '../../theme/app_text_styles.dart';
+
+Future<T?> showAppGlassDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool useRootNavigator = true,
+  bool barrierDismissible = true,
+  bool isDestructive = false,
+  Offset? anchorPoint,
+}) {
+  return showDialog<T>(
+    context: context,
+    builder: builder,
+    useRootNavigator: useRootNavigator,
+    barrierDismissible: barrierDismissible,
+    barrierColor: isDestructive
+        ? AppModalStyle.destructiveDialogBarrier
+        : AppModalStyle.dialogBarrier,
+    anchorPoint: anchorPoint,
+  );
+}
 
 class AppGlassAlertDialog extends AlertDialog {
   const AppGlassAlertDialog({
@@ -65,7 +85,7 @@ class AppGlassAlertDialog extends AlertDialog {
       alignment: base.alignment,
       constraints: base.constraints,
       semanticsRole: base.semanticsRole,
-      child: AppGlassSurface(
+      child: AppModalGlassSurface(
         brightness: Theme.of(context).brightness,
         cornerRadius: radius,
         child: base.child ?? const SizedBox.shrink(),

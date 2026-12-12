@@ -9,6 +9,7 @@ import 'app/app.dart';
 import 'app/app_bootstrap_gate.dart';
 import 'core/bootstrap/app_bootstrap.dart';
 import 'core/presentation/widgets/app_glass_surface.dart';
+import 'core/presentation/widgets/app_modal_backdrop.dart';
 import 'core/presentation/layout/app_orientation_policy.dart';
 import 'features/auth/application/auth_sign_out_cleanup_provider.dart';
 import 'features/home_widgets/application/widget_recording_upload_dispatcher.dart';
@@ -20,6 +21,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(AppGlassSurface.precache());
+    unawaited(AppModalGlassSurface.precache());
   });
   FirebaseMessaging.onBackgroundMessage(
     handleHomeWidgetRecordingBackgroundMessage,

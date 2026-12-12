@@ -17,6 +17,7 @@ Future<DateTime?> showAppDatePickerSheet({
   required DateTime initialDate,
   required DateTime minDate,
   required DateTime maxDate,
+  String? description,
 }) {
   return showAppGlassBottomSheet<DateTime>(
     context: context,
@@ -28,6 +29,7 @@ Future<DateTime?> showAppDatePickerSheet({
       initialDate: initialDate,
       minDate: minDate,
       maxDate: maxDate,
+      description: description,
     ),
   );
 }
@@ -39,12 +41,14 @@ class AppDatePickerSheet extends StatefulWidget {
     required this.initialDate,
     required this.minDate,
     required this.maxDate,
+    this.description,
   });
 
   final String title;
   final DateTime initialDate;
   final DateTime minDate;
   final DateTime maxDate;
+  final String? description;
 
   @override
   State<AppDatePickerSheet> createState() => _AppDatePickerSheetState();
@@ -75,6 +79,7 @@ class _AppDatePickerSheetState extends State<AppDatePickerSheet> {
     return AppSheetContent(
       key: const Key('app-date-picker-sheet'),
       title: Text(widget.title),
+      description: widget.description,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -12,14 +12,18 @@ Future<TimeOfDay?> showAppTimePickerSheet({
   required BuildContext context,
   required String title,
   required TimeOfDay initialTime,
+  String? description,
 }) {
   return showAppGlassBottomSheet<TimeOfDay>(
     context: context,
     useRootNavigator: true,
     useSafeArea: true,
     isScrollControlled: true,
-    builder: (context) =>
-        AppTimePickerSheet(title: title, initialTime: initialTime),
+    builder: (context) => AppTimePickerSheet(
+      title: title,
+      initialTime: initialTime,
+      description: description,
+    ),
   );
 }
 
@@ -28,10 +32,12 @@ class AppTimePickerSheet extends StatefulWidget {
     super.key,
     required this.title,
     required this.initialTime,
+    this.description,
   });
 
   final String title;
   final TimeOfDay initialTime;
+  final String? description;
 
   @override
   State<AppTimePickerSheet> createState() => _AppTimePickerSheetState();
@@ -51,6 +57,7 @@ class _AppTimePickerSheetState extends State<AppTimePickerSheet> {
     return AppSheetContent(
       key: const Key('app-time-picker-sheet'),
       title: Text(widget.title),
+      description: widget.description,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
