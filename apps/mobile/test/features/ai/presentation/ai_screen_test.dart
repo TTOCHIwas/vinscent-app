@@ -748,38 +748,113 @@ void main() {
     expect(find.byKey(const Key('ai-focused-continue')), findsOneWidget);
   });
 
-  testWidgets(
-    'keeps the current question and answer as the ready main content',
-    (tester) async {
-      await _pump(
-        tester,
-        _dashboard(
-          completedCount: 24,
-          personalizationStatus: AiPersonalizationStatus.ready,
-          memories: [
-            _memory.copyWith(state: AiMemoryState.active, canConfirm: false),
+  testWidgets('일반 답변 기록이 있어도 재진입하면 첫 화면을 보여준다', (tester) async {
+    await _pump(
+      tester,
+      _dashboard(
+        completedCount: 24,
+        personalizationStatus: AiPersonalizationStatus.ready,
+        memories: [
+          _memory.copyWith(state: AiMemoryState.active, canConfirm: false),
+        ],
+      ),
+      directQuestionHistory: _directQuestionHistory(),
+    );
+
+    final composer = find.byKey(const Key('ai-direct-question-composer'));
+
+    expect(composer, findsOneWidget);
+    expect(find.byKey(const Key('ai-direct-guide-character')), findsOneWidget);
+    expect(_wordBoundaryText('우리는 쉬는 날에 뭘 하면 잘 맞을까?'), findsNothing);
+    expect(_wordBoundaryText('가볍게 걸으며 이야기하는 시간이 잘 어울려'), findsNothing);
+    expect(find.text('최근 답변'), findsNothing);
+    expect(find.byKey(const Key('ai-direct-history-open')), findsNothing);
+    expect(
+      find.descendant(
+        of: composer,
+        matching: find.byKey(const Key('ai-direct-question-input')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('ai-memory-summary-open')), findsNothing);
+  });
+
+  testWidgets('답변과 헤더에서 같은 기억 목록을 열고 돌아와도 작성 중인 질문을 유지한다', (tester) async {
+    final questions = _AnswerController();
+    final router = GoRouter(
+      initialLocation: '/ai',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => shell,
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/home', builder: (_, _) => const Scaffold()),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/ai',
+                  builder: (_, _) =>
+                      const AppShell(location: '/ai', child: AiScreen()),
+                  routes: [
+                    GoRoute(
+                      path: 'memories',
+                      builder: (_, _) => const Scaffold(body: Text('기억 목록')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
-        directQuestionHistory: _directQuestionHistory(),
-      );
-
-      final composer = find.byKey(const Key('ai-direct-question-composer'));
-
-      expect(composer, findsOneWidget);
-      expect(_wordBoundaryText('우리는 쉬는 날에 뭘 하면 잘 맞을까?'), findsOneWidget);
-      expect(_wordBoundaryText('가볍게 걸으며 이야기하는 시간이 잘 어울려'), findsOneWidget);
-      expect(find.text('최근 답변'), findsNothing);
-      expect(find.byKey(const Key('ai-direct-history-open')), findsNothing);
-      expect(
-        find.descendant(
-          of: composer,
-          matching: find.byKey(const Key('ai-direct-question-input')),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('ai-memory-summary-open')), findsNothing);
-    },
-  );
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          aiLearningControllerProvider.overrideWithBuild(
+            (ref, notifier) async => _dashboard(
+              completedCount: 24,
+              personalizationStatus: AiPersonalizationStatus.ready,
+            ),
+          ),
+          coupleCharacterControllerProvider.overrideWithBuild(
+            (ref, notifier) async => null,
+          ),
+          aiDirectQuestionControllerProvider.overrideWith(() => questions),
+          aiMemoryAttentionControllerProvider.overrideWithBuild(
+            (ref, notifier) async => const AiMemoryAttentionState.empty(),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    questions.complete();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(CupertinoTextField), '우리의 공통점은?');
+    for (final key in ['ai-direct-memories', 'ai-tab-memory-action']) {
+      final action = find.byKey(Key(key));
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.text('기억 목록'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('우리의 공통점은?'), findsOneWidget);
+      expect(find.byKey(const Key('ai-direct-memories')), findsOneWidget);
+    }
+    router.go('/home');
+    await tester.pumpAndSettle();
+    router.go('/ai');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai-direct-guide-character')), findsOneWidget);
+    expect(find.text('우리의 공통점은?'), findsOneWidget);
+  });
 
   testWidgets('keeps the ready input fixed below the conversation', (
     tester,
@@ -809,6 +884,46 @@ void main() {
     );
   });
 
+  testWidgets('가로 화면에서 학습 진행률을 숨기고 질문과 답변을 세로 독 왼쪽에 둔다', (tester) async {
+    tester.view.physicalSize = const Size(780, 360);
+    await _pump(
+      tester,
+      _dashboard(
+        completedCount: 24,
+        personalizationStatus: AiPersonalizationStatus.ready,
+      ),
+      shell: true,
+      showFreshAnswer: true,
+    );
+    final dock = tester.getRect(find.byKey(const Key('shell-floating-dock')));
+    expect(find.byKey(const Key('ai-learning-progress')), findsNothing);
+    for (final key in [
+      'ai-direct-question-conversation',
+      'ai-direct-input-glass',
+      'ai-direct-answer-bubble-direct-question-id',
+      'ai-direct-latest-question-bubble',
+    ]) {
+      expect(
+        tester.getRect(find.byKey(Key(key))).right,
+        lessThanOrEqualTo(dock.left),
+      );
+    }
+    final input = find.byType(CupertinoTextField);
+    await tester.tap(input);
+    addTearDown(tester.view.resetViewInsets);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('ai-direct-inline-submit')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<CupertinoTextField>(input).focusNode!.hasFocus,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows the direct question action above the keyboard', (
     tester,
   ) async {
@@ -824,6 +939,7 @@ void main() {
         completedCount: 24,
         personalizationStatus: AiPersonalizationStatus.ready,
       ),
+      shell: true,
     );
 
     final input = find.descendant(
@@ -835,35 +951,14 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pump();
 
-    final accessory = find.byKey(const Key('ai-direct-keyboard-accessory'));
-    final characterCountText = find.descendant(
-      of: accessory,
-      matching: find.text('0 / 300'),
-    );
-    final submitAction = find.byKey(const Key('ai-direct-submit'));
-    final submitIcon = find.descendant(
-      of: accessory,
-      matching: find.byIcon(Icons.arrow_upward_rounded),
-    );
-    expect(accessory, findsOneWidget);
-    expect(tester.getRect(accessory).bottom, 400);
-    expect(
-      tester.getRect(characterCountText).left,
-      closeTo(tester.getRect(input).left, 0.5),
-    );
-    expect(
-      tester.getRect(submitAction).right,
-      closeTo(tester.getRect(input).right, 0.5),
-    );
-    expect(submitIcon, findsOneWidget);
+    final glass = find.byKey(const Key('ai-direct-input-glass'));
+    final submit = find.byKey(const Key('ai-direct-inline-submit'));
+    expect(find.byKey(const Key('ai-direct-keyboard-accessory')), findsNothing);
+    expect(find.text('0 / 300'), findsNothing);
+    expect(tester.getRect(glass).bottom, closeTo(392, .5));
+    expect(find.descendant(of: glass, matching: submit), findsOneWidget);
+    expect(find.descendant(of: glass, matching: input), findsOneWidget);
     expect(find.byTooltip('물어보기'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('ai-direct-question-composer')),
-        matching: find.byKey(const Key('ai-direct-submit')),
-      ),
-      findsNothing,
-    );
   });
 
   testWidgets(
@@ -895,8 +990,10 @@ Future<void> _pump(
       const AiMemoryAttentionState.empty(),
   AiMemoryAttentionRepository? attentionRepository,
   bool shell = false,
+  bool showFreshAnswer = false,
   AiLearningController Function()? controllerFactory,
 }) async {
+  final questions = _AnswerController();
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
@@ -910,10 +1007,13 @@ Future<void> _pump(
         coupleCharacterControllerProvider.overrideWithBuild(
           (ref, notifier) async => null,
         ),
-        aiDirectQuestionControllerProvider.overrideWithBuild(
-          (ref, notifier) async =>
-              directQuestionHistory ?? _directQuestionHistory(),
-        ),
+        if (showFreshAnswer)
+          aiDirectQuestionControllerProvider.overrideWith(() => questions)
+        else
+          aiDirectQuestionControllerProvider.overrideWithBuild(
+            (ref, notifier) async =>
+                directQuestionHistory ?? _directQuestionHistory(),
+          ),
         aiMemoryAttentionControllerProvider.overrideWithBuild(
           (ref, notifier) async => memoryAttentionState,
         ),
@@ -938,6 +1038,11 @@ Future<void> _pump(
       ),
     ),
   );
+  if (showFreshAnswer) {
+    await tester.pump();
+    await tester.pump();
+    questions.complete();
+  }
   await tester.pumpAndSettle();
 }
 
@@ -999,7 +1104,15 @@ class _FakeAiMemoryAttentionRepository implements AiMemoryAttentionRepository {
   }
 }
 
-AiDirectQuestionHistory _directQuestionHistory() {
+class _AnswerController extends AiDirectQuestionController {
+  @override
+  Future<AiDirectQuestionHistory> build() async =>
+      _directQuestionHistory(waiting: true);
+
+  void complete() => state = AsyncData(_directQuestionHistory());
+}
+
+AiDirectQuestionHistory _directQuestionHistory({bool waiting = false}) {
   return AiDirectQuestionHistory(
     dailyLimit: 3,
     remainingCount: 2,
@@ -1007,13 +1120,15 @@ AiDirectQuestionHistory _directQuestionHistory() {
       AiDirectQuestionEntry(
         id: 'direct-question-id',
         questionText: '우리는 쉬는 날에 뭘 하면 잘 맞을까?',
-        status: AiDirectQuestionStatus.completed,
-        resultKind: AiDirectQuestionResultKind.answered,
-        answerText: '가볍게 걸으며 이야기하는 시간이 잘 어울려',
+        status: waiting
+            ? AiDirectQuestionStatus.processing
+            : AiDirectQuestionStatus.completed,
+        resultKind: waiting ? null : AiDirectQuestionResultKind.answered,
+        answerText: waiting ? null : '가볍게 걸으며 이야기하는 시간이 잘 어울려',
         followUp: null,
         failureCode: null,
         createdAt: DateTime.utc(2026, 7, 24),
-        answeredAt: DateTime.utc(2026, 7, 24, 0, 1),
+        answeredAt: waiting ? null : DateTime.utc(2026, 7, 24, 0, 1),
       ),
     ],
   );
