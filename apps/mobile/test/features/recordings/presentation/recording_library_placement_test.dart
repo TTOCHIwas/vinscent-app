@@ -604,12 +604,12 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   }) async {}
 
   @override
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,
     required int? expectedPlacementRevision,
-  }) async {}
+  }) async => null;
 }
 
 CoupleRecordingSlot _slot({

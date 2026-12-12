@@ -8,12 +8,114 @@ import 'package:vinscent/features/auth/application/auth_status.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/recordings/application/couple_recording_overview_controller.dart';
 import 'package:vinscent/features/recordings/data/couple_recording.dart';
+import 'package:vinscent/features/recordings/data/couple_recording_failure.dart';
 import 'package:vinscent/features/recordings/data/couple_recording_overview_change_source.dart';
 import 'package:vinscent/features/recordings/data/couple_recording_repository.dart';
 
 import '../../../support/couple_fixtures.dart';
 
 void main() {
+  test('updates the moved placement without fetching the overview', () async {
+    final original = _placedSlot();
+    final repository = _FakeRecordingRepository()
+      ..overview = _overviewWith(original)
+      ..movedPlacement = _movedPlacement;
+    final container = _buildContainer(
+      repository: repository,
+      changeSource: _FakeOverviewChangeSource(),
+    );
+    addTearDown(container.dispose);
+    await container.read(coupleRecordingOverviewControllerProvider.future);
+
+    await _move(container);
+
+    final saved = container
+        .read(coupleRecordingOverviewControllerProvider)
+        .requireValue!
+        .savedSlots
+        .single;
+    expect(saved.placement, same(_movedPlacement));
+    expect(saved.artwork, same(original.artwork));
+    expect(saved.audioUrl, original.audioUrl);
+    expect(saved.slotRevision, original.slotRevision);
+    expect(repository.expectedPlacementRevision, 1);
+    expect(repository.fetchCount, 1);
+  });
+
+  test(
+    'an overview started before a move cannot restore stale coordinates',
+    () async {
+      final original = _placedSlot();
+      final repository = _FakeRecordingRepository()
+        ..overview = _overviewWith(original)
+        ..movedPlacement = _movedPlacement;
+      final source = _FakeOverviewChangeSource();
+      final container = _buildContainer(
+        repository: repository,
+        changeSource: source,
+      );
+      addTearDown(container.dispose);
+      await container.read(coupleRecordingOverviewControllerProvider.future);
+      final staleRead = Completer<void>();
+      repository.fetchBarrier = staleRead;
+      source.emit();
+      await _waitUntil(() => repository.fetchCount == 2);
+
+      await _move(container);
+      final nextRead = Completer<void>();
+      repository
+        ..fetchBarrier = nextRead
+        ..overview = _overviewWith(original.withPlacement(_movedPlacement));
+      staleRead.complete();
+      await _waitUntil(() => repository.fetchCount == 3);
+      expect(
+        container
+            .read(coupleRecordingOverviewControllerProvider)
+            .requireValue!
+            .savedSlots
+            .single
+            .placement,
+        same(_movedPlacement),
+      );
+      nextRead.complete();
+      await _waitUntil(() => repository.completedFetchCount == 3);
+    },
+  );
+
+  test(
+    'a concurrent move keeps the conflict and refreshes the server position',
+    () async {
+      final original = _placedSlot();
+      const conflict = CoupleRecordingRepositoryException(
+        CoupleRecordingFailureReason.recordingPlacementConflict,
+      );
+      final repository = _FakeRecordingRepository()
+        ..overview = _overviewWith(original)
+        ..moveError = conflict;
+      final container = _buildContainer(
+        repository: repository,
+        changeSource: _FakeOverviewChangeSource(),
+      );
+      addTearDown(container.dispose);
+      await container.read(coupleRecordingOverviewControllerProvider.future);
+      repository.overview = _overviewWith(
+        original.withPlacement(_movedPlacement),
+      );
+
+      await expectLater(_move(container), throwsA(same(conflict)));
+      await _waitUntil(() => repository.completedFetchCount == 2);
+      expect(
+        container
+            .read(coupleRecordingOverviewControllerProvider)
+            .requireValue!
+            .savedSlots
+            .single
+            .placement,
+        same(_movedPlacement),
+      );
+    },
+  );
+
   test(
     'coalesces a burst of shared recording changes into one refresh',
     () async {
@@ -232,6 +334,14 @@ class _FakeOverviewChangeSource implements CoupleRecordingOverviewChangeSource {
 }
 
 class _FakeRecordingRepository implements CoupleRecordingRepository {
+  CoupleRecordingOverview overview = const CoupleRecordingOverview(
+    slotLimit: 0,
+    currentRecording: null,
+    savedSlots: [],
+  );
+  CoupleRecordingSlotPlacement? movedPlacement;
+  Object? moveError;
+  int? expectedPlacementRevision;
   int fetchCount = 0;
   int completedFetchCount = 0;
   int activeFetchCount = 0;
@@ -249,17 +359,14 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
       maxConcurrentFetchCount = activeFetchCount;
     }
     final barrier = fetchBarrier;
+    final snapshot = overview;
     try {
       await barrier?.future;
       if (fetchError case final error?) {
         throw error;
       }
       completedFetchCount += 1;
-      return const CoupleRecordingOverview(
-        slotLimit: 0,
-        currentRecording: null,
-        savedSlots: [],
-      );
+      return snapshot;
     } finally {
       activeFetchCount -= 1;
     }
@@ -318,10 +425,69 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   }
 
   @override
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,
     required int? expectedPlacementRevision,
-  }) async {}
+  }) async {
+    this.expectedPlacementRevision = expectedPlacementRevision;
+    if (moveError case final error?) {
+      throw error;
+    }
+    return movedPlacement;
+  }
+}
+
+const _movedPlacement = CoupleRecordingSlotPlacement(
+  normalizedX: .6,
+  normalizedY: .4,
+  revision: 2,
+  zIndex: 3,
+);
+
+Future<void> _move(ProviderContainer container) => container
+    .read(coupleRecordingOverviewControllerProvider.notifier)
+    .upsertSlotPlacement(
+      slotId: 'slot-1',
+      normalizedX: .6,
+      normalizedY: .4,
+      expectedPlacementRevision: 1,
+    );
+
+CoupleRecordingOverview _overviewWith(CoupleRecordingSlot slot) =>
+    CoupleRecordingOverview(
+      slotLimit: 1,
+      currentRecording: null,
+      savedSlots: [slot],
+    );
+
+CoupleRecordingSlot _placedSlot() {
+  final timestamp = DateTime.utc(2026, 7, 18);
+  return CoupleRecordingSlot(
+    slotId: 'slot-1',
+    slotIndex: 1,
+    title: '녹음',
+    recordingId: 'recording-1',
+    senderUserId: 'user-id',
+    durationMs: 1000,
+    recordedAt: timestamp,
+    slotRevision: 4,
+    createdByUserId: 'user-id',
+    updatedByUserId: 'user-id',
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    audioUrl: 'https://example.test/recording',
+    artwork: const CoupleRecordingSlotArtwork(
+      previewPath: 'preview.png',
+      previewUrl: 'https://example.test/preview.png',
+      drawingDataPath: 'drawing.json',
+      revision: 1,
+    ),
+    placement: const CoupleRecordingSlotPlacement(
+      normalizedX: .2,
+      normalizedY: .3,
+      revision: 1,
+    ),
+  );
 }

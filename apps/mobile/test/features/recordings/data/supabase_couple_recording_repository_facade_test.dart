@@ -260,7 +260,7 @@ class _FakePlacementStore implements CoupleRecordingSlotPlacementStore {
   int? deletedExpectedRevision;
 
   @override
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,
@@ -270,6 +270,7 @@ class _FakePlacementStore implements CoupleRecordingSlotPlacementStore {
     this.normalizedX = normalizedX;
     this.normalizedY = normalizedY;
     upsertedExpectedRevision = expectedPlacementRevision;
+    return null;
   }
 
   @override

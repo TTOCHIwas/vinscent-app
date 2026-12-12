@@ -534,7 +534,7 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   }
 
   @override
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,
@@ -558,6 +558,7 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
         ),
       ),
     );
+    return currentOverview.savedSlots.single.placement;
   }
 
   @override
