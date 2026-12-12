@@ -2,16 +2,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
+import '../../../../core/presentation/widgets/app_glass_alert_dialog.dart';
 import '../../../../core/theme/app_theme.dart';
 
 enum StoryCardDraftExitAction { saveDraft, discard, continueEditing }
 
 Future<StoryCardDraftExitAction?> showStoryCardDraftExitDialog({
   required BuildContext context,
-}) => showDialog<StoryCardDraftExitAction>(
+}) => showAppGlassDialog<StoryCardDraftExitAction>(
   context: context,
   useRootNavigator: true,
   barrierDismissible: true,
+  isDestructive: true,
   builder: (_) =>
       Theme(data: AppTheme.dark, child: const StoryCardDraftExitDialog()),
 );

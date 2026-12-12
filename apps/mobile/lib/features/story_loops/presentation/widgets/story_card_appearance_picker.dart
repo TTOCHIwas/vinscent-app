@@ -1,9 +1,11 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/story_card_appearance.dart';
 import '../../data/story_card_type.dart';
-import 'story_card_picker_surface.dart';
+import 'story_card_editor_picker.dart';
+import 'story_card_editor_style.dart';
 import 'story_card_type_picker.dart';
 
 class StoryCardAppearancePicker extends StatelessWidget {
@@ -28,23 +30,23 @@ class StoryCardAppearancePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StoryCardPickerSurface(
-      isControlSurface: true,
-      surfaceKey: const ValueKey('story-card-appearance-picker-surface'),
+    return StoryCardEditorPicker(
+      key: const ValueKey('story-card-appearance-picker-surface'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: storyCardTypePickerHeight,
+            height: storyCardFrameRowHeight,
             child: StoryCardTypeOptions(
+              showLabels: true,
               selectedType: selectedType,
               onSelected: onTypeSelected,
               keyPrefix: typeKeyPrefix,
             ),
           ),
-          const Divider(height: 1, thickness: 0.5, color: Color(0x1AFFFFFF)),
+          const SizedBox(height: storyCardRowGap),
           SizedBox(
-            height: 60,
+            height: storyCardPaletteRowHeight,
             child: _StoryCardBackgroundOptions(
               selectedColor: selectedBackgroundColor,
               onSelected: onBackgroundColorSelected,
@@ -74,142 +76,111 @@ class _StoryCardBackgroundOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCustom = !storyCardBackgroundColorPalette.contains(selectedColor);
-    return Row(
-      children: [
-        const SizedBox(width: 16),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (
-                  var index = 0;
-                  index < storyCardBackgroundColorPalette.length;
-                  index++
-                ) ...[
-                  if (index > 0) const SizedBox(width: 8),
-                  _BackgroundColorButton(
-                    key: ValueKey('$keyPrefix-color-$index'),
-                    color: storyCardBackgroundColorPalette[index],
-                    isSelected:
-                        selectedColor == storyCardBackgroundColorPalette[index],
-                    onPressed: () =>
-                        onSelected(storyCardBackgroundColorPalette[index]),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = storyCardBackgroundColorPalette.length + 1;
+        final slotWidth = constraints.maxWidth / count;
+        final width = slotWidth < 36 ? 44.0 : slotWidth;
+        return Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (index, color)
+                        in storyCardBackgroundColorPalette.indexed)
+                      _ColorButton(
+                        key: ValueKey('$keyPrefix-color-$index'),
+                        width: width,
+                        color: color,
+                        isSelected: selectedColor == color,
+                        onPressed: () => onSelected(color),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            _ColorButton(
+              key: ValueKey('$keyPrefix-custom'),
+              width: width,
+              color: selectedColor,
+              isSelected: isCustom,
+              onPressed: onCustomPressed,
+              custom: true,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ColorButton extends StatelessWidget {
+  const _ColorButton({
+    super.key,
+    required this.width,
+    required this.color,
+    required this.isSelected,
+    required this.onPressed,
+    this.custom = false,
+  });
+
+  final double width;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onPressed;
+  final bool custom;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = custom && !isSelected ? const Color(0xFF252525) : color;
+    final dark = fill.computeLuminance() < 0.18;
+    return Tooltip(
+      message: custom ? '직접 색상 선택' : '배경색 선택',
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: InkResponse(
+          onTap: onPressed,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          radius: 22,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: width,
+            height: storyCardPaletteRowHeight,
+            child: Center(
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 160),
+                width: 36,
+                height: 36,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected ? Colors.white : Colors.transparent,
+                    width: 2,
                   ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _CustomColorButton(
-          key: ValueKey('$keyPrefix-custom'),
-          color: selectedColor,
-          isSelected: isCustom,
-          onPressed: onCustomPressed,
-        ),
-        const SizedBox(width: 12),
-      ],
-    );
-  }
-}
-
-class _BackgroundColorButton extends StatelessWidget {
-  const _BackgroundColorButton({
-    super.key,
-    required this.color,
-    required this.isSelected,
-    required this.onPressed,
-  });
-
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: '배경색 선택',
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: '배경색 선택',
-        child: InkResponse(
-          onTap: onPressed,
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: Colors.transparent,
-          radius: 22,
-          customBorder: const CircleBorder(),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            width: 34,
-            height: 34,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? Colors.white : Colors.transparent,
-                width: 2,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: fill,
+                    shape: BoxShape.circle,
+                    border: dark ? Border.all(color: Colors.white54) : null,
+                  ),
+                  child: custom
+                      ? Icon(
+                          LucideIcons.palette,
+                          size: 18,
+                          color: dark ? Colors.white : Colors.black,
+                        )
+                      : null,
+                ),
               ),
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: color.computeLuminance() > 0.9
-                    ? Border.all(color: const Color(0x52000000))
-                    : null,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CustomColorButton extends StatelessWidget {
-  const _CustomColorButton({
-    super.key,
-    required this.color,
-    required this.isSelected,
-    required this.onPressed,
-  });
-
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = isSelected && color.computeLuminance() > 0.45
-        ? Colors.black
-        : Colors.white;
-    return Tooltip(
-      message: '직접 색상 선택',
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: '직접 색상 선택',
-        child: InkResponse(
-          onTap: onPressed,
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: Colors.transparent,
-          radius: 22,
-          customBorder: const CircleBorder(),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: isSelected ? color : const Color(0x52000000),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected ? Colors.white : Colors.white54,
-                width: isSelected ? 2 : 1,
-              ),
-            ),
-            child: Icon(Icons.palette_outlined, size: 18, color: iconColor),
           ),
         ),
       ),

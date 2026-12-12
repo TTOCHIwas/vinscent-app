@@ -232,6 +232,7 @@ class _StoryCardPhotoAdjustmentScreenState
                 right: 12,
                 bottom: MediaQuery.paddingOf(context).bottom + 14,
                 child: StoryCardFilmLookSelector(
+                  overPhoto: true,
                   selectedLook: _film.look,
                   onLookChanged: _selectFilm,
                   keyPrefix: 'story-card-photo-adjustment-film',

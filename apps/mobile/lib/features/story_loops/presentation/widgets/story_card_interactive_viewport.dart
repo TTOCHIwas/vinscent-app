@@ -4,8 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/layout/app_landscape_layout.dart';
+import 'story_card_editor_style.dart';
 
-const storyCardEditorViewportInsets = EdgeInsets.only(top: 68, bottom: 72);
+const storyCardEditorViewportInsets = EdgeInsets.only(
+  top: 68,
+  bottom: storyCardAppearanceHeight + 24,
+);
 
 Rect storyCardInspectorRect(BuildContext context) {
   final layout = AppLandscapeLayout.of(context);

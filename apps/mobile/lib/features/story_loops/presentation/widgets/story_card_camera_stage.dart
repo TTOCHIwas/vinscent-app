@@ -87,6 +87,7 @@ class StoryCardCameraStage extends StatefulWidget {
 class _StoryCardCameraStageState extends State<StoryCardCameraStage>
     with WidgetsBindingObserver {
   final _imagePicker = ImagePicker();
+  final _controlsBackdrop = BackdropKey();
 
   late final StoryCardCameraController _camera;
   late final StoryCardCameraPreferenceStore _preferenceStore;
@@ -925,35 +926,38 @@ class _StoryCardCameraStageState extends State<StoryCardCameraStage>
                                         MediaQuery.paddingOf(context).right,
                                   ),
                                 ),
-                          child: _CameraBottomControls(
-                            compact:
-                                !landscape.isLandscape &&
-                                constraints.maxHeight -
-                                        MediaQuery.paddingOf(context).bottom -
-                                        guideRect.bottom <
-                                    StoryCardCameraLayout.controlsHeight,
-                            canCapture:
-                                !guideRect.isEmpty &&
-                                controller != null &&
-                                controller.value.isInitialized &&
-                                !_isCapturing &&
-                                !_isPickingImage,
-                            isCapturing: _isCapturing,
-                            isPickingImage: _isPickingImage,
+                          child: BackdropGroup(
+                            backdropKey: _controlsBackdrop,
+                            child: _CameraBottomControls(
+                              compact:
+                                  !landscape.isLandscape &&
+                                  constraints.maxHeight -
+                                          MediaQuery.paddingOf(context).bottom -
+                                          guideRect.bottom <
+                                      StoryCardCameraLayout.controlsHeight,
+                              canCapture:
+                                  !guideRect.isEmpty &&
+                                  controller != null &&
+                                  controller.value.isInitialized &&
+                                  !_isCapturing &&
+                                  !_isPickingImage,
+                              isCapturing: _isCapturing,
+                              isPickingImage: _isPickingImage,
 
-                            canSwitchCamera:
-                                _camera.alternateCamera != null ||
-                                _camera.isSwitching,
-                            isSwitchingCamera: _camera.isSwitching,
-                            onGalleryPressed: widget.showGalleryButton
-                                ? _pickFromGallery
-                                : null,
-                            onCapturePressed: _capturePhoto,
-                            onSwitchCameraPressed: _switchCamera,
-                            showFrameButton: widget.showEditorTools,
-                            cardType: _cardType,
-                            onFramePressed: _toggleCardTypeSelector,
-                            onMorePressed: _toggleStyleSelector,
+                              canSwitchCamera:
+                                  _camera.alternateCamera != null ||
+                                  _camera.isSwitching,
+                              isSwitchingCamera: _camera.isSwitching,
+                              onGalleryPressed: widget.showGalleryButton
+                                  ? _pickFromGallery
+                                  : null,
+                              onCapturePressed: _capturePhoto,
+                              onSwitchCameraPressed: _switchCamera,
+                              showFrameButton: widget.showEditorTools,
+                              cardType: _cardType,
+                              onFramePressed: _toggleCardTypeSelector,
+                              onMorePressed: _toggleStyleSelector,
+                            ),
                           ),
                         ),
                       ),
@@ -1428,6 +1432,8 @@ class _CameraAuxiliaryButton extends StatelessWidget {
       dimension: 54,
       child: AppGlassIconButton(
         standalone: true,
+        shareBackdrop: true,
+        useNativeBackdrop: true,
         tooltip: tooltip,
         onPressed: onPressed,
         icon: AnimatedOpacity(

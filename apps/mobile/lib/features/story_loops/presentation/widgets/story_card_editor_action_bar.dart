@@ -1,11 +1,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/presentation/widgets/app_control_surface.dart';
 import '../../../../core/presentation/widgets/app_glass_selection.dart';
-
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
 import '../../application/story_card_editor_session.dart';
 import '../../data/story_card_type.dart';
 import 'story_card_editor_icon_button.dart';
@@ -52,6 +50,7 @@ class StoryCardEditorActionBar extends StatelessWidget {
           _ => null,
         };
         return AppControlSurface(
+          color: const Color(0x66191919),
           child: SizedBox(
             width: 8 + count * 48 + (count - 1) * gap,
             height: 56,
@@ -61,13 +60,13 @@ class StoryCardEditorActionBar extends StatelessWidget {
               children: [
                 StoryCardEditorIconButton(
                   tooltip: '텍스트 추가',
-                  icon: Icons.text_fields,
+                  icon: LucideIcons.type,
                   isSelected: interactionMode == StoryCardEditorTool.text,
                   onPressed: onAddTextPressed,
                 ),
                 StoryCardEditorIconButton(
                   tooltip: '그리기',
-                  icon: Icons.brush_outlined,
+                  icon: LucideIcons.brush,
                   isSelected: interactionMode == StoryCardEditorTool.drawing,
                   onPressed: onDrawingModePressed,
                 ),
@@ -83,7 +82,7 @@ class StoryCardEditorActionBar extends StatelessWidget {
                 StoryCardEditorIconButton(
                   key: const ValueKey('story-card-type-tool'),
                   tooltip: '카드 유형',
-                  iconWidget: StoryCardTypeIcon(type: cardType, size: 23),
+                  iconWidget: StoryCardTypeIcon(type: cardType, outlined: true),
                   isSelected: isCardTypeSelected,
                   onPressed: onCardTypePressed,
                 ),

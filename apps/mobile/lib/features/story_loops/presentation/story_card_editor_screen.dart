@@ -408,6 +408,7 @@ class _StoryCardEditorContentState
               onSubmitted: _submitTextInput,
             ),
           if (_session.tool != StoryCardEditorTool.drawing &&
+              _session.tool != StoryCardEditorTool.film &&
               !_isTextInputActive)
             StoryCardBottomPanel(
               child: ExcludeSemantics(
@@ -1294,6 +1295,7 @@ class _StoryCardEditorContentState
     }
     final selected = await showAppGlassBottomSheet<StoryCardLocalDraftSummary>(
       context: context,
+      overCameraPreview: true,
       isScrollControlled: true,
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.72,
@@ -1546,13 +1548,13 @@ class _StoryCardEditorContentState
     }
 
     final delta = details.localFocalPoint - _textLayerFocalPointStart;
-    final x = (start.x + delta.dx / size.width).clamp(0.0, 1.0);
-    final y = (start.y + delta.dy / size.height).clamp(0.0, 1.0);
+    final dragX = start.x + delta.dx / size.width;
+    final dragY = start.y + delta.dy / size.height;
     final scale = (start.scale * details.scale)
         .clamp(storyCardMinTextScale, storyCardMaxTextScale)
         .toDouble();
     final rotation = start.rotation + details.rotation;
-    final isOverTrash = _isTextCenterOverTrash(x: x, y: y);
+    final isOverTrash = _isTextCenterOverTrash(x: dragX, y: dragY);
 
     setState(() {
       _isTextOverTrash = isOverTrash;
@@ -1560,7 +1562,12 @@ class _StoryCardEditorContentState
         (layer) => layer.id == layerId,
       );
       _session = _session.replaceTextLayer(
-        layer.copyWith(x: x, y: y, scale: scale, rotation: rotation),
+        layer.copyWith(
+          x: dragX.clamp(0.0, 1.0),
+          y: dragY.clamp(0.0, 1.0),
+          scale: scale,
+          rotation: rotation,
+        ),
       );
     });
   }
