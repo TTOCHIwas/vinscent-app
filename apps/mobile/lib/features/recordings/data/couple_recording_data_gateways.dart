@@ -46,7 +46,7 @@ abstract interface class CoupleRecordingSlotArtworkStore {
 }
 
 abstract interface class CoupleRecordingSlotPlacementStore {
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,

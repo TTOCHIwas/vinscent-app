@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import 'couple_recording.dart';
 import 'couple_recording_data_gateways.dart';
 import 'couple_recording_failure.dart';
 import 'supabase_couple_recording_gateway_support.dart';
@@ -16,7 +17,7 @@ class SupabaseCoupleRecordingSlotPlacementStore
   final SupabaseCoupleRecordingGatewaySupport _support;
 
   @override
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,
@@ -36,6 +37,25 @@ class SupabaseCoupleRecordingSlotPlacementStore
             },
           )
           .timeout(AppConfig.supabaseRpcTimeout);
+      if (expectedPlacementRevision == null) {
+        return null;
+      }
+
+      final row = await _support.client
+          .from('couple_recording_slot_placements')
+          .select('normalized_x, normalized_y, revision, z_index')
+          .eq('slot_id', slotId)
+          .maybeSingle()
+          .timeout(AppConfig.supabaseRpcTimeout);
+      if (row == null) {
+        return null;
+      }
+      return CoupleRecordingSlotPlacement(
+        normalizedX: (row['normalized_x'] as num).toDouble(),
+        normalizedY: (row['normalized_y'] as num).toDouble(),
+        revision: (row['revision'] as num).toInt(),
+        zIndex: (row['z_index'] as num).toInt(),
+      );
     } on TimeoutException {
       throw const CoupleRecordingRepositoryException(
         CoupleRecordingFailureReason.requestTimeout,

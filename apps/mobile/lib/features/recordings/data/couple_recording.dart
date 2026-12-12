@@ -104,6 +104,26 @@ class CoupleRecordingSlot {
   final CoupleRecordingSlotArtwork? artwork;
   final CoupleRecordingSlotPlacement? placement;
 
+  CoupleRecordingSlot withPlacement(CoupleRecordingSlotPlacement placement) =>
+      CoupleRecordingSlot(
+        slotId: slotId,
+        slotIndex: slotIndex,
+        title: title,
+        recordingId: recordingId,
+        senderUserId: senderUserId,
+        durationMs: durationMs,
+        recordedAt: recordedAt,
+        slotRevision: slotRevision,
+        createdByUserId: createdByUserId,
+        updatedByUserId: updatedByUserId,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        audioUrl: audioUrl,
+        isUnseen: isUnseen,
+        artwork: artwork,
+        placement: placement,
+      );
+
   Duration get duration => Duration(milliseconds: durationMs);
 }
 

@@ -562,7 +562,7 @@ class _RecordingLibraryScreenState
     final controller = TextEditingController(text: initialTitle ?? '');
     final formKey = GlobalKey<FormState>();
 
-    final result = await showDialog<String>(
+    final result = await showAppGlassDialog<String>(
       context: context,
       builder: (context) {
         return AppGlassAlertDialog(
@@ -687,7 +687,12 @@ class _RecordingSlotCollection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!AppPortraitLayout.of(context).isTablet) {
-      return SettingsGroup(dividerIndent: 84, children: children);
+      return SettingsGroup(
+        dividerIndent: 84,
+        radius: 8,
+        dividerThickness: 1,
+        children: children,
+      );
     }
     return AppPortraitSections(
       spacing: 16,

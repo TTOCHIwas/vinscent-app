@@ -42,7 +42,7 @@ abstract interface class CoupleRecordingRepository {
     required Uint8List drawingDataBytes,
   });
 
-  Future<void> upsertSlotPlacement({
+  Future<CoupleRecordingSlotPlacement?> upsertSlotPlacement({
     required String slotId,
     required double normalizedX,
     required double normalizedY,

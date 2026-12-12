@@ -9,6 +9,7 @@ import '../../couple/application/couple_controller.dart';
 import '../../couple/data/couple.dart';
 import '../recording_debug_log.dart';
 import '../data/couple_recording.dart';
+import '../data/couple_recording_failure.dart';
 import '../data/couple_recording_overview_change_source.dart';
 import '../data/couple_recording_repository.dart';
 
@@ -26,6 +27,7 @@ class CoupleRecordingOverviewController
   Timer? _realtimeRefreshTimer;
   Future<void>? _pendingSubscriptionCancellation;
   Future<void>? _refreshLoop;
+  int _placementCommitSequence = 0;
   bool _refreshQueued = false;
   bool _showLoadingOnNextRefresh = false;
 
@@ -177,10 +179,15 @@ class CoupleRecordingOverviewController
     if (showLoading) {
       state = const AsyncValue.loading();
     }
+    final placementCommitSequence = _placementCommitSequence;
     final nextState = await AsyncValue.guard(
       () => requestRef.read(coupleRecordingRepositoryProvider).fetchOverview(),
     );
     if (!requestRef.mounted) {
+      return;
+    }
+    if (placementCommitSequence != _placementCommitSequence) {
+      _refreshQueued = true;
       return;
     }
     state = nextState;
@@ -277,15 +284,70 @@ class CoupleRecordingOverviewController
     required double normalizedY,
     required int? expectedPlacementRevision,
   }) async {
-    await ref
-        .read(coupleRecordingRepositoryProvider)
-        .upsertSlotPlacement(
-          slotId: slotId,
-          normalizedX: normalizedX,
-          normalizedY: normalizedY,
-          expectedPlacementRevision: expectedPlacementRevision,
-        );
+    final requestRef = ref;
+    final repository = requestRef.read(coupleRecordingRepositoryProvider);
+    final CoupleRecordingSlotPlacement? placement;
+    try {
+      placement = await repository.upsertSlotPlacement(
+        slotId: slotId,
+        normalizedX: normalizedX,
+        normalizedY: normalizedY,
+        expectedPlacementRevision: expectedPlacementRevision,
+      );
+    } on CoupleRecordingRepositoryException catch (error) {
+      if (requestRef.mounted &&
+          expectedPlacementRevision != null &&
+          (error.reason ==
+                  CoupleRecordingFailureReason.recordingPlacementConflict ||
+              error.reason == CoupleRecordingFailureReason.requestTimeout)) {
+        _scheduleRealtimeRefresh();
+      }
+      rethrow;
+    }
+    if (!requestRef.mounted) {
+      return;
+    }
+    if (expectedPlacementRevision != null &&
+        placement != null &&
+        _applyMovedPlacement(slotId, placement)) {
+      return;
+    }
     await _refreshAfterMutation();
+  }
+
+  bool _applyMovedPlacement(
+    String slotId,
+    CoupleRecordingSlotPlacement placement,
+  ) {
+    final overview = state.asData?.value;
+    if (overview == null) {
+      return false;
+    }
+    final slotIndex = overview.savedSlots.indexWhere(
+      (slot) => slot.slotId == slotId,
+    );
+    if (slotIndex < 0) {
+      return false;
+    }
+    final slot = overview.savedSlots[slotIndex];
+    final currentPlacement = slot.placement;
+    if (currentPlacement == null) {
+      return false;
+    }
+    if (currentPlacement.revision >= placement.revision) {
+      return true;
+    }
+    final savedSlots = List<CoupleRecordingSlot>.of(overview.savedSlots);
+    savedSlots[slotIndex] = slot.withPlacement(placement);
+    _placementCommitSequence++;
+    state = AsyncValue.data(
+      CoupleRecordingOverview(
+        slotLimit: overview.slotLimit,
+        currentRecording: overview.currentRecording,
+        savedSlots: List.unmodifiable(savedSlots),
+      ),
+    );
+    return true;
   }
 
   Future<void> deleteSlotPlacement({
