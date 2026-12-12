@@ -8,6 +8,7 @@ import 'package:vinscent/features/settings/application/notification_permission_c
 import 'package:vinscent/features/settings/application/notification_preferences_controller.dart';
 import 'package:vinscent/features/settings/data/notification_preferences.dart';
 import 'package:vinscent/features/settings/presentation/notification_settings_screen.dart';
+import 'package:vinscent/features/settings/presentation/widgets/settings_group.dart';
 import 'package:vinscent/features/shell/presentation/app_shell.dart';
 import 'package:vinscent/features/shell/presentation/widgets/app_bottom_bar.dart';
 
@@ -160,10 +161,48 @@ void main() {
     await tester.pumpAndSettle();
 
     final completedIcon = tester.widget<Icon>(
-      find.byIcon(Icons.check_circle_outline_rounded),
+      find.byIcon(SettingsIcons.completed),
     );
 
     expect(completedIcon.color, AppColors.selection);
+    expect(completedIcon.size, SettingsIcons.size);
+  });
+
+  testWidgets('작은 화면의 큰 글자에서도 기기 알림 설정 버튼을 누를 수 있다', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          notificationPreferencesControllerProvider.overrideWithBuild(
+            (ref, notifier) async => _preferences,
+          ),
+          notificationPermissionControllerProvider.overrideWithBuild(
+            (ref, notifier) async => NotificationPermissionStatus.denied,
+          ),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(body: NotificationSettingsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final status = find.text('기기 알림이 꺼져 있어요');
+    final action = find.widgetWithText(TextButton, '설정 열기');
+    expect(action.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(action).dy,
+      greaterThan(tester.getBottomLeft(status).dy),
+    );
+    expect(tester.takeException(), isNull);
   });
 }
 

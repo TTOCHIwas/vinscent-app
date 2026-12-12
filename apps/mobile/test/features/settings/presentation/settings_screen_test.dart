@@ -3,16 +3,21 @@ import 'package:vinscent/features/settings/application/notification_permission_c
 import 'package:vinscent/features/settings/application/notification_preferences_controller.dart';
 import 'package:vinscent/features/settings/data/notification_preferences.dart';
 import 'package:vinscent/features/notifications/data/notification_permission_repository.dart';
+import 'package:vinscent/features/couple/application/couple_controller.dart';
+import 'package:vinscent/features/safety/application/user_block_providers.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/presentation/widgets/app_back_button.dart';
 import 'package:vinscent/core/presentation/widgets/app_page_header.dart';
+import 'package:vinscent/core/presentation/widgets/app_page_layout.dart';
+import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/settings/application/policy_document_links.dart';
 import 'package:vinscent/features/settings/data/policy_document_launcher.dart';
 import 'package:vinscent/features/settings/presentation/settings_screen.dart';
 import 'package:vinscent/features/settings/presentation/widgets/settings_page_header.dart';
+import 'package:vinscent/features/settings/presentation/widgets/settings_page_layout.dart';
 import 'package:vinscent/features/settings/presentation/widgets/settings_group.dart';
 import 'package:vinscent/features/shell/presentation/app_shell.dart';
 
@@ -163,22 +168,50 @@ void main() {
     expect(find.text('커플 설정'), findsOneWidget);
   });
 
-  testWidgets('설정 헤더는 shell 상단 여백 바로 아래에 배치된다', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(padding: EdgeInsets.only(top: 32)),
-          child: const AppShell(location: '/settings', child: SettingsScreen()),
+  for (final (route, size, topInset) in [
+    ('/settings', const Size(390, 780), 32.0),
+    ('/settings/couple', const Size(390, 780), 0.0),
+    ('/settings/account/nickname', const Size(390, 780), 64.0),
+    ('/settings/notifications', const Size(800, 720), 26.0),
+  ]) {
+    testWidgets('$route 헤더는 상태 표시줄 바로 아래에서 같은 배경을 사용한다', (tester) async {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              padding: EdgeInsets.only(top: topInset),
+            ),
+            child: AppShell(
+              location: route,
+              child: route == '/settings'
+                  ? const SettingsScreen()
+                  : SettingsPageLayout(
+                      title: '상세 설정',
+                      grouped: true,
+                      onBackPressed: () {},
+                      child: const SizedBox.expand(),
+                    ),
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      tester.getTopLeft(find.byType(SettingsPageHeader)).dy,
-      AppShell.topMinHeight,
-    );
-  });
+      expect(tester.getTopLeft(find.byType(SettingsPageHeader)).dy, topInset);
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        AppColors.settingsBackground,
+      );
+      expect(
+        tester
+            .widget<AppPageLayout>(find.byType(AppPageLayout))
+            .backgroundColor,
+        AppColors.settingsBackground,
+      );
+    });
+  }
 
   testWidgets('설정 헤더의 뒤로가기 버튼은 화면 끝에서 20px 떨어진다', (tester) async {
     await _pumpSettings(tester);
@@ -227,12 +260,9 @@ void main() {
       '서비스 이용약관',
       '고객지원',
     ]);
-    expect(
-      rows.map((row) => row.iconData).whereType<IconData>().toSet(),
-      hasLength(9),
-    );
+    expect(rows.map((row) => row.iconData).toSet(), hasLength(9));
     for (final row in rows) {
-      final icon = tester.widget<Icon>(find.byIcon(row.iconData!));
+      final icon = tester.widget<Icon>(find.byIcon(row.iconData));
       expect(icon.icon!.fontFamily, 'Lucide500');
       expect(icon.size, 20);
     }
@@ -317,12 +347,29 @@ void main() {
         findsOneWidget,
       );
     }
-    await tester.tap(find.byKey(const ValueKey('landscape-entry-account')));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('account-settings-display-name-action')),
-      findsOneWidget,
-    );
+    final detail = find.byKey(const ValueKey('landscape-secondary'));
+    for (final (id, title) in [
+      ('notifications', '알림을 받을 수 있어요'),
+      ('calendar', '공휴일'),
+      ('couple', '연결된 커플이 없어요.'),
+      ('account', '닉네임'),
+      ('blocked', '차단한 사용자가 없어요'),
+    ]) {
+      final entry = find.byKey(ValueKey('landscape-entry-$id'));
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: detail, matching: find.text(title)),
+        findsOneWidget,
+      );
+      for (final group in tester.widgetList<SettingsGroup>(
+        find.descendant(of: detail, matching: find.byType(SettingsGroup)),
+      )) {
+        expect(group.radius, 18);
+        expect(group.dividerThickness, .5);
+      }
+    }
     expect(find.byType(AppPageHeader), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -437,6 +484,10 @@ Future<void> _pumpSettings(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        coupleControllerProvider.overrideWithBuild(
+          (ref, notifier) async => null,
+        ),
+        blockedUsersProvider.overrideWith((ref) async => []),
         notificationPreferencesControllerProvider.overrideWithBuild(
           (ref, notifier) async => _landscapePreferences,
         ),

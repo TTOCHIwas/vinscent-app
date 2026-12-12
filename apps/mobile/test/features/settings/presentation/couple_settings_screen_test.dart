@@ -1,6 +1,9 @@
 import 'dart:async';
 
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart'
+    show CupertinoDatePicker, CupertinoPicker;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +11,10 @@ import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/presentation/widgets/app_confirmation_dialog.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/data/couple.dart';
+import 'package:vinscent/features/couple/data/couple_failure.dart';
 import 'package:vinscent/features/couple/data/couple_repository.dart';
+import 'package:vinscent/features/couple/data/question_delivery_time.dart';
+import 'package:vinscent/features/couple/data/question_delivery_time_repository.dart';
 import 'package:vinscent/features/profile/application/profile_controller.dart';
 import 'package:vinscent/features/profile/data/user_profile.dart';
 import 'package:vinscent/features/safety/data/safety_report.dart';
@@ -35,15 +41,117 @@ void main() {
     expect(find.text('2026.05.30'), findsOneWidget);
   });
 
-  testWidgets('만난 날 행에서 전용 설정 화면으로 이동한다', (tester) async {
-    await _pumpCoupleSettings(tester, couple: activeCouple());
-
-    await tester.tap(
-      find.byKey(const Key('couple-settings-relationship-date-action')),
+  testWidgets('만난 날을 선택하고 완료하면 커플 설정에서 즉시 저장한다', (tester) async {
+    final repository = _TestCoupleRepository();
+    await _pumpCoupleSettings(
+      tester,
+      couple: repository.current,
+      repository: repository,
     );
+
+    await _openDatePicker(tester);
+    expect(find.text('만난 날 선택'), findsOneWidget);
+    expect(find.byType(CoupleSettingsScreen), findsOneWidget);
+    final picker = tester.widget<CupertinoPicker>(
+      find.descendant(
+        of: find.byKey(const Key('app-date-picker-day')),
+        matching: find.byType(CupertinoPicker),
+      ),
+    );
+    picker.scrollController!.jumpToItem(28);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('완료'));
     await tester.pumpAndSettle();
 
-    expect(find.text('relationship date settings'), findsOneWidget);
+    expect(repository.dateUpdates, [DateTime(2026, 5, 29)]);
+    expect(find.text('2026.05.29'), findsOneWidget);
+    expect(find.text('만난 날을 변경했어요.'), findsOneWidget);
+  });
+
+  testWidgets('선택 창을 닫거나 같은 날짜로 완료하면 저장하지 않는다', (tester) async {
+    final repository = _TestCoupleRepository();
+    await _pumpCoupleSettings(
+      tester,
+      couple: repository.current,
+      repository: repository,
+    );
+    await _openDatePicker(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-date-picker-sheet')), findsNothing);
+
+    await _openDatePicker(tester);
+    await tester.tap(find.text('완료'));
+    await tester.pumpAndSettle();
+    expect(repository.dateUpdates, isEmpty);
+    expect(find.text('2026.05.30'), findsOneWidget);
+  });
+
+  testWidgets('질문 시간을 선택하고 완료하면 적용 날짜를 커플 설정에서 확인한다', (tester) async {
+    final repository = _TestCoupleRepository();
+    await _pumpCoupleSettings(
+      tester,
+      couple: repository.current,
+      repository: repository,
+      questionTimeRepository: repository,
+    );
+    await tester.tap(
+      find.byKey(const Key('couple-settings-question-time-action')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('변경한 시간은 다음 날부터'), findsOneWidget);
+    final picker = tester.widget<CupertinoDatePicker>(
+      find.byKey(const Key('app-time-picker-wheel')),
+    );
+    picker.onDateTimeChanged(DateTime(2000, 1, 1, 10, 15));
+    await tester.tap(find.byKey(const Key('app-time-picker-complete')));
+    await tester.pumpAndSettle();
+
+    expect(repository.scheduledTimes, [
+      const QuestionDeliveryTime(hour: 10, minute: 15),
+    ]);
+    expect(find.text('오전 10:15 · 2026.06.11부터'), findsOneWidget);
+    expect(find.byType(CoupleSettingsScreen), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const Key('couple-settings-question-time-action')),
+    );
+    await tester.pumpAndSettle();
+    final reopenedPicker = tester.widget<CupertinoDatePicker>(
+      find.byKey(const Key('app-time-picker-wheel')),
+    );
+    expect(
+      TimeOfDay.fromDateTime(reopenedPicker.initialDateTime),
+      const TimeOfDay(hour: 10, minute: 15),
+    );
+  });
+
+  testWidgets('만난 날 저장이 거부되면 목록에서 기존 날짜와 오류를 보여준다', (tester) async {
+    final repository = _TestCoupleRepository()..rejectRelationshipDate = true;
+    await _pumpCoupleSettings(
+      tester,
+      couple: repository.current,
+      repository: repository,
+    );
+    await _openDatePicker(tester);
+    final picker = tester.widget<CupertinoPicker>(
+      find.descendant(
+        of: find.byKey(const Key('app-date-picker-day')),
+        matching: find.byType(CupertinoPicker),
+      ),
+    );
+    picker.scrollController!.jumpToItem(28);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('완료'));
+    await tester.pumpAndSettle();
+    expect(find.text('2026.05.30'), findsOneWidget);
+    expect(find.text('이미 기록이 있는 날짜보다 뒤로 옮길 수 없어요.'), findsOneWidget);
+    expect(
+      find
+          .byKey(const Key('couple-settings-relationship-date-action'))
+          .hitTestable(),
+      findsOneWidget,
+    );
   });
 
   testWidgets('커플 정보를 불러오지 못하면 다시 시도할 수 있다', (tester) async {
@@ -95,7 +203,7 @@ void main() {
   });
 
   testWidgets('연결 해제를 처리하는 동안 작업 행에 진행 상태를 표시한다', (tester) async {
-    final repository = _PendingCoupleRepository();
+    final repository = _TestCoupleRepository();
     await _pumpCoupleSettings(
       tester,
       couple: activeCouple(),
@@ -195,11 +303,19 @@ void main() {
   });
 }
 
+Future<void> _openDatePicker(WidgetTester tester) async {
+  await tester.tap(
+    find.byKey(const Key('couple-settings-relationship-date-action')),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pumpCoupleSettings(
   WidgetTester tester, {
   required Couple? couple,
   Object? buildError,
   CoupleRepository? repository,
+  QuestionDeliveryTimeRepository? questionTimeRepository,
   SafetyReportRepository? safetyReportRepository,
   UserBlockService? userBlockService,
 }) async {
@@ -208,11 +324,8 @@ Future<void> _pumpCoupleSettings(
     routes: [
       GoRoute(
         path: '/settings/couple',
-        builder: (context, state) => const CoupleSettingsScreen(),
-      ),
-      GoRoute(
-        path: '/settings/couple/relationship-date',
-        builder: (context, state) => const Text('relationship date settings'),
+        builder: (context, state) =>
+            const Scaffold(body: CoupleSettingsScreen()),
       ),
       GoRoute(
         path: '/settings',
@@ -232,6 +345,10 @@ Future<void> _pumpCoupleSettings(
       overrides: [
         if (repository != null)
           coupleRepositoryProvider.overrideWithValue(repository),
+        if (questionTimeRepository != null)
+          questionDeliveryTimeRepositoryProvider.overrideWithValue(
+            questionTimeRepository,
+          ),
         profileControllerProvider.overrideWithBuild(
           (ref, notifier) async => _profile,
         ),
@@ -279,14 +396,19 @@ class _FakeUserBlockService implements UserBlockService {
   Future<bool> unblockUser(String userId) => throw UnimplementedError();
 }
 
-class _PendingCoupleRepository implements CoupleRepository {
+class _TestCoupleRepository
+    implements CoupleRepository, QuestionDeliveryTimeRepository {
   final disconnectCompleter = Completer<Couple>();
+  final dateUpdates = <DateTime>[];
+  final scheduledTimes = <QuestionDeliveryTime>[];
+  Couple current = activeCouple(currentDate: DateTime(2026, 6, 10));
+  bool rejectRelationshipDate = false;
 
   @override
   Future<Couple> disconnectCouple() => disconnectCompleter.future;
 
   @override
-  Future<Couple?> fetchCurrentCouple() async => activeCouple();
+  Future<Couple?> fetchCurrentCouple() async => current;
 
   @override
   Future<Couple?> cancelInvite() => throw UnimplementedError();
@@ -304,8 +426,42 @@ class _PendingCoupleRepository implements CoupleRepository {
   Future<Couple> joinByCode(String inviteCode) => throw UnimplementedError();
 
   @override
-  Future<Couple> updateRelationshipStartDate(DateTime date) =>
+  Future<Couple> updateRelationshipStartDate(DateTime date) async {
+    dateUpdates.add(date);
+    if (rejectRelationshipDate) {
+      throw const CoupleRepositoryException(
+        CoupleFailureReason.relationshipDateConflict,
+      );
+    }
+    return current = activeCouple(
+      relationshipStartDate: date,
+      currentDate: current.currentDate,
+    );
+  }
+
+  @override
+  Future<void> setInitial(QuestionDeliveryTime time) =>
       throw UnimplementedError();
+
+  @override
+  Future<void> scheduleUpdate(QuestionDeliveryTime time) async {
+    scheduledTimes.add(time);
+    current = Couple(
+      id: current.id,
+      inviteCode: current.inviteCode,
+      userAId: current.userAId,
+      userBId: current.userBId,
+      timezone: current.timezone,
+      status: current.status,
+      accessMode: current.accessMode,
+      createdAt: current.createdAt,
+      updatedAt: current.updatedAt,
+      relationshipStartDate: current.relationshipStartDate,
+      questionDeliveryTime: current.questionDeliveryTime,
+      pendingQuestionDeliveryTime: time,
+      pendingQuestionDeliveryTimeEffectiveDate: DateTime(2026, 6, 11),
+    );
+  }
 
   @override
   Future<Couple> useDefaultCharacter() => throw UnimplementedError();
