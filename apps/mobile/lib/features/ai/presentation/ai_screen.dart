@@ -15,7 +15,6 @@ import '../application/ai_learning_controller.dart';
 import '../application/ai_memory_attention_controller.dart';
 import '../data/ai_learning_dashboard.dart';
 import 'ai_direct_question_composer_controller.dart';
-import 'widgets/ai_direct_question_keyboard_accessory.dart';
 import 'widgets/ai_learning_dashboard_view.dart';
 import 'widgets/ai_learning_error_message.dart';
 import 'widgets/ai_tab_header.dart';
@@ -72,34 +71,33 @@ class _AiScreenState extends ConsumerState<AiScreen> {
       },
     );
 
-    return Column(
-      children: [
-        AiTabHeader(
-          onRetrospectivePressed: () => context.push('/monthly'),
-          isQuestionReady: isQuestionReady,
-          remainingQuestionCount: remainingQuestionCount,
-          onHistoryPressed: isQuestionReady
-              ? () => context.push('/ai/ask')
-              : null,
-          onMemoryPressed: isQuestionReady
-              ? () => context.push('/ai/memories')
-              : null,
-          showMemoryAttention: hasUnseenMemory,
-        ),
-        Expanded(
-          child: ListenableBuilder(
-            listenable: _questionComposerController.focusNode,
-            child: AppPortraitContent(child: content),
-            builder: (context, child) => AppKeyboardAccessoryLayout(
-              isActive: _questionComposerController.focusNode.hasFocus,
-              accessory: AiDirectQuestionKeyboardAccessory(
-                controller: _questionComposerController,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            isQuestionReady &&
+            AppKeyboardVisibility.of(context) &&
+            constraints.maxHeight < 200;
+        return Column(
+          children: [
+            Offstage(
+              offstage: compact,
+              child: AiTabHeader(
+                onRetrospectivePressed: () => context.push('/monthly'),
+                isQuestionReady: isQuestionReady,
+                remainingQuestionCount: remainingQuestionCount,
+                onHistoryPressed: isQuestionReady
+                    ? () => context.push('/ai/ask')
+                    : null,
+                onMemoryPressed: isQuestionReady
+                    ? () => context.push('/ai/memories')
+                    : null,
+                showMemoryAttention: hasUnseenMemory,
               ),
-              child: child!,
             ),
-          ),
-        ),
-      ],
+            Expanded(child: AppPortraitContent(child: content)),
+          ],
+        );
+      },
     );
   }
 

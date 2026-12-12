@@ -88,7 +88,18 @@ class _AppShellState extends ConsumerState<AppShell> {
             ));
     final useFloatingDock = landscape;
     final keyboardVisible = media.viewInsets.bottom > 0;
-    final dockOffstage = !showBottomBar || keyboardVisible;
+    final animateKeyboard =
+        widget.location == '/ai' && !media.disableAnimations;
+    final dockExtent = AppBottomBar.layoutHeightFor(
+      height: AppShell.bottomBarHeight,
+      platform: Theme.of(context).platform,
+      bottomInset: media.viewPadding.bottom,
+    );
+    final dockFade = animateKeyboard
+        ? (media.viewInsets.bottom / dockExtent).clamp(0.0, 1.0)
+        : 0.0;
+    final dockOffstage =
+        !showBottomBar || (animateKeyboard ? dockFade == 1 : keyboardVisible);
     final isBottomBarHidden =
         !useFloatingDock &&
         showBottomBar &&
@@ -98,23 +109,27 @@ class _AppShellState extends ConsumerState<AppShell> {
         GoRouter.maybeOf(context)?.canPop() ?? Navigator.of(context).canPop();
     Widget buildBottomBarContent(AppAttentionSummary? attention) {
       return IgnorePointer(
-        ignoring: isBottomBarHidden,
+        ignoring: isBottomBarHidden || keyboardVisible,
         child: ExcludeSemantics(
-          excluding: isBottomBarHidden,
-          child: AppBottomBar(
-            vertical: useFloatingDock,
-            height: AppShell.bottomBarHeight,
-            currentLocation: widget.location,
-            selectedIndex: widget.selectedIndex,
-            showHomeAttention:
-                attention?.hasHomeAttention ?? widget.showHomeAttention,
-            showCalendarAttention:
-                attention?.hasCalendarAttention ?? widget.showCalendarAttention,
-            showAiAttention:
-                attention?.hasAiAttention ?? widget.showAiAttention,
-            onHomePressed: () => _openBranch(context, 0, '/home'),
-            onCalendarPressed: () => _openBranch(context, 1, '/calendar'),
-            onAiPressed: () => _openBranch(context, 2, '/ai'),
+          excluding: isBottomBarHidden || keyboardVisible,
+          child: Opacity(
+            opacity: 1 - dockFade,
+            child: AppBottomBar(
+              vertical: useFloatingDock,
+              height: AppShell.bottomBarHeight,
+              currentLocation: widget.location,
+              selectedIndex: widget.selectedIndex,
+              showHomeAttention:
+                  attention?.hasHomeAttention ?? widget.showHomeAttention,
+              showCalendarAttention:
+                  attention?.hasCalendarAttention ??
+                  widget.showCalendarAttention,
+              showAiAttention:
+                  attention?.hasAiAttention ?? widget.showAiAttention,
+              onHomePressed: () => _openBranch(context, 0, '/home'),
+              onCalendarPressed: () => _openBranch(context, 1, '/calendar'),
+              onAiPressed: () => _openBranch(context, 2, '/ai'),
+            ),
           ),
         ),
       );
@@ -262,6 +277,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   onNotification: _handleBottomBarVisibilityNotification,
                   child: AppKeyboardVisibility(
                     isVisible: media.viewInsets.bottom > 0,
+                    bottomInset: animateKeyboard
+                        ? media.viewInsets.bottom
+                        : null,
                     child: landscape
                         ? SafeArea(
                             top: false,
@@ -308,9 +326,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                 bottomClearance: bottomClearance,
                 trailingClearance: controlsRect.isEmpty
                     ? 0
-                    : constraints.maxWidth -
-                          controlsRect.left +
-                          ShellFloatingDockLayout.margin,
+                    : (1 - dockFade) *
+                          (constraints.maxWidth -
+                              controlsRect.left +
+                              ShellFloatingDockLayout.margin),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [

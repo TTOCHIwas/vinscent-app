@@ -21,6 +21,7 @@ class AppAnswerInput extends StatelessWidget {
     this.maxLines,
     this.maxLength,
     this.enforceMaxLength = true,
+    this.contentPadding,
     this.hintText = '답변을 남겨봐',
     this.presentation = AppAnswerInputPresentation.writing,
   });
@@ -33,6 +34,7 @@ class AppAnswerInput extends StatelessWidget {
   final int? maxLines;
   final int? maxLength;
   final bool enforceMaxLength;
+  final EdgeInsets? contentPadding;
   final String hintText;
   final AppAnswerInputPresentation presentation;
 
@@ -82,13 +84,15 @@ class AppAnswerInput extends StatelessWidget {
         ),
         AppAnswerInputPresentation.writing => null,
       },
-      padding: switch (presentation) {
-        AppAnswerInputPresentation.document => const EdgeInsets.all(16),
-        AppAnswerInputPresentation.composer => const EdgeInsets.all(12),
-        AppAnswerInputPresentation.writing => const EdgeInsets.symmetric(
-          vertical: 12,
-        ),
-      },
+      padding:
+          contentPadding ??
+          switch (presentation) {
+            AppAnswerInputPresentation.document => const EdgeInsets.all(16),
+            AppAnswerInputPresentation.composer => const EdgeInsets.all(12),
+            AppAnswerInputPresentation.writing => const EdgeInsets.symmetric(
+              vertical: 12,
+            ),
+          },
       placeholder: hintText,
       placeholderStyle: AppInputStyle.textStyle.copyWith(
         color: CupertinoColors.placeholderText,

@@ -128,7 +128,7 @@ class AiCharacterThinkingSpeechRow extends StatelessWidget {
       bubbleKey: bubbleKey,
       characterSize: characterSize,
       maximumContentWidth: maximumContentWidth,
-      child: _ThinkingSpeechContent(
+      child: AiThinkingSpeechContent(
         message: message,
         thinkingDotsKey: thinkingDotsKey,
       ),
@@ -136,8 +136,9 @@ class AiCharacterThinkingSpeechRow extends StatelessWidget {
   }
 }
 
-class _ThinkingSpeechContent extends StatelessWidget {
-  const _ThinkingSpeechContent({
+class AiThinkingSpeechContent extends StatelessWidget {
+  const AiThinkingSpeechContent({
+    super.key,
     required this.message,
     required this.thinkingDotsKey,
   });

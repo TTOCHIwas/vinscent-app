@@ -46,18 +46,9 @@ class AiLearningDashboardView extends ConsumerWidget {
       final composer = AiDirectQuestionComposer(
         controller: directQuestionComposerController,
       );
-      return AppLandscapePanes(
-        primaryFraction: .32,
-        primary: ListView(
-          children: [
-            _LearningProgressSection(progress: dashboard.progress),
-            const SizedBox(height: 32),
-            _ConsentSection(progress: dashboard.progress),
-          ],
-        ),
-        secondary: composer,
-        fallback: composer,
-      );
+      return AppLandscapeLayout.of(context).hasSeparatingFeature
+          ? DisplayFeatureSubScreen(child: composer)
+          : composer;
     }
 
     return AppLandscapePanes(

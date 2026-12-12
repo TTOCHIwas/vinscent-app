@@ -12,10 +12,18 @@ class AppKeyboardVisibility extends InheritedWidget {
   const AppKeyboardVisibility({
     super.key,
     required this.isVisible,
+    this.bottomInset,
     required super.child,
   });
 
   final bool isVisible;
+  final double? bottomInset;
+
+  static double insetOf(BuildContext context) {
+    final visibility = context
+        .dependOnInheritedWidgetOfExactType<AppKeyboardVisibility>();
+    return visibility?.bottomInset ?? MediaQuery.viewInsetsOf(context).bottom;
+  }
 
   static bool of(BuildContext context) {
     final visibility = context
@@ -25,7 +33,8 @@ class AppKeyboardVisibility extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppKeyboardVisibility oldWidget) {
-    return isVisible != oldWidget.isVisible;
+    return isVisible != oldWidget.isVisible ||
+        bottomInset != oldWidget.bottomInset;
   }
 }
 

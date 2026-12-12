@@ -1,16 +1,19 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../../core/presentation/widgets/character_speech_bubble.dart';
 import '../../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../characters/presentation/widgets/couple_character_avatar.dart';
 import '../../../safety/data/safety_report.dart';
 import '../../../safety/presentation/safety_report_sheet.dart';
 import '../../data/ai_direct_question_history.dart';
 import 'ai_character_speech_row.dart';
 import 'ai_direct_question_follow_up_view.dart';
+import 'ai_generated_content_indicator.dart';
 
 class AiDirectQuestionExchange extends StatelessWidget {
   const AiDirectQuestionExchange({
@@ -20,8 +23,6 @@ class AiDirectQuestionExchange extends StatelessWidget {
     required this.onApproveFollowUp,
     required this.onDismissFollowUp,
     this.isLatest = false,
-    this.usePrimaryAnswerLayout = false,
-    this.primaryCharacterSize = 156,
   });
 
   final AiDirectQuestionEntry entry;
@@ -29,8 +30,6 @@ class AiDirectQuestionExchange extends StatelessWidget {
   final Future<void> Function(String questionId) onApproveFollowUp;
   final Future<void> Function(String questionId) onDismissFollowUp;
   final bool isLatest;
-  final bool usePrimaryAnswerLayout;
-  final double primaryCharacterSize;
 
   @override
   Widget build(BuildContext context) {
@@ -45,8 +44,6 @@ class AiDirectQuestionExchange extends StatelessWidget {
         AiDirectQuestionAnswerView(
           entry: entry,
           isLatest: isLatest,
-          usePrimaryLayout: usePrimaryAnswerLayout,
-          primaryCharacterSize: primaryCharacterSize,
           onApproveFollowUp: onApproveFollowUp,
           onDismissFollowUp: onDismissFollowUp,
         ),
@@ -184,127 +181,117 @@ class AiDirectQuestionAnswerView extends StatelessWidget {
     required this.onApproveFollowUp,
     required this.onDismissFollowUp,
     this.isLatest = false,
-    this.usePrimaryLayout = false,
-    this.primaryCharacterSize = 156,
   });
 
   final AiDirectQuestionEntry entry;
   final Future<void> Function(String questionId) onApproveFollowUp;
   final Future<void> Function(String questionId) onDismissFollowUp;
   final bool isLatest;
-  final bool usePrimaryLayout;
-  final double primaryCharacterSize;
 
   @override
   Widget build(BuildContext context) {
-    return switch (entry.status) {
-      AiDirectQuestionStatus.queued ||
-      AiDirectQuestionStatus.processing => _pendingAnswer(),
-      AiDirectQuestionStatus.completed => _completedAnswer(context),
-      AiDirectQuestionStatus.failed => _failedAnswer(),
-    };
-  }
-
-  Widget _pendingAnswer() {
-    final thinkingDotsKey = Key(
-      isLatest
-          ? 'ai-direct-answer-thinking-dots'
-          : 'ai-direct-answer-thinking-dots-${entry.id}',
-    );
-    if (usePrimaryLayout) {
-      return AiCharacterThinkingSpeechRow(
-        key: Key('ai-direct-answer-pending-${entry.id}'),
-        characterKey: Key('ai-direct-answer-character-${entry.id}'),
-        bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-        thinkingDotsKey: thinkingDotsKey,
-        characterSize: primaryCharacterSize,
-        maximumContentWidth: 420,
-        message: '답을 생각하는 중',
-      );
-    }
-
-    return AiCharacterThinkingSpeechRow(
-      key: Key('ai-direct-answer-pending-${entry.id}'),
-      characterKey: Key('ai-direct-answer-character-${entry.id}'),
-      bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-      thinkingDotsKey: thinkingDotsKey,
-      characterSize: 76,
-      message: '답을 생각하는 중',
-    );
-  }
-
-  Widget _failedAnswer() {
-    if (usePrimaryLayout) {
-      return AiCharacterSpeechRow(
-        key: Key('ai-direct-answer-failed-${entry.id}'),
-        characterKey: Key('ai-direct-answer-character-${entry.id}'),
-        bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-        characterSize: primaryCharacterSize,
-        maximumContentWidth: 420,
-        speechText: '이번에는 답을 만들지 못했어',
-        textAlign: TextAlign.center,
-      );
-    }
-
-    return AiCharacterSpeechRow(
-      key: Key('ai-direct-answer-failed-${entry.id}'),
-      characterKey: Key('ai-direct-answer-character-${entry.id}'),
-      bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-      characterSize: 76,
-      speechText: '이번에는 답을 만들지 못했어',
-      textAlign: TextAlign.center,
-    );
-  }
-
-  Widget _completedAnswer(BuildContext context) {
+    final completed = entry.status == AiDirectQuestionStatus.completed;
     final followUp = entry.followUp;
-    void onGeneratedIndicatorPressed() {
-      showSafetyReportSheet(
-        context: context,
-        target: SafetyReportTarget(
-          type: SafetyReportTargetType.aiDirectAnswer,
-          id: entry.id,
+    final status = switch (entry.status) {
+      AiDirectQuestionStatus.queued ||
+      AiDirectQuestionStatus.processing => 'pending',
+      AiDirectQuestionStatus.completed => 'completed',
+      AiDirectQuestionStatus.failed => 'failed',
+    };
+    return Column(
+      key: Key('ai-direct-answer-$status-${entry.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            CoupleCharacterAvatar(
+              key: Key('ai-direct-answer-character-${entry.id}'),
+              size: 40,
+            ),
+            if (completed) ...[
+              const SizedBox(width: 8),
+              AiGeneratedContentIndicator(
+                iconAlignment: Alignment.centerLeft,
+                onReportPressed: () => showSafetyReportSheet(
+                  context: context,
+                  target: SafetyReportTarget(
+                    type: SafetyReportTargetType.aiDirectAnswer,
+                    id: entry.id,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
-      );
-    }
-
-    if (followUp != null &&
-        followUp.status != AiDirectQuestionFollowUpStatus.dismissed) {
-      return AiDirectQuestionFollowUpView(
-        questionId: entry.id,
-        answerText: entry.answerText!,
-        followUp: followUp,
-        usePrimaryLayout: usePrimaryLayout,
-        primaryCharacterSize: primaryCharacterSize,
-        onApprove: () => onApproveFollowUp(entry.id),
-        onDismiss: () => onDismissFollowUp(entry.id),
-        onGeneratedIndicatorPressed: onGeneratedIndicatorPressed,
-      );
-    }
-
-    if (usePrimaryLayout) {
-      return AiCharacterSpeechRow(
-        key: Key('ai-direct-answer-completed-${entry.id}'),
-        characterKey: Key('ai-direct-answer-character-${entry.id}'),
-        bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-        characterSize: primaryCharacterSize,
-        maximumContentWidth: 420,
-        speechText: entry.answerText!,
-        semanticLabel: '캐릭터의 답변: ${entry.answerText!}',
-        showGeneratedIndicator: true,
-        onGeneratedIndicatorPressed: onGeneratedIndicatorPressed,
-      );
-    }
-
-    return AiCharacterSpeechRow(
-      key: Key('ai-direct-answer-completed-${entry.id}'),
-      characterKey: Key('ai-direct-answer-character-${entry.id}'),
-      bubbleKey: Key('ai-direct-answer-bubble-${entry.id}'),
-      characterSize: 76,
-      speechText: entry.answerText!,
-      semanticLabel: '캐릭터의 답변: ${entry.answerText!}',
-      showGeneratedIndicator: true,
-      onGeneratedIndicatorPressed: onGeneratedIndicatorPressed,
+        const SizedBox(height: 8),
+        KeyedSubtree(
+          key: Key('ai-direct-answer-bubble-${entry.id}'),
+          child: switch (entry.status) {
+            AiDirectQuestionStatus.queued ||
+            AiDirectQuestionStatus.processing => Align(
+              alignment: Alignment.centerLeft,
+              child: AiThinkingSpeechContent(
+                message: '답을 생각하는 중',
+                thinkingDotsKey: Key(
+                  isLatest
+                      ? 'ai-direct-answer-thinking-dots'
+                      : 'ai-direct-answer-thinking-dots-${entry.id}',
+                ),
+              ),
+            ),
+            AiDirectQuestionStatus.failed => const WordBoundaryText(
+              '이번에는 답을 만들지 못했어',
+              style: AppTextStyles.homeBody,
+            ),
+            AiDirectQuestionStatus.completed => Semantics(
+              label: '캐릭터의 답변: ${entry.answerText!}',
+              excludeSemantics: true,
+              child: WordBoundaryText(
+                entry.answerText!,
+                style: AppTextStyles.homeBody.copyWith(
+                  fontSize: 17,
+                  height: 1.55,
+                ),
+              ),
+            ),
+          },
+        ),
+        if (completed &&
+            followUp != null &&
+            followUp.status != AiDirectQuestionFollowUpStatus.dismissed) ...[
+          const SizedBox(height: 20),
+          AiDirectQuestionFollowUpView(
+            key: ValueKey(followUp.id),
+            questionId: entry.id,
+            followUp: followUp,
+            onApprove: () => onApproveFollowUp(entry.id),
+            onDismiss: () => onDismissFollowUp(entry.id),
+          ),
+        ] else if (isLatest &&
+            entry.resultKind == AiDirectQuestionResultKind.answered) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('ai-direct-memories'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textMuted,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: () => context.push('/ai/memories'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.bookmark_outline_rounded, size: 20),
+                  SizedBox(width: 5),
+                  Flexible(child: Text('기억한 내용 보기')),
+                  Icon(Icons.chevron_right_rounded, size: 20),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
