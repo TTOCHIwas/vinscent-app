@@ -14,6 +14,7 @@ import 'package:image/image.dart' as image;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
     as picker;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
 import 'package:vinscent/features/story_loops/application/story_card_face_detector.dart';
 import 'package:vinscent/features/story_loops/application/story_card_face_effect.dart';
@@ -1104,6 +1105,26 @@ void main() {
     await tester.tap(drafts);
     expect(draftsPressed, isTrue);
   });
+
+  for (final viewport in [const Size(412, 891), const Size(891, 412)]) {
+    testWidgets('카메라 보조 버튼들이 같은 배경을 공유한다 $viewport', (tester) async {
+      window.physicalSize = viewport;
+      await tester.pumpWidget(_subject());
+      await tester.pumpAndSettle();
+      final controls = find.byWidgetPredicate(
+        (widget) => widget is AppGlassSurface && widget.shareBackdrop,
+      );
+      expect(controls.evaluate().length, greaterThanOrEqualTo(2));
+      final groups = controls.evaluate().map((element) {
+        expect((element.widget as AppGlassSurface).useNativeBackdrop, isTrue);
+        return element
+            .getInheritedWidgetOfExactType<BackdropGroup>()
+            ?.backdropKey;
+      }).toSet();
+      expect(groups, hasLength(1));
+      expect(groups.single, isNotNull);
+    });
+  }
 
   testWidgets('필름 도구에서 촬영 전 룩을 선택한다', (tester) async {
     StoryCardFilmState? selectedFilm;

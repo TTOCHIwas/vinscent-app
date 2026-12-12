@@ -2,6 +2,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:vinscent/core/presentation/widgets/app_control_surface.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/features/story_loops/application/story_card_editor_session.dart';
@@ -128,6 +129,10 @@ void main() {
     expect(filmCenter.dx, lessThan(typeCenter.dx));
     expect(filmCenter.dy, typeCenter.dy);
     expect(icon.type, StoryCardType.fourCutStrip);
+    expect(icon.outlined, isTrue);
+    expect(icon.size, 24);
+    expect(find.byIcon(LucideIcons.type), findsOneWidget);
+    expect(find.byIcon(LucideIcons.brush), findsOneWidget);
     expect(find.byKey(const ValueKey('story-card-caption-tool')), findsNothing);
 
     await tester.tap(typeTool);

@@ -13,11 +13,14 @@ import 'package:vinscent/core/drawing/widgets/app_color_sampler.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_style_controls.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_toolbar.dart';
 import 'package:vinscent/core/drawing/widgets/app_drawing_width_slider.dart';
+import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
+import 'package:vinscent/core/presentation/widgets/app_modal_backdrop.dart';
 import 'package:vinscent/core/presentation/widgets/app_svg_icon.dart';
 import 'package:vinscent/features/story_loops/application/story_card_editor_controller.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_framing.dart';
 import 'package:vinscent/features/story_loops/application/story_card_camera_selection.dart';
 import 'package:vinscent/features/story_loops/application/story_card_film_shader.dart';
+import 'package:vinscent/features/story_loops/application/story_card_local_draft_repository.dart';
 import 'package:vinscent/features/story_loops/data/story_card_appearance.dart';
 import 'package:vinscent/features/story_loops/data/story_card_draft.dart';
 import 'package:vinscent/features/story_loops/data/story_card_film_look.dart';
@@ -35,6 +38,12 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_ph
 
 import '../../../support/color_picker_test_helpers.dart';
 
+class _EmptyDraftRepository extends Fake
+    implements StoryCardLocalDraftRepository {
+  @override
+  Future<List<StoryCardLocalDraftSummary>> list() async => const [];
+}
+
 void main() {
   final window = TestWidgetsFlutterBinding.ensureInitialized()
       .platformDispatcher
@@ -46,6 +55,52 @@ void main() {
   tearDown(() {
     window.resetPhysicalSize();
     window.resetDevicePixelRatio();
+  });
+
+  testWidgets('촬영 화면의 임시 저장 시트는 드래그 중에도 실시간 배경을 유지한다', (tester) async {
+    window.physicalSize = const Size(400, 860);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storyCardLocalDraftRepositoryProvider.overrideWithValue(
+            _EmptyDraftRepository(),
+          ),
+          storyCardEditorControllerProvider.overrideWith(
+            () => _TestStoryCardEditorController(
+              StoryCardDraft(scene: StoryCardScene.empty()),
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: StoryCardEditorScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story-card-camera-drafts')));
+    await tester.pumpAndSettle();
+    expect(find.text('임시 저장한 카드가 없어요.'), findsOneWidget);
+    final glass = find.descendant(
+      of: find.byType(AppModalGlassSurface),
+      matching: find.byType(AppGlassSurface),
+    );
+    expect(tester.widget<AppGlassSurface>(glass).useNativeBackdrop, isTrue);
+    final title = find.text('임시 저장 카드');
+    expect(
+      ModalRoute.of(tester.element(title))?.barrierColor,
+      const Color.fromRGBO(0, 0, 0, 0.10),
+    );
+    final start = tester.getCenter(title);
+    final drag = await tester.startGesture(start);
+    await drag.moveBy(const Offset(0, 32));
+    await tester.pump();
+    await drag.moveBy(const Offset(0, 48));
+    await tester.pump();
+    expect(tester.getCenter(title).dy, greaterThan(start.dy));
+    expect(glass, findsOneWidget);
+    await drag.moveBy(const Offset(0, 200));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppModalGlassSurface), findsNothing);
+    expect(find.byType(StoryCardCameraStage), findsOneWidget);
   });
 
   for (final cardType in StoryCardType.values) {
@@ -254,6 +309,11 @@ void main() {
       find.byKey(const ValueKey('story-card-draft-exit-dialog')),
       findsOneWidget,
     );
+    expect(
+      ModalRoute.of(tester.element(find.byType(AppModalGlassSurface)))
+          ?.barrierColor,
+      const Color.fromRGBO(0, 0, 0, 0.30),
+    );
     await tester.tap(
       find.byKey(const ValueKey('story-card-draft-exit-discard')),
     );
@@ -455,7 +515,7 @@ void main() {
       final initialCanvas = tester.getRect(
         find.byKey(const ValueKey('story-card-editor-canvas')),
       );
-      await tester.tap(find.byIcon(Icons.brush_outlined));
+      await tester.tap(find.byTooltip('그리기'));
       await tester.pump();
       final canvas = tester.getSize(
         find.byKey(const ValueKey('story-card-editor-canvas')),
@@ -557,7 +617,7 @@ void main() {
     final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
     final initialCanvas = tester.getRect(canvas);
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
 
     final drawingCanvas = tester.getRect(canvas);
@@ -594,7 +654,7 @@ void main() {
       greaterThan(translationBeforePan.dy),
     );
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
     final translationBeforeDrawing = viewport.controller.translation;
     await tester.drag(canvas, const Offset(28, 0));
@@ -620,7 +680,7 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
         await tester.pump();
-        await tester.tap(find.byIcon(Icons.text_fields));
+        await tester.tap(find.byTooltip('텍스트 추가'));
         await tester.pumpAndSettle();
         final inputFinder = find.byKey(const ValueKey('story-card-text-input'));
         await tester.enterText(inputFinder, '함께 남긴 하루');
@@ -659,7 +719,7 @@ void main() {
 
     final header = find.byKey(const ValueKey('story-card-editor-header'));
     final save = find.byKey(const ValueKey('story-card-editor-save'));
-    final textTool = find.byIcon(Icons.text_fields);
+    final textTool = find.byTooltip('텍스트 추가');
 
     expect(tester.getSize(header).height, 56);
     expect(tester.getTopLeft(header).dy, 0);
@@ -753,7 +813,17 @@ void main() {
     );
 
     expect(canvas.top, greaterThanOrEqualTo(header.bottom + 12));
-    expect(canvas.bottom, lessThanOrEqualTo(800 - 72));
+    await tester.tap(find.byTooltip('카드 유형'));
+    await tester.pumpAndSettle();
+    final picker = tester.getRect(
+      find.byKey(const ValueKey('story-card-appearance-picker-surface')),
+    );
+    expect(picker.bottom, lessThanOrEqualTo(800));
+    expect(canvas.bottom, lessThanOrEqualTo(picker.top - 12));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('story-card-editor-canvas'))),
+      canvas,
+    );
     expect(
       canvas.width / canvas.height,
       closeTo(StoryCardType.fourCutStrip.canvasAspectRatio, 0.001),
@@ -1002,6 +1072,10 @@ void main() {
       find.byKey(const ValueKey('story-card-editor-film-selector')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('story-card-editor-type-selector')),
+      findsNothing,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey('story-card-editor-film-moment')),
@@ -1162,7 +1236,7 @@ void main() {
 
     expect(saveButton().onPressed, isNull);
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
 
     final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
@@ -1180,7 +1254,7 @@ void main() {
     tester,
   ) async {
     await _pumpEditor(tester, draft: _existingEmptyDraft());
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
 
     final doneFinder = find.byKey(const ValueKey('story-card-drawing-done'));
@@ -1215,7 +1289,7 @@ void main() {
   ) async {
     await _pumpEditor(tester, draft: _existingPhotoDraft());
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
 
     expect(find.byKey(const ValueKey('story-card-drawing-eraser')), findsOne);
@@ -1241,7 +1315,7 @@ void main() {
       find.byKey(const ValueKey('story-card-editor-header')),
       findsNothing,
     );
-    expect(find.byIcon(Icons.text_fields), findsNothing);
+    expect(find.byTooltip('텍스트 추가'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('story-card-drawing-done')),
@@ -1335,7 +1409,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
     final drawingCanvas = tester.getRect(
       find.byKey(const ValueKey('story-card-editor-canvas')),
@@ -1384,7 +1458,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
     await openColorPicker(tester, buttonPrefix: 'story-card-drawing');
 
@@ -1405,7 +1479,7 @@ void main() {
       find.byKey(const ValueKey('story-card-editor-save')),
     );
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
 
     final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
@@ -1417,7 +1491,7 @@ void main() {
     await tester.pump();
     expect(saveButton().onPressed, isNotNull);
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-card-drawing-undo')));
     await tester.pump();
@@ -1463,7 +1537,7 @@ void main() {
   testWidgets('drawing done restores photo adjustment entry', (tester) async {
     await _pumpEditor(tester, draft: _existingPhotoDraft());
 
-    await tester.tap(find.byIcon(Icons.brush_outlined));
+    await tester.tap(find.byTooltip('그리기'));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-card-drawing-done')));
     await tester.pump();
@@ -1493,6 +1567,25 @@ void main() {
     final after = tester.getCenter(text);
     expect(after.dx, greaterThan(before.dx));
     expect(after.dy, greaterThan(before.dy));
+  });
+
+  testWidgets('휴지통 옆으로 텍스트를 끌면 카드 경계에 남고 삭제되지 않는다', (tester) async {
+    await _pumpEditor(tester, draft: _existingTextDraft());
+    final text = find.text('pinch target');
+    final gesture = await tester.startGesture(tester.getCenter(text));
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    final trash = find.byKey(const ValueKey('story-card-text-trash-target'));
+    await gesture.moveTo(tester.getCenter(trash) + const Offset(90, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+    expect(text, findsOneWidget);
+    final canvas = find.byKey(const ValueKey('story-card-editor-canvas'));
+    expect(
+      tester.getCenter(text).dy,
+      lessThanOrEqualTo(tester.getRect(canvas).bottom + 0.01),
+    );
   });
 
   testWidgets('deletes text when it is dropped on the trash target', (
@@ -1848,7 +1941,7 @@ Future<void> _waitForDecodedPhoto(WidgetTester tester, int index) async {
 }
 
 Future<void> _openTextInput(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.text_fields));
+  await tester.tap(find.byTooltip('텍스트 추가'));
   await tester.pumpAndSettle();
 }
 

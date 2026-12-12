@@ -72,7 +72,17 @@ void main() {
       );
       expect(find.text('배경'), findsNothing);
       for (final type in StoryCardType.editorOrder) {
-        expect(find.text(type.displayName), findsNothing);
+        expect(find.text(type.displayName), findsOneWidget);
+        expect(
+          tester.getRect(find.text(type.displayName)).bottom,
+          lessThan(
+            tester
+                .getTopLeft(
+                  find.byKey(const ValueKey('wide-background-custom')),
+                )
+                .dy,
+          ),
+        );
       }
     });
   }
@@ -169,7 +179,7 @@ void main() {
     }
   });
 
-  testWidgets('카드 외형 선택기는 유형과 배경색을 한 표면에서 선택한다', (tester) async {
+  testWidgets('카드 외형은 프레임과 색상을 함께 표시하고 선택한 프레임에만 글래스를 쓴다', (tester) async {
     StoryCardType? selectedType;
     Color? selectedColor;
     var customPressed = false;
@@ -192,10 +202,14 @@ void main() {
 
     expect(find.text('배경'), findsNothing);
     expect(find.byType(StoryCardTypeIcon), findsNWidgets(4));
-    final surface = tester.widget<AppControlSurface>(
-      find.byKey(const ValueKey('story-card-appearance-picker-surface')),
+    expect(find.byType(AppControlSurface), findsNothing);
+    expect(find.byType(Divider), findsNothing);
+    expect(
+      tester
+          .widgetList<StoryCardTypeIcon>(find.byType(StoryCardTypeIcon))
+          .every((icon) => icon.outlined),
+      isTrue,
     );
-    expect(surface.cornerRadius, storyCardPickerCornerRadius);
     final glass = tester.widgetList<AppGlassSurface>(
       find.byType(AppGlassSurface),
     );
@@ -230,17 +244,18 @@ void main() {
     expect(customPressed, isTrue);
   });
 
-  testWidgets('필터와 카드 외형 선택기는 같은 선택기 표면 규칙을 사용한다', (tester) async {
+  testWidgets('필름과 카드 외형은 바깥 배경 없이 같은 글래스 선택 표시를 사용한다', (tester) async {
+    StoryCardFilmLook? selected;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.black,
           body: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               StoryCardFilmLookSelector(
                 selectedLook: StoryCardFilmLook.original,
-                onLookChanged: (_) {},
+                onLookChanged: (value) => selected = value,
                 keyPrefix: 'shared-film-picker',
               ),
               const SizedBox(height: 16),
@@ -265,15 +280,71 @@ void main() {
     final appearanceSurface = find.byKey(
       const ValueKey('story-card-appearance-picker-surface'),
     );
-    final filmBase = tester.widget<AppControlSurface>(filmSurface);
-    final appearanceBase = tester.widget<AppControlSurface>(appearanceSurface);
-    expect(filmBase.cornerRadius, appearanceBase.cornerRadius);
+    expect(find.byType(AppControlSurface), findsNothing);
     expect(find.byType(AppGlassSurface), findsNWidgets(2));
     expect(
       tester.getSize(filmSurface).width,
       tester.getSize(appearanceSurface).width,
     );
-    expect(tester.getSize(filmSurface).height, 68);
-    expect(tester.widget<Text>(find.text('원본')).style?.fontSize, 11);
+    expect(tester.getSize(filmSurface).height, 56);
+    await tester.tap(find.text(StoryCardFilmLook.values.last.label));
+    expect(selected, StoryCardFilmLook.values.last);
+  });
+
+  testWidgets('사진 위에서 조정하는 필름 선택기는 글자 뒤에 어두운 바탕을 유지한다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StoryCardFilmLookSelector(
+            overPhoto: true,
+            selectedLook: StoryCardFilmLook.original,
+            onLookChanged: (_) {},
+            keyPrefix: 'over-photo',
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AppControlSurface), findsOneWidget);
+    expect(find.byType(AppGlassSurface), findsOneWidget);
+  });
+
+  testWidgets('좁은 화면과 큰 글씨에서도 마지막 색상으로 스크롤하고 직접 선택 버튼을 유지한다', (tester) async {
+    Color? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            textScaler: TextScaler.linear(2),
+            highContrast: true,
+          ),
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: SizedBox(
+              width: 296,
+              child: StoryCardAppearancePicker(
+                selectedType: StoryCardType.polaroid,
+                selectedBackgroundColor: storyCardBackgroundColorPalette.first,
+                onTypeSelected: (_) {},
+                onBackgroundColorSelected: (value) => selected = value,
+                onCustomColorPressed: () {},
+                typeKeyPrefix: 'narrow-frame',
+                backgroundKeyPrefix: 'narrow-background',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final custom = find.byKey(const ValueKey('narrow-background-custom'));
+    final before = tester.getRect(custom);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(-200, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('narrow-background-color-7')));
+    expect(selected, storyCardBackgroundColorPalette.last);
+    expect(tester.getRect(custom), before);
+    expect(tester.takeException(), isNull);
   });
 }
