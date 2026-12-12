@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -125,7 +126,9 @@ class RenderAppLiveModalGlass extends RenderProxyBox {
           radius: _config.radius,
         );
       } catch (error) {
-        debugPrint('Live glass unavailable: $error');
+        if (kDebugMode) {
+          debugPrint('Live glass unavailable: $error');
+        }
       }
     }
     if (_glass case final glass?) {

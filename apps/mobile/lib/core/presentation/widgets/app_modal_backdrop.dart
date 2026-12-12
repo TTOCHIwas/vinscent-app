@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -26,7 +27,9 @@ class AppModalGlassSurface extends StatelessWidget {
     try {
       await AppModalGlassFilter.precache();
     } catch (error) {
-      debugPrint('Modal glass shader unavailable: $error');
+      if (kDebugMode) {
+        debugPrint('Modal glass shader unavailable: $error');
+      }
     }
   }
 
