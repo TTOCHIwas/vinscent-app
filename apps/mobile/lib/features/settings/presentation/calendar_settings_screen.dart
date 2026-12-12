@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
+import '../../../core/presentation/widgets/app_glass_alert_dialog.dart';
 import '../../calendar/application/device_calendar_settings_controller.dart';
 import '../../calendar/application/public_holiday_controller.dart';
 import '../../calendar/data/device_calendar_gateway.dart';
 import '../../calendar/data/public_holiday.dart';
 import 'widgets/device_calendar_selection_sheet.dart';
 import 'widgets/settings_group.dart';
-import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class CalendarSettingsScreen extends ConsumerStatefulWidget {
@@ -51,25 +51,22 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
 
     return SettingsPageLayout(
       title: '캘린더 설정',
+      grouped: true,
       onBackPressed: () => context.pop(),
-      child: ListView(
-        padding: ShellFloatingDockScope.pageInsetsOf(
-          context,
-          insetTrailing: false,
-        ),
+      child: SettingsDetailList(
         children: [
           SettingsGroup(
             label: '공휴일',
             children: [
               holidayRegion.when(
                 loading: () => const SettingsStatusRow(
-                  icon: SettingsIcons.calendar,
+                  icon: SettingsIcons.holiday,
                   title: '공휴일 설정 확인 중',
                   subtitle: '기기 지역에 맞는 설정을 확인하고 있어요',
                   isActionLoading: true,
                 ),
                 error: (error, stackTrace) => SettingsStatusRow(
-                  icon: SettingsIcons.calendar,
+                  icon: SettingsIcons.holiday,
                   title: '공휴일 설정을 불러오지 못했어요',
                   subtitle: '잠시 후 다시 확인해 주세요',
                   actionLabel: '다시 시도',
@@ -78,6 +75,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                 ),
                 data: (region) => SettingsToggleRow(
                   key: const Key('south-korea-holiday-toggle'),
+                  icon: SettingsIcons.holiday,
                   title: '대한민국 공휴일 표시',
                   subtitle: '달력 날짜와 선택한 날의 공휴일 이름을 보여줘요',
                   value: region == PublicHolidayRegion.southKorea,
@@ -88,9 +86,9 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             label: '기기 캘린더',
+            dividerIndent: SettingsGroup.iconDividerIndent,
             children: [
               deviceSettings.when(
                 loading: () => const SettingsStatusRow(
@@ -109,6 +107,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                 ),
                 data: (settings) => SettingsToggleRow(
                   key: const Key('device-calendar-sync-toggle'),
+                  icon: SettingsIcons.calendar,
                   title: '기기 캘린더에 일정 표시',
                   subtitle: settings.isEnabled
                       ? '${settings.sync.calendar!.name}에 연결되어 있어요'
@@ -124,6 +123,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
               if (deviceSettings.asData?.value.isEnabled == true)
                 SettingsActionRow(
                   title: '일정 다시 동기화',
+                  icon: SettingsIcons.sync,
                   subtitle: deviceSettings.asData!.value.hasPendingOperations
                       ? '처리하지 못한 일정이 있어 다시 시도해요'
                       : '단짠 일정 상태를 기기 캘린더에 다시 반영해요',
@@ -134,6 +134,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                   when value.hasPendingOperations && !value.isEnabled)
                 SettingsActionRow(
                   title: '남은 기기 일정 정리',
+                  icon: SettingsIcons.cleanUp,
                   subtitle: '권한을 허용한 뒤 삭제하지 못한 일정을 정리해요',
                   isLoading: _isActionRunning,
                   onTap: _resynchronize,
@@ -144,6 +145,7 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
                       (value.isEnabled || value.hasPendingOperations))
                 SettingsActionRow(
                   title: '기기 설정에서 권한 허용',
+                  icon: SettingsIcons.deviceSettings,
                   subtitle: '캘린더 일정을 다시 동기화하려면 권한이 필요해요',
                   isLoading: _isActionRunning,
                   onTap: _openDeviceSettings,
@@ -244,10 +246,11 @@ class _CalendarSettingsScreenState extends ConsumerState<CalendarSettingsScreen>
   }
 
   Future<_DeviceCalendarDisableChoice?> _showDisableChoice() =>
-      showDialog<_DeviceCalendarDisableChoice>(
+      showAppGlassDialog<_DeviceCalendarDisableChoice>(
         context: context,
         useRootNavigator: true,
         barrierDismissible: true,
+        isDestructive: true,
         builder: (context) => AppConfirmationDialog.choices(
           title: '기기 캘린더 동기화를 끌까요?',
           message: '단짠 일정은 그대로 유지됩니다.',

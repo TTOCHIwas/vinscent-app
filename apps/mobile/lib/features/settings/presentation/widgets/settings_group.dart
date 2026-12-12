@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../core/presentation/widgets/app_svg_icon.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../shell/presentation/widgets/shell_floating_dock_scope.dart';
@@ -18,28 +17,40 @@ abstract final class SettingsIcons {
   static const terms = LucideIcons.fileText500;
   static const support = LucideIcons.headset500;
   static const archive = LucideIcons.bookmark500;
+  static const holiday = LucideIcons.sun500;
+  static const sync = LucideIcons.refreshCw500;
+  static const deviceSettings = LucideIcons.settings500;
+  static const cleanUp = LucideIcons.eraser500;
+  static const relationshipDate = LucideIcons.calendarHeart500;
+  static const questionTime = LucideIcons.clock500;
+  static const report = LucideIcons.flag500;
+  static const disconnect = LucideIcons.unlink500;
+  static const reconnect = LucideIcons.link2500;
+  static const editProfile = LucideIcons.userRoundPen500;
+  static const signOut = LucideIcons.logOut500;
+  static const delete = LucideIcons.trash2500;
+  static const completed = LucideIcons.circleCheck500;
   static const size = 20.0;
 }
 
 class SettingsGroup extends StatelessWidget {
+  static const spacing = 20.0;
+  static const iconDividerIndent = 58.0;
+
   const SettingsGroup({
     super.key,
     required this.children,
     this.label,
     this.dividerIndent = 16,
-  }) : _menu = false;
-
-  const SettingsGroup.menu({
-    super.key,
-    required this.label,
-    required this.children,
-  }) : dividerIndent = 58,
-       _menu = true;
+    this.radius = 18,
+    this.dividerThickness = .5,
+  });
 
   final String? label;
   final List<Widget> children;
   final double dividerIndent;
-  final bool _menu;
+  final double radius;
+  final double dividerThickness;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +70,7 @@ class SettingsGroup extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         ClipRRect(
-          borderRadius: BorderRadius.circular(_menu ? 18 : 8),
+          borderRadius: BorderRadius.circular(radius),
           child: Material(
             color: AppColors.settingsSurface,
             child: Column(
@@ -69,8 +80,8 @@ class SettingsGroup extends StatelessWidget {
                   children[index],
                   if (index < children.length - 1)
                     Divider(
-                      height: _menu ? .5 : 1,
-                      thickness: _menu ? .5 : 1,
+                      height: dividerThickness,
+                      thickness: dividerThickness,
                       indent: dividerIndent,
                       color: AppColors.settingsDivider,
                     ),
@@ -89,16 +100,11 @@ class SettingsNavigationRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
-    this.icon,
-    this.iconData,
+    required this.iconData,
     this.selected = false,
-  }) : assert(
-         (icon == null) != (iconData == null),
-         'Provide exactly one icon source.',
-       );
+  });
 
-  final String? icon;
-  final IconData? iconData;
+  final IconData iconData;
   final bool selected;
   final String title;
   final VoidCallback onTap;
@@ -120,16 +126,7 @@ class SettingsNavigationRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.settingsIconBackground,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: _buildIcon(),
-                  ),
+                  _SettingsRowIcon(iconData),
                   const SizedBox(width: 12),
                   Expanded(child: Text(title, style: AppTextStyles.homeBody)),
                   const SizedBox(width: 8),
@@ -146,18 +143,6 @@ class SettingsNavigationRow extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildIcon() {
-    final assetPath = icon;
-    if (assetPath != null) {
-      return AppSvgIcon(assetPath, size: 18, color: AppColors.textPrimary);
-    }
-    return Icon(
-      iconData,
-      size: SettingsIcons.size,
-      color: AppColors.textPrimary,
-    );
-  }
 }
 
 class SettingsToggleRow extends StatelessWidget {
@@ -166,10 +151,12 @@ class SettingsToggleRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.icon,
     this.subtitle,
   });
 
   final String title;
+  final IconData? icon;
   final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -177,8 +164,14 @@ class SettingsToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: 54),
       child: SwitchListTile.adaptive(
+        secondary: switch (icon) {
+          final icon? => _SettingsRowIcon(icon),
+          null => null,
+        },
+        minLeadingWidth: 30,
+        horizontalTitleGap: 12,
         contentPadding: EdgeInsets.only(
           left: 16,
           right: 16 + ShellFloatingDockScope.pageInsetsOf(context).right,
@@ -229,68 +222,63 @@ class SettingsStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final action = actionLabel;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 72),
+      constraints: const BoxConstraints(minHeight: 54),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           16,
           12,
-          12 + ShellFloatingDockScope.pageInsetsOf(context).right,
+          16 + ShellFloatingDockScope.pageInsetsOf(context).right,
           12,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.settingsIconBackground,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Icon(
-                icon,
-                size: SettingsIcons.size,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(title, style: AppTextStyles.homeBody),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppTextStyles.homeCharacterLabel.copyWith(
-                      color: AppColors.textMuted,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final label = _SettingsRowLabel(title: title, subtitle: subtitle);
+            final button = action == null
+                ? null
+                : TextButton(onPressed: onActionPressed, child: Text(action));
+            final stackAction =
+                button != null &&
+                !isActionLoading &&
+                constraints.maxWidth <
+                    300 * MediaQuery.textScalerOf(context).scale(14) / 14;
+
+            return Row(
+              children: [
+                _SettingsRowIcon(icon),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: stackAction
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [label, button],
+                        )
+                      : label,
+                ),
+                if (isActionLoading)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 12),
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else if (button != null && !stackAction)
+                  button
+                else if (showCompleted)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Icon(
+                      SettingsIcons.completed,
+                      size: SettingsIcons.size,
+                      color: completedColor,
                     ),
                   ),
-                ],
-              ),
-            ),
-            if (isActionLoading)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else if (actionLabel case final actionLabel?)
-              TextButton(onPressed: onActionPressed, child: Text(actionLabel))
-            else if (showCompleted)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(
-                  Icons.check_circle_outline_rounded,
-                  size: 22,
-                  color: completedColor,
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -302,6 +290,7 @@ class SettingsActionRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
+    required this.icon,
     this.subtitle,
     this.isDestructive = false,
     this.isLoading = false,
@@ -309,6 +298,7 @@ class SettingsActionRow extends StatelessWidget {
   });
 
   final String title;
+  final IconData icon;
   final String? subtitle;
   final VoidCallback onTap;
   final bool isDestructive;
@@ -321,6 +311,7 @@ class SettingsActionRow extends StatelessWidget {
         ? Theme.of(context).colorScheme.error
         : AppColors.textPrimary;
     final isEnabled = enabled && !isLoading;
+    final titleColor = isEnabled ? actionColor : AppColors.textMuted;
 
     return Semantics(
       button: true,
@@ -330,7 +321,7 @@ class SettingsActionRow extends StatelessWidget {
         splashColor: AppColors.settingsPressed,
         highlightColor: AppColors.settingsPressed,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
+          constraints: const BoxConstraints(minHeight: 54),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               16,
@@ -340,27 +331,13 @@ class SettingsActionRow extends StatelessWidget {
             ),
             child: Row(
               children: [
+                _SettingsRowIcon(icon, color: titleColor),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyles.homeBody.copyWith(
-                          color: isEnabled ? actionColor : AppColors.textMuted,
-                        ),
-                      ),
-                      if (subtitle case final subtitle?) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: AppTextStyles.homeCharacterLabel.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: _SettingsRowLabel(
+                    title: title,
+                    subtitle: subtitle,
+                    titleColor: titleColor,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -376,13 +353,66 @@ class SettingsActionRow extends StatelessWidget {
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 24,
-                    color: isEnabled ? actionColor : AppColors.textMuted,
+                    color: isDestructive ? titleColor : AppColors.textMuted,
                   ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SettingsRowIcon extends StatelessWidget {
+  const _SettingsRowIcon(this.icon, {this.color = AppColors.textPrimary});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.settingsIconBackground,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Icon(icon, size: SettingsIcons.size, color: color),
+    );
+  }
+}
+
+class _SettingsRowLabel extends StatelessWidget {
+  const _SettingsRowLabel({
+    required this.title,
+    this.subtitle,
+    this.titleColor = AppColors.textPrimary,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Color titleColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: AppTextStyles.homeBody.copyWith(color: titleColor)),
+        if (subtitle case final subtitle?) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: AppTextStyles.homeCharacterLabel.copyWith(
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

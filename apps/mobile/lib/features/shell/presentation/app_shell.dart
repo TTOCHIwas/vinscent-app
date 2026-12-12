@@ -72,6 +72,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final topInset = media.padding.top;
+    final isSettings =
+        widget.location == '/settings' ||
+        widget.location.startsWith('/settings/');
     final showBottomBar = !widget._hidesBottomBar;
     final landscape =
         AppLandscapeLayout.of(context).isLandscape ||
@@ -152,7 +155,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         }
       },
       child: Scaffold(
-        backgroundColor: widget.location == '/settings'
+        backgroundColor: isSettings && widget.location != '/settings/character'
             ? AppColors.settingsBackground
             : AppColors.background,
         extendBody: showBottomBar && !useFloatingDock,
@@ -271,10 +274,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                         : Column(
                             children: [
                               SizedBox(
-                                height: math.max(
-                                  AppShell.topMinHeight,
-                                  topInset,
-                                ),
+                                height: isSettings
+                                    ? topInset
+                                    : math.max(AppShell.topMinHeight, topInset),
                               ),
                               Expanded(child: widget.child),
                             ],

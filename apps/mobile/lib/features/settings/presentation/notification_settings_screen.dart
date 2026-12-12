@@ -7,13 +7,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../notifications/data/notification_permission_repository.dart';
 import '../application/notification_permission_controller.dart';
 import '../application/notification_preferences_controller.dart';
 import '../data/notification_preferences.dart';
 import 'widgets/settings_group.dart';
-import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class NotificationSettingsScreen extends ConsumerStatefulWidget {
@@ -57,10 +55,14 @@ class _NotificationSettingsScreenState
 
     return SettingsPageLayout(
       title: '알림 설정',
+      grouped: true,
       onBackPressed: () => context.pop(),
       child: preferences.when(
         loading: () => const Center(child: AppLoadingIndicator(radius: 8)),
-        error: (error, stackTrace) => _SettingsLoadError(
+        error: (error, stackTrace) => SettingsDetailMessage(
+          icon: SettingsIcons.notifications,
+          title: '설정을 불러오지 못했어요.',
+          message: '잠시 후 다시 시도해 주세요.',
           onRetry: () => ref
               .read(notificationPreferencesControllerProvider.notifier)
               .refresh(),
@@ -138,11 +140,7 @@ class _NotificationSettingsContent extends ConsumerWidget {
       notificationPreferencesControllerProvider.notifier,
     );
 
-    return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(
-        context,
-        insetTrailing: false,
-      ),
+    return SettingsDetailList(
       children: [
         _NotificationPermissionGroup(
           permission: permission,
@@ -150,7 +148,6 @@ class _NotificationSettingsContent extends ConsumerWidget {
           onAction: onPermissionAction,
           onRetry: onPermissionRetry,
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           key: const Key('notification-settings-card-question-group'),
           label: '카드와 질문',
@@ -197,7 +194,6 @@ class _NotificationSettingsContent extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           key: const Key('notification-settings-recording-group'),
           label: '녹음',
@@ -215,7 +211,6 @@ class _NotificationSettingsContent extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           key: const Key('notification-settings-couple-group'),
           label: '둘의 공간',
@@ -243,7 +238,6 @@ class _NotificationSettingsContent extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           key: const Key('notification-settings-character-group'),
           label: '캐릭터',
@@ -375,31 +369,4 @@ class _NotificationPermissionContent {
   final String title;
   final String subtitle;
   final String? actionLabel;
-}
-
-class _SettingsLoadError extends StatelessWidget {
-  const _SettingsLoadError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('설정을 불러오지 못했어요.', style: AppTextStyles.homeBodyMedium),
-          const SizedBox(height: 8),
-          Text(
-            '잠시 후 다시 시도해 주세요.',
-            style: AppTextStyles.homeCharacterLabel.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextButton(onPressed: onRetry, child: const Text('다시 시도')),
-        ],
-      ),
-    );
-  }
 }

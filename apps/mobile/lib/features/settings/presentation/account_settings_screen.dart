@@ -9,7 +9,6 @@ import '../../account/data/account_deletion_repository.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../profile/application/profile_controller.dart';
 import 'widgets/settings_group.dart';
-import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
@@ -30,18 +29,16 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
 
     return SettingsPageLayout(
       title: '계정',
+      grouped: true,
       onBackPressed: () => context.pop(),
-      child: ListView(
-        padding: ShellFloatingDockScope.pageInsetsOf(
-          context,
-          insetTrailing: false,
-        ),
+      child: SettingsDetailList(
         children: [
           SettingsGroup(
             label: '프로필',
             children: [
               SettingsActionRow(
                 key: const Key('account-settings-display-name-action'),
+                icon: SettingsIcons.editProfile,
                 title: '닉네임',
                 subtitle: profile.maybeWhen(
                   data: (profile) => profile?.displayName ?? '프로필을 확인해 주세요',
@@ -56,12 +53,12 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             label: '계정 관리',
             children: [
               SettingsActionRow(
                 key: const Key('account-settings-sign-out-action'),
+                icon: SettingsIcons.signOut,
                 title: '로그아웃',
                 subtitle: '이 기기에서만 로그아웃해요',
                 isLoading: _isSigningOut,
@@ -70,12 +67,12 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
           SettingsGroup(
             label: '데이터',
             children: [
               SettingsActionRow(
                 key: const Key('account-settings-delete-action'),
+                icon: SettingsIcons.delete,
                 title: '계정 삭제',
                 subtitle: '계정과 커플의 공유 데이터를 영구 삭제해요',
                 isDestructive: true,

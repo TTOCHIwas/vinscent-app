@@ -21,6 +21,7 @@ class ProfileDisplayNameSettingsScreen extends ConsumerWidget {
 
     return SettingsPageLayout(
       title: '닉네임',
+      grouped: true,
       onBackPressed: () => context.pop(),
       action: editor.maybeWhen(
         data: (state) => IconButton(

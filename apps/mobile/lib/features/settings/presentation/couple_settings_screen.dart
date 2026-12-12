@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
+import '../../../core/presentation/widgets/app_date_picker_sheet.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/presentation/widgets/app_time_picker_sheet.dart';
 import '../../couple/application/couple_controller.dart';
+import '../../couple/application/question_delivery_time_editor_controller.dart';
+import '../../couple/application/relationship_start_date_editor_controller.dart';
 import '../../couple/data/couple.dart';
 import '../../couple/data/question_delivery_time.dart';
 import '../../profile/application/profile_controller.dart';
@@ -16,7 +18,6 @@ import '../../safety/data/safety_report.dart';
 import '../../safety/application/user_block_service.dart';
 import '../../safety/presentation/safety_report_sheet.dart';
 import 'widgets/settings_group.dart';
-import '../../shell/presentation/widgets/shell_floating_dock_scope.dart';
 import 'widgets/settings_page_layout.dart';
 
 class CoupleSettingsScreen extends ConsumerStatefulWidget {
@@ -29,6 +30,8 @@ class CoupleSettingsScreen extends ConsumerStatefulWidget {
 
 class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
   var _isProcessing = false;
+  _CoupleSetting? _editing;
+  var _isSavingSetting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -39,17 +42,20 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
 
     return SettingsPageLayout(
       title: '커플 설정',
+      grouped: true,
       onBackPressed: () => context.pop(),
       child: couple.when(
         loading: () => const Center(child: AppLoadingIndicator(radius: 8)),
-        error: (error, stackTrace) => _CoupleSettingsMessage(
+        error: (error, stackTrace) => SettingsDetailMessage(
+          icon: SettingsIcons.couple,
           title: '커플 정보를 불러오지 못했어요.',
           message: '잠시 후 다시 시도해 주세요.',
           onRetry: () => ref.read(coupleControllerProvider.notifier).refresh(),
         ),
         data: (couple) {
           if (couple == null) {
-            return const _CoupleSettingsMessage(
+            return const SettingsDetailMessage(
+              icon: SettingsIcons.couple,
               title: '연결된 커플이 없어요.',
               message: '커플 연결을 먼저 완료해 주세요.',
             );
@@ -65,7 +71,8 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
           }
 
           if (!couple.isActive) {
-            return const _CoupleSettingsMessage(
+            return const SettingsDetailMessage(
+              icon: SettingsIcons.couple,
               title: '지금은 사용할 수 없어요.',
               message: '커플 연결 상태를 다시 확인해 주세요.',
             );
@@ -82,10 +89,11 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
             pendingQuestionDeliveryTimeEffectiveDate:
                 couple.pendingQuestionDeliveryTimeEffectiveDate,
             isProcessing: _isProcessing,
+            editing: _editing,
+            isSavingSetting: _isSavingSetting,
             onRelationshipStartDatePressed: () =>
-                context.push('/settings/couple/relationship-date'),
-            onQuestionDeliveryTimePressed: () =>
-                context.push('/settings/couple/question-time'),
+                _editRelationshipStartDate(couple.id),
+            onQuestionDeliveryTimePressed: () => _editQuestionTime(couple.id),
             onDisconnectPressed: _disconnectCouple,
             onBlockPartnerPressed: _blockPartner,
             onReportPartnerPressed: partnerUserId == null
@@ -95,6 +103,122 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _editRelationshipStartDate(String coupleId) {
+    return _editSetting(_CoupleSetting.relationshipDate, () async {
+      final provider = relationshipStartDateEditorControllerProvider;
+      final subscription = ref.listenManual(provider, (_, _) {});
+      try {
+        final startingValue = await ref.refresh(provider.future);
+        if (!mounted) return;
+        final selected = await showAppDatePickerSheet(
+          context: context,
+          title: '만난 날 선택',
+          description: '디데이와 기념일, 캘린더의 시작 기준이 함께 바뀌어요.',
+          initialDate: startingValue.originalDate,
+          minDate: DateTime(1900),
+          maxDate: startingValue.latestAllowedDate,
+        );
+        if (!mounted || selected == null || !_isSameActiveCouple(coupleId)) {
+          return;
+        }
+        final editor = ref.read(provider.notifier)..selectDate(selected);
+        if (ref.read(provider).asData?.value.canSave != true) return;
+        await _saveSetting(
+          _CoupleSetting.relationshipDate,
+          save: editor.save,
+          successMessage: '만난 날을 변경했어요.',
+          errorMessage: () => ref.read(provider).asData?.value.errorMessage,
+        );
+      } finally {
+        subscription.close();
+      }
+    });
+  }
+
+  Future<void> _editQuestionTime(String coupleId) {
+    return _editSetting(_CoupleSetting.questionTime, () async {
+      final provider = questionDeliveryTimeEditorControllerProvider;
+      final subscription = ref.listenManual(provider, (_, _) {});
+      try {
+        final startingValue = await ref.refresh(provider.future);
+        if (!mounted) return;
+        final selected = await showAppTimePickerSheet(
+          context: context,
+          title: '질문 받을 시간',
+          description: '두 사람에게 같은 시간에 질문이 도착하고, 변경한 시간은 다음 날부터 적용돼요.',
+          initialTime: TimeOfDay(
+            hour: startingValue.savedTime.hour,
+            minute: startingValue.savedTime.minute,
+          ),
+        );
+        if (!mounted || selected == null || !_isSameActiveCouple(coupleId)) {
+          return;
+        }
+        final editor = ref.read(provider.notifier)
+          ..selectTime(
+            QuestionDeliveryTime(hour: selected.hour, minute: selected.minute),
+          );
+        if (ref.read(provider).asData?.value.canSave != true) return;
+        await _saveSetting(
+          _CoupleSetting.questionTime,
+          save: editor.save,
+          successMessage: '다음 날부터 새 질문 시간을 적용해요.',
+          errorMessage: () => ref.read(provider).asData?.value.errorMessage,
+        );
+      } finally {
+        subscription.close();
+      }
+    });
+  }
+
+  Future<void> _editSetting(
+    _CoupleSetting setting,
+    Future<void> Function() edit,
+  ) async {
+    if (_isProcessing || _editing != null) return;
+    setState(() => _editing = setting);
+    try {
+      await edit();
+    } catch (_) {
+      if (mounted) _showSettingsMessage(setting.failureMessage);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _editing = null;
+          _isSavingSetting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveSetting(
+    _CoupleSetting setting, {
+    required Future<bool> Function() save,
+    required String successMessage,
+    required String? Function() errorMessage,
+  }) async {
+    setState(() => _isSavingSetting = true);
+    final saved = await save();
+    if (!mounted) return;
+    _showSettingsMessage(
+      saved ? successMessage : errorMessage() ?? setting.failureMessage,
+    );
+  }
+
+  bool _isSameActiveCouple(String coupleId) {
+    final current = ref.read(coupleControllerProvider).asData?.value;
+    if (current == null || !current.isActive || current.id != coupleId) {
+      _showSettingsMessage('커플 연결 상태를 다시 확인해 주세요.');
+      return false;
+    }
+    return true;
+  }
+
+  void _showSettingsMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _disconnectCouple() async {
@@ -255,6 +379,15 @@ class _CoupleSettingsScreenState extends ConsumerState<CoupleSettingsScreen> {
   }
 }
 
+enum _CoupleSetting {
+  relationshipDate('만난 날을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+  questionTime('질문 시간을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+
+  const _CoupleSetting(this.failureMessage);
+
+  final String failureMessage;
+}
+
 class _ActiveCoupleSettingsContent extends StatelessWidget {
   const _ActiveCoupleSettingsContent({
     required this.relationshipStartDate,
@@ -262,6 +395,8 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
     required this.pendingQuestionDeliveryTime,
     required this.pendingQuestionDeliveryTimeEffectiveDate,
     required this.isProcessing,
+    required this.editing,
+    required this.isSavingSetting,
     required this.onRelationshipStartDatePressed,
     required this.onQuestionDeliveryTimePressed,
     required this.onDisconnectPressed,
@@ -274,6 +409,8 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
   final QuestionDeliveryTime? pendingQuestionDeliveryTime;
   final DateTime? pendingQuestionDeliveryTimeEffectiveDate;
   final bool isProcessing;
+  final _CoupleSetting? editing;
+  final bool isSavingSetting;
   final VoidCallback onRelationshipStartDatePressed;
   final VoidCallback onQuestionDeliveryTimePressed;
   final VoidCallback onDisconnectPressed;
@@ -282,14 +419,12 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(
-        context,
-        insetTrailing: false,
-      ),
+    final canAct = !isProcessing && editing == null;
+    return SettingsDetailList(
       children: [
         SettingsGroup(
           label: '연결 상태',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             const SettingsStatusRow(
               icon: SettingsIcons.couple,
@@ -300,58 +435,67 @@ class _ActiveCoupleSettingsContent extends StatelessWidget {
             if (relationshipStartDate case final relationshipStartDate?)
               SettingsActionRow(
                 key: const Key('couple-settings-relationship-date-action'),
+                icon: SettingsIcons.relationshipDate,
                 title: '만난 날',
                 subtitle: _formatDate(relationshipStartDate),
-                enabled: !isProcessing,
+                enabled: canAct,
+                isLoading:
+                    isSavingSetting &&
+                    editing == _CoupleSetting.relationshipDate,
                 onTap: onRelationshipStartDatePressed,
               ),
             if (questionDeliveryTime case final questionDeliveryTime?)
               SettingsActionRow(
                 key: const Key('couple-settings-question-time-action'),
+                icon: SettingsIcons.questionTime,
                 title: '질문 시간',
                 subtitle: _questionTimeSubtitle(
                   questionDeliveryTime,
                   pendingQuestionDeliveryTime,
                   pendingQuestionDeliveryTimeEffectiveDate,
                 ),
-                enabled: !isProcessing,
+                enabled: canAct,
+                isLoading:
+                    isSavingSetting && editing == _CoupleSetting.questionTime,
                 onTap: onQuestionDeliveryTimePressed,
               ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           label: '안전',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             if (onReportPartnerPressed case final onReportPartnerPressed?)
               SettingsActionRow(
                 key: const Key('couple-settings-report-partner-action'),
+                icon: SettingsIcons.report,
                 title: '상대방 신고',
                 subtitle: '문제가 있는 행동을 비공개로 알려주세요',
-                enabled: !isProcessing,
+                enabled: canAct,
                 onTap: onReportPartnerPressed,
               ),
             SettingsActionRow(
               key: const Key('couple-settings-block-partner-action'),
+              icon: SettingsIcons.blocked,
               title: '상대방 차단',
               subtitle: '연결을 끊고 공유 기록을 서로에게 숨겨요',
               isDestructive: true,
-              enabled: !isProcessing,
+              enabled: canAct,
               onTap: onBlockPartnerPressed,
             ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           label: '연결 관리',
           children: [
             SettingsActionRow(
               key: Key('couple-settings-disconnect-action'),
+              icon: SettingsIcons.disconnect,
               title: '커플 연결 해제',
               subtitle: '연결 해제 후에도 기록은 30일 동안 보관돼요',
               isDestructive: true,
               isLoading: isProcessing,
-              enabled: !isProcessing,
+              enabled: canAct,
               onTap: onDisconnectPressed,
             ),
           ],
@@ -378,11 +522,7 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final expiresAt = couple.archiveExpiresAt;
 
-    return ListView(
-      padding: ShellFloatingDockScope.pageInsetsOf(
-        context,
-        insetTrailing: false,
-      ),
+    return SettingsDetailList(
       children: [
         SettingsGroup(
           label: '보관 상태',
@@ -396,12 +536,13 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 24),
         SettingsGroup(
           label: '연결 관리',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             SettingsActionRow(
               key: const Key('couple-settings-reconnect-action'),
+              icon: SettingsIcons.reconnect,
               title: '다시 연결하기',
               subtitle: '기존 기록을 이어서 사용할 수 있어요',
               enabled: !isProcessing,
@@ -409,6 +550,7 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
             ),
             SettingsActionRow(
               key: const Key('couple-settings-delete-action'),
+              icon: SettingsIcons.delete,
               title: '보관 데이터 즉시 삭제',
               subtitle: '삭제한 기록은 다시 복구할 수 없어요',
               isDestructive: true,
@@ -419,42 +561,6 @@ class _ArchivedCoupleSettingsContent extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _CoupleSettingsMessage extends StatelessWidget {
-  const _CoupleSettingsMessage({
-    required this.title,
-    required this.message,
-    this.onRetry,
-  });
-
-  final String title;
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(title, style: AppTextStyles.homeBodyMedium),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.homeCharacterLabel.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-          if (onRetry case final onRetry?) ...[
-            const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('다시 시도')),
-          ],
-        ],
-      ),
     );
   }
 }

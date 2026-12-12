@@ -97,22 +97,24 @@ class SettingsScreen extends StatelessWidget {
     }
 
     return AppPortraitSectionList(
-      spacing: 20,
+      spacing: SettingsGroup.spacing,
       padding: select == null
           ? ShellFloatingDockScope.pageInsetsOf(context)
           : const EdgeInsets.only(bottom: 24),
       children: [
-        SettingsGroup.menu(
+        SettingsGroup(
           key: const Key('settings-group-notifications'),
           label: '앱 설정',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             detailRow(_notifications, SettingsIcons.notifications),
             detailRow(_calendar, SettingsIcons.calendar),
           ],
         ),
-        SettingsGroup.menu(
+        SettingsGroup(
           key: const Key('settings-group-couple'),
           label: '커플',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             SettingsNavigationRow(
               key: const Key('settings-row-character'),
@@ -123,17 +125,19 @@ class SettingsScreen extends StatelessWidget {
             detailRow(_couple, SettingsIcons.couple),
           ],
         ),
-        SettingsGroup.menu(
+        SettingsGroup(
           key: const Key('settings-group-account'),
           label: '계정 및 안전',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             detailRow(_account, SettingsIcons.account),
             detailRow(_blocked, SettingsIcons.blocked, route: 'blocked-users'),
           ],
         ),
-        SettingsGroup.menu(
+        SettingsGroup(
           key: const Key('settings-group-policy'),
           label: '서비스 정보',
+          dividerIndent: SettingsGroup.iconDividerIndent,
           children: [
             SettingsNavigationRow(
               key: const Key('settings-row-privacy'),
