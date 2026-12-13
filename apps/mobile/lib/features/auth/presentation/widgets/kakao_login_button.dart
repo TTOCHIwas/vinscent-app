@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../application/apple_sign_in_availability.dart';
+import 'social_login_button_style.dart';
 
 class KakaoLoginButton extends StatelessWidget {
   const KakaoLoginButton({super.key, required this.onPressed});
@@ -11,12 +13,16 @@ class KakaoLoginButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    final paired = AppleSignInAvailability.isSupported;
+    final labelStyle = paired
+        ? SocialLoginButtonStyle.label
+        : AppTextStyles.socialButton;
+    final button = Semantics(
       button: true,
       label: '카카오 로그인',
       child: SizedBox(
         width: double.infinity,
-        height: 56,
+        height: paired ? SocialLoginButtonStyle.height : 56,
         child: Material(
           color: AppColors.kakaoContainer,
           borderRadius: BorderRadius.circular(12),
@@ -35,9 +41,7 @@ class KakaoLoginButton extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     '카카오 로그인',
-                    style: AppTextStyles.socialButton.copyWith(
-                      color: AppColors.kakaoContent,
-                    ),
+                    style: labelStyle.copyWith(color: AppColors.kakaoContent),
                   ),
                 ],
               ),
@@ -45,6 +49,11 @@ class KakaoLoginButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (!paired) return button;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: SocialLoginButtonStyle.maxTextScale,
+      child: button,
     );
   }
 }
