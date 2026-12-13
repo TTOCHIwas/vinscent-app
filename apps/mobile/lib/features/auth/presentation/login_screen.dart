@@ -169,7 +169,14 @@ class LoginScreen extends ConsumerWidget {
       SocialAuthFailureReason.notConfigured => '로그인 설정이 아직 완료되지 않았습니다.',
       SocialAuthFailureReason.missingIdToken => '로그인 제공자 설정을 확인해주세요.',
       SocialAuthFailureReason.providerFailed => '로그인에 실패했습니다.',
-      SocialAuthFailureReason.supabaseSessionFailed => '로그인 세션 생성에 실패했습니다.',
+      SocialAuthFailureReason.supabaseSessionFailed
+          when failure.diagnosticCode ==
+              SocialAuthFailure.appleSignupDisabled =>
+        '현재 신규 가입이 제한되어 있어요. 기존에 가입한 방법으로 로그인해 주세요. (${failure.diagnosticCode})',
+      SocialAuthFailureReason.supabaseSessionFailed =>
+        failure.diagnosticCode == null
+            ? '로그인 세션 생성에 실패했습니다.'
+            : '로그인 세션 생성에 실패했습니다. (${failure.diagnosticCode})',
       SocialAuthFailureReason.unsupportedPlatform => '현재 기기에서는 지원하지 않는 로그인입니다.',
       SocialAuthFailureReason.cancelled => '',
     };
