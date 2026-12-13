@@ -16,7 +16,20 @@ import 'account_deletion_authorizer.dart';
 import 'account_deletion_service.dart';
 import 'account_local_data_cleanup.dart';
 
-final accountCurrentUserIdProvider = Provider<String?>((ref) {
+final accountLoginLabelProvider = Provider.autoDispose<String?>((ref) {
+  if (!AppConfig.isSupabaseConfigured) return null;
+  final user = Supabase.instance.client.auth.currentUser;
+  final identities = user?.identities;
+  if (identities != null && identities.length > 1) return null;
+  return switch (user?.appMetadata['provider'] ??
+      identities?.firstOrNull?.provider) {
+    'apple' => 'Apple로 로그인했어요',
+    'kakao' => '카카오로 로그인했어요',
+    _ => null,
+  };
+});
+
+final accountCurrentUserIdProvider = Provider.autoDispose<String?>((ref) {
   if (!AppConfig.isSupabaseConfigured) {
     return null;
   }

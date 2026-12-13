@@ -10,6 +10,7 @@ import '../../../core/presentation/widgets/app_date_picker_sheet.dart';
 import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../account/presentation/setup_account_button.dart';
 import '../application/couple_flow_controller.dart';
 import '../application/couple_flow_state.dart';
 import 'widgets/relationship_start_date_field.dart';
@@ -52,6 +53,7 @@ class RelationshipStartDateScreen extends ConsumerWidget {
               tone: AppActionTone.brand,
               onPressed: controller.saveRelationshipStartDate,
             ),
+            SetupAccountButton(enabled: !state.isSubmitting, connected: true),
           ],
         ),
         child: Column(

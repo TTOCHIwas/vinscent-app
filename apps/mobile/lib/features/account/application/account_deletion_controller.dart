@@ -32,7 +32,7 @@ class AccountDeletionController extends Notifier<AccountDeletionState> {
       return false;
     }
 
-    final userId = ref.read(accountCurrentUserIdProvider);
+    final userId = ref.refresh(accountCurrentUserIdProvider);
     if (userId == null) {
       state = const AccountDeletionState(
         phase: AccountDeletionPhase.failed,
@@ -46,6 +46,11 @@ class AccountDeletionController extends Notifier<AccountDeletionState> {
       final appleAuthorizationCode = await ref
           .read(accountDeletionAuthorizerProvider)
           .authorize();
+      if (ref.refresh(accountCurrentUserIdProvider) != userId) {
+        throw const AccountDeletionException(
+          AccountDeletionFailureReason.sessionExpired,
+        );
+      }
       final outcome = await ref
           .read(accountDeletionExecutorProvider)
           .execute(

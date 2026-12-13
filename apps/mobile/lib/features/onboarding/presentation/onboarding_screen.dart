@@ -8,6 +8,7 @@ import '../../../core/presentation/widgets/app_action_tone.dart';
 import '../../../core/presentation/widgets/app_date_picker_sheet.dart';
 import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../account/presentation/setup_account_button.dart';
 import '../application/onboarding_controller.dart';
 import '../application/onboarding_state.dart';
 import 'widgets/birth_date_step.dart';
@@ -48,6 +49,7 @@ class OnboardingScreen extends ConsumerWidget {
               OnboardingStep.birthDate => controller.completeOnboarding,
             },
           ),
+          SetupAccountButton(enabled: !state.isSubmitting),
         ],
       ),
       child: AnimatedSwitcher(

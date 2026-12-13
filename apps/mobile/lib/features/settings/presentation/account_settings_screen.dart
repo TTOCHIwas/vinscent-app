@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../account/application/account_deletion_controller.dart';
-import '../../account/data/account_deletion_repository.dart';
+import '../../account/presentation/account_deletion_copy.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../profile/application/profile_controller.dart';
 import 'widgets/settings_group.dart';
@@ -121,10 +121,7 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     final confirmed = await showAppConfirmationDialog(
       context: context,
       title: '계정을 삭제할까요?',
-      message:
-          '계정과 두 사람이 함께 만든 카드, 녹음, 답변, 캐릭터, 일정, AI 데이터가 '
-          '모두 영구 삭제돼요. 상대방 계정은 유지되지만 커플 연결은 해제되며, '
-          '삭제한 데이터는 복구할 수 없어요',
+      message: sharedAccountDeletionMessage,
       confirmLabel: '계정 삭제',
     );
     if (!mounted || !confirmed) {
@@ -141,30 +138,11 @@ class _AccountSettingsScreenState extends ConsumerState<AccountSettingsScreen> {
     final failureReason = ref
         .read(accountDeletionControllerProvider)
         .failureReason;
-    _showMessage(_deletionFailureMessage(failureReason));
+    _showMessage(accountDeletionFailureMessage(failureReason));
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  String _deletionFailureMessage(AccountDeletionFailureReason? reason) {
-    return switch (reason) {
-      AccountDeletionFailureReason.configMissing => '서비스 설정을 확인해 주세요',
-      AccountDeletionFailureReason.sessionExpired =>
-        '로그인 세션이 만료됐어요. 다시 로그인해 주세요',
-      AccountDeletionFailureReason.reauthenticationRequired =>
-        'Apple 로그인 확인이 필요해요. 다시 시도해 주세요',
-      AccountDeletionFailureReason.reauthenticationCancelled =>
-        'Apple 로그인 확인을 취소했어요',
-      AccountDeletionFailureReason.reauthenticationFailed =>
-        'Apple 로그인 확인을 완료하지 못했어요. 다시 시도해 주세요',
-      AccountDeletionFailureReason.requestTimeout => '요청 시간이 초과됐어요. 다시 시도해 주세요',
-      AccountDeletionFailureReason.requestFailed ||
-      AccountDeletionFailureReason.invalidResponse ||
-      AccountDeletionFailureReason.unknown ||
-      null => '계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요',
-    };
   }
 }

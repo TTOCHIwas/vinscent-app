@@ -20,6 +20,7 @@ import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_loading_indicator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../account/presentation/setup_account_button.dart';
 import '../../couple/application/couple_controller.dart';
 import '../../couple/data/couple_failure.dart';
 import '../../profile/application/profile_controller.dart';
@@ -561,6 +562,8 @@ class _CharacterEditorScreenState extends ConsumerState<CharacterEditorScreen> {
                   ),
                 ),
               ),
+              if (widget.isInitialSetup)
+                SetupAccountButton(enabled: !_isSaving, connected: true),
             ],
           ),
         ),

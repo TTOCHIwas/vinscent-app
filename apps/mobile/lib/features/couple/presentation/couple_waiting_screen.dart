@@ -7,6 +7,7 @@ import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../account/presentation/setup_account_button.dart';
 import '../application/couple_controller.dart';
 import '../application/couple_flow_controller.dart';
 import '../application/couple_flow_state.dart';
@@ -62,6 +63,7 @@ class CoupleWaitingScreen extends ConsumerWidget {
                   : const Text('초대 취소'),
             ),
           ),
+          SetupAccountButton(enabled: !state.isSubmitting),
         ],
       ),
       child: Column(

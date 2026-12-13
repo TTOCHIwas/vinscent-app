@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../account/presentation/setup_account_button.dart';
 import 'widgets/waiting_doodle_pad.dart';
 import 'widgets/waiting_feature_artwork.dart';
 
@@ -111,6 +112,10 @@ class _CoupleSetupWaitingScreenState extends State<CoupleSetupWaitingScreen>
     );
 
     return Scaffold(
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: SetupAccountButton(connected: true),
+      ),
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: LayoutBuilder(

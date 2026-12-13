@@ -1,7 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/presentation/widgets/app_action_button.dart';
@@ -11,7 +10,7 @@ import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/presentation/widgets/word_boundary_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../auth/application/auth_controller.dart';
+import '../../account/presentation/setup_account_button.dart';
 import '../application/ugc_safety_policy_controller.dart';
 import '../data/ugc_safety_policy_failure.dart';
 
@@ -33,45 +32,49 @@ class _UgcSafetyPolicyScreenState extends ConsumerState<UgcSafetyPolicyScreen> {
     final policyStatus = ref.watch(ugcSafetyPolicyControllerProvider);
 
     return AppSetupPage(
-      header: AppSetupHeader(
-        action: IconButton(
-          key: const Key('ugc-policy-sign-out-button'),
-          tooltip: '로그아웃',
-          onPressed: _isSubmitting ? null : _signOut,
-          icon: const Icon(LucideIcons.logOut, size: 22),
-        ),
-      ),
-      bottomAction: policyStatus.when(
-        loading: () => const SizedBox(
-          height: 56,
-          child: Center(child: AppLoadingIndicator()),
-        ),
-        error: (_, _) => AppActionButton(
-          key: const Key('ugc-policy-retry-button'),
-          label: '다시 불러오기',
-          enabled: true,
-          onPressed: () {
-            ref.invalidate(ugcSafetyPolicyControllerProvider);
-          },
-        ),
-        data: (status) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_errorMessage case final errorMessage?) ...[
-              WordBoundaryText(errorMessage, style: AppTextStyles.compactError),
-              const SizedBox(height: 10),
-            ],
-            AppActionButton(
-              key: const Key('ugc-policy-accept-button'),
-              label: '동의하고 계속',
-              enabled: status != null && !status.isAccepted && _hasAcknowledged,
-              isLoading: _isSubmitting,
-              tone: AppActionTone.brand,
-              onPressed: _acceptPolicy,
+      header: const AppSetupHeader(),
+      bottomAction: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          policyStatus.when(
+            loading: () => const SizedBox(
+              height: 56,
+              child: Center(child: AppLoadingIndicator()),
             ),
-          ],
-        ),
+            error: (_, _) => AppActionButton(
+              key: const Key('ugc-policy-retry-button'),
+              label: '다시 불러오기',
+              enabled: true,
+              onPressed: () {
+                ref.invalidate(ugcSafetyPolicyControllerProvider);
+              },
+            ),
+            data: (status) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_errorMessage case final errorMessage?) ...[
+                  WordBoundaryText(
+                    errorMessage,
+                    style: AppTextStyles.compactError,
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                AppActionButton(
+                  key: const Key('ugc-policy-accept-button'),
+                  label: '동의하고 계속',
+                  enabled:
+                      status != null && !status.isAccepted && _hasAcknowledged,
+                  isLoading: _isSubmitting,
+                  tone: AppActionTone.brand,
+                  onPressed: _acceptPolicy,
+                ),
+              ],
+            ),
+          ),
+          SetupAccountButton(enabled: !_isSubmitting),
+        ],
       ),
       child: policyStatus.when(
         loading: () => const SizedBox.shrink(),
@@ -88,9 +91,6 @@ class _UgcSafetyPolicyScreenState extends ConsumerState<UgcSafetyPolicyScreen> {
                           _errorMessage = null;
                         });
                       },
-                onOpenAccountSettings: _isSubmitting
-                    ? null
-                    : () => context.push('/settings/account'),
               ),
       ),
     );
@@ -130,18 +130,6 @@ class _UgcSafetyPolicyScreenState extends ConsumerState<UgcSafetyPolicyScreen> {
     }
   }
 
-  Future<void> _signOut() async {
-    try {
-      await ref.read(authControllerProvider.notifier).signOut();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('로그아웃하지 못했어요. 다시 시도해 주세요')),
-        );
-      }
-    }
-  }
-
   String _failureMessage(UgcSafetyPolicyFailureReason reason) {
     return switch (reason) {
       UgcSafetyPolicyFailureReason.versionOutdated =>
@@ -159,12 +147,10 @@ class _PolicyContent extends StatelessWidget {
   const _PolicyContent({
     required this.hasAcknowledged,
     required this.onAcknowledgedChanged,
-    required this.onOpenAccountSettings,
   });
 
   final bool hasAcknowledged;
   final ValueChanged<bool>? onAcknowledgedChanged;
-  final VoidCallback? onOpenAccountSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -249,16 +235,6 @@ class _PolicyContent extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Center(
-          child: TextButton.icon(
-            key: const Key('ugc-policy-account-settings-button'),
-            onPressed: onOpenAccountSettings,
-            icon: const Icon(Icons.manage_accounts_outlined, size: 20),
-            label: const Text('계정 관리'),
-            style: TextButton.styleFrom(foregroundColor: AppColors.textMuted),
           ),
         ),
       ],
