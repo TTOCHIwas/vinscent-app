@@ -421,6 +421,9 @@ verify_jwt = false
 [functions.send-story-loop-notification]
 verify_jwt = false
 
+[functions.android-waitlist]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

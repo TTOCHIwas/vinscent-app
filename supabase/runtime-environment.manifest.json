@@ -355,6 +355,7 @@
       "sensitivity": "secret",
       "description": "Supabase-provided service role credential for privileged server operations.",
       "functions": [
+        "android-waitlist",
         "delete-account",
         "dispatch-scheduled-notifications",
         "generate-ai-proactive-suggestion",
@@ -378,6 +379,7 @@
       "sensitivity": "configuration",
       "description": "Supabase-provided project API URL.",
       "functions": [
+        "android-waitlist",
         "delete-account",
         "dispatch-scheduled-notifications",
         "generate-ai-proactive-suggestion",
