@@ -9,6 +9,22 @@ import 'package:vinscent/core/presentation/widgets/app_action_tone.dart';
 import 'package:vinscent/features/onboarding/presentation/onboarding_screen.dart';
 
 void main() {
+  testWidgets('프로필을 만들기 전에도 삭제 안내를 열고 입력을 유지할 수 있다', (tester) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: OnboardingScreen())),
+    );
+    await tester.enterText(find.byType(CupertinoTextField), '또치');
+    await tester.tap(find.text('계정 관리'));
+    await tester.pumpAndSettle();
+    expect(find.text('다른 계정으로 로그인'), findsOneWidget);
+    await tester.tap(find.text('계정 삭제'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('저장된 정보'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.text('또치'), findsOneWidget);
+  });
+
   testWidgets('presents nickname as the first focused setup step', (
     tester,
   ) async {
@@ -43,6 +59,7 @@ void main() {
     await tester.tap(find.text('다음'));
     await tester.pumpAndSettle();
 
+    expect(find.text('계정 관리').hitTestable(), findsOneWidget);
     expect(find.text('생일은 언제야?'), findsOneWidget);
     expect(find.text('생일은 둘의 캘린더에 기본 일정으로 표시돼'), findsOneWidget);
     expect(find.text('완료'), findsOneWidget);

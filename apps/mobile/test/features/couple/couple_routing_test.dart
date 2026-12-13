@@ -49,13 +49,15 @@ void main() {
   testWidgets('커플 연결 하단에서 계정 변경을 확인하면 로그인으로 돌아간다', (tester) async {
     final auth = _SwitchAccountAuth();
     await _pumpApp(tester, couple: null, auth: auth);
-    final action = find.text('다른 계정으로 로그인');
+    final action = find.text('계정 관리');
     expect(action.hitTestable(), findsOneWidget);
     expect(
       tester.getTopLeft(action).dy,
       greaterThan(tester.getBottomLeft(find.text('초대 코드 만들기')).dy),
     );
     await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다른 계정으로 로그인'));
     await tester.pumpAndSettle();
     expect(auth.calls, 0);
     await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
@@ -72,14 +74,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(EditableText), 'DEF567');
     await tester.pumpAndSettle();
-    final action = find.text('다른 계정으로 로그인');
+    final action = find.text('계정 관리');
     await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다른 계정으로 로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
     await tester.pumpAndSettle();
     expect(auth.calls, 0);
     expect(find.text('DEF567'), findsOneWidget);
     await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('다른 계정으로 로그인'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
     await tester.pumpAndSettle();
@@ -89,15 +95,30 @@ void main() {
     auth.fail = false;
     await tester.tap(action);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('다른 계정으로 로그인'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('초대 대기에서 계정 삭제를 취소하면 초대 상태를 유지한다', (tester) async {
+    await _pumpApp(tester, couple: _pendingCouple);
+    await tester.tap(find.text('계정 관리'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('계정 삭제'));
+    await tester.pumpAndSettle();
+    expect(find.text('계정을 삭제할까요?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byType(CoupleWaitingScreen), findsOneWidget);
   });
 
   testWidgets('sends pending couples to waiting screen', (tester) async {
     await _pumpApp(tester, couple: _pendingCouple);
 
     expect(find.byType(CoupleWaitingScreen), findsOneWidget);
+    expect(find.text('계정 관리'), findsOneWidget);
   });
 
   testWidgets('asks the code-entering member for relationship start date', (
@@ -112,6 +133,7 @@ void main() {
     );
 
     expect(find.byType(RelationshipStartDateScreen), findsOneWidget);
+    expect(find.text('계정 관리'), findsOneWidget);
   });
 
   testWidgets(
@@ -165,6 +187,7 @@ void main() {
     await _pumpApp(tester, couple: _activeCoupleWithoutDate);
 
     expect(find.byType(CoupleSetupWaitingScreen), findsOneWidget);
+    expect(find.text('계정 관리'), findsOneWidget);
     expect(find.text('상대방이 설정 중입니다'), findsOneWidget);
   });
 
@@ -181,6 +204,7 @@ void main() {
     );
 
     expect(find.byType(CharacterEditorScreen), findsOneWidget);
+    expect(find.text('계정 관리'), findsOneWidget);
     expect(find.text('건너뛰기'), findsOneWidget);
   });
 
@@ -239,6 +263,7 @@ void main() {
     );
 
     expect(find.byType(QuestionDeliveryTimeScreen), findsOneWidget);
+    expect(find.text('계정 관리'), findsOneWidget);
   });
 
   testWidgets(

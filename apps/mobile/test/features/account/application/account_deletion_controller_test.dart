@@ -10,6 +10,32 @@ import 'package:vinscent/features/account/application/account_local_data_cleanup
 import 'package:vinscent/features/account/data/account_deletion_repository.dart';
 
 void main() {
+  test('Apple 재인증 중 계정이 바뀌면 삭제하지 않는다', () async {
+    final executor = _FakeAccountDeletionExecutor();
+    var currentId = 'user-a';
+    final container = ProviderContainer(
+      overrides: [
+        accountCurrentUserIdProvider.overrideWith((ref) => currentId),
+        accountDeletionAuthorizerProvider.overrideWithValue(
+          AccountDeletionAuthorizer(
+            requiresAppleAuthorization: () => true,
+            requestAppleAuthorizationCode: () async {
+              currentId = 'user-b';
+              return 'test-only';
+            },
+          ),
+        ),
+        accountDeletionExecutorProvider.overrideWithValue(executor),
+      ],
+    );
+    addTearDown(container.dispose);
+    final result = await container
+        .read(accountDeletionControllerProvider.notifier)
+        .deleteAccount();
+    expect(result, isFalse);
+    expect(executor.userIds, isEmpty);
+  });
+
   test('completes deletion for the authenticated user', () async {
     final executor = _FakeAccountDeletionExecutor();
     final container = _container(userId: 'user-a', executor: executor);

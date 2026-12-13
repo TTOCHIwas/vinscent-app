@@ -34,6 +34,11 @@ void main() {
     }
 
     expect(find.text('안전하게 함께 쓰기'), findsOneWidget);
+    await tester.tap(find.text('계정 관리'));
+    await tester.pumpAndSettle();
+    expect(find.text('계정 삭제'), findsOneWidget);
+    await tester.tap(find.text('닫기'));
+    await tester.pumpAndSettle();
     expect(acceptButton().enabled, isFalse);
 
     final acknowledgement = find.byKey(const Key('ugc-policy-acknowledgement'));
