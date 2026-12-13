@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import 'android_push_notification_presenter.dart';
+import 'device_push_cleanup.dart';
 import 'push_token_authorization_policy.dart';
 import 'push_token_failure.dart';
 
@@ -57,6 +58,9 @@ class FirebasePushTokenRepository implements PushTokenRepository {
       StreamController<Map<String, dynamic>>.broadcast();
   StreamSubscription<RemoteMessage>? _notificationOpenSubscription;
   bool _foregroundNotificationsConfigured = false;
+  int _registrationEpoch = 0;
+  bool _deactivating = false;
+  final _pendingRegistrations = <Future<void>>{};
 
   @override
   Stream<String> get tokenRefreshes => _messaging.onTokenRefresh;
@@ -133,6 +137,8 @@ class FirebasePushTokenRepository implements PushTokenRepository {
 
   @override
   Future<void> registerCurrentDeviceToken() async {
+    if (_deactivating) return;
+    final epoch = _registrationEpoch;
     _debugPushLog('Current device token registration requested');
     _ensureSupabaseConfigured();
 
@@ -157,12 +163,15 @@ class FirebasePushTokenRepository implements PushTokenRepository {
 
     await _applyAuthorizationStatus(
       settings.authorizationStatus,
+      epoch: epoch,
       source: 'permission request',
     );
   }
 
   @override
   Future<void> reconcileCurrentDeviceToken() async {
+    if (_deactivating) return;
+    final epoch = _registrationEpoch;
     _debugPushLog('Current device token reconciliation requested');
     _ensureSupabaseConfigured();
 
@@ -178,6 +187,7 @@ class FirebasePushTokenRepository implements PushTokenRepository {
     final settings = await _messaging.getNotificationSettings();
     await _applyAuthorizationStatus(
       settings.authorizationStatus,
+      epoch: epoch,
       source: 'settings refresh',
     );
   }
@@ -191,18 +201,28 @@ class FirebasePushTokenRepository implements PushTokenRepository {
       return;
     }
 
-    _debugPushLog('Current device token deactivation requested');
-    final token = await _messaging.getToken();
-    if (token == null || token.isEmpty) {
-      _debugPushLog('Token deactivation skipped: FCM token is empty');
-      return;
+    _registrationEpoch++;
+    _deactivating = true;
+    try {
+      // Finish writes already sent for this account before disabling its token.
+      await Future.wait(
+        _pendingRegistrations.toList(),
+        eagerError: false,
+      ).onError((Object _, StackTrace _) => <void>[]);
+      await DevicePushCleanup(
+        readToken: () => _messaging.getToken(),
+        deactivate: _deactivateToken,
+        deleteToken: _messaging.deleteToken,
+      ).run();
+    } finally {
+      _deactivating = false;
     }
-
-    await _deactivateToken(token);
   }
 
   @override
   Future<void> registerRefreshedTokenIfAuthorized(String token) async {
+    if (_deactivating) return;
+    final epoch = _registrationEpoch;
     _ensureSupabaseConfigured();
 
     if (!_isPushPlatformSupported) {
@@ -217,6 +237,7 @@ class FirebasePushTokenRepository implements PushTokenRepository {
     final settings = await _messaging.getNotificationSettings();
     await _applyAuthorizationStatus(
       settings.authorizationStatus,
+      epoch: epoch,
       token: token,
       source: 'token refresh',
     );
@@ -225,8 +246,10 @@ class FirebasePushTokenRepository implements PushTokenRepository {
   Future<void> _applyAuthorizationStatus(
     AuthorizationStatus status, {
     required String source,
+    required int epoch,
     String? token,
   }) async {
+    if (_deactivating || epoch != _registrationEpoch) return;
     final action = _authorizationPolicy.actionFor(status);
     _debugPushLog(
       'Push token authorization resolved: '
@@ -238,6 +261,7 @@ class FirebasePushTokenRepository implements PushTokenRepository {
     }
 
     final resolvedToken = token ?? await _messaging.getToken();
+    if (_deactivating || epoch != _registrationEpoch) return;
     if (resolvedToken == null || resolvedToken.isEmpty) {
       _debugPushLog(
         'Push token action skipped: FCM token is empty, action=$action',
@@ -246,7 +270,13 @@ class FirebasePushTokenRepository implements PushTokenRepository {
     }
 
     if (action == PushTokenAuthorizationAction.register) {
-      await _registerToken(resolvedToken);
+      final pending = _registerToken(resolvedToken);
+      _pendingRegistrations.add(pending);
+      try {
+        await pending;
+      } finally {
+        _pendingRegistrations.remove(pending);
+      }
       return;
     }
     await _deactivateToken(resolvedToken);

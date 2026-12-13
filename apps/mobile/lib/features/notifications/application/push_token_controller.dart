@@ -11,15 +11,17 @@ final pushTokenControllerProvider =
     AsyncNotifierProvider<PushTokenController, void>(PushTokenController.new);
 
 class PushTokenController extends AsyncNotifier<void> {
-  StreamSubscription<String>? _tokenRefreshSubscription;
-
   @override
   Future<void> build() async {
     _debugPushLog('Controller build started');
 
+    // A previous build may resume after logout or a provider rebuild.
+    var disposed = false;
+    StreamSubscription<String>? subscription;
     ref.onDispose(() {
+      disposed = true;
       _debugPushLog('Controller disposed');
-      _tokenRefreshSubscription?.cancel();
+      subscription?.cancel();
     });
 
     final authStatus = ref.watch(authControllerProvider);
@@ -40,6 +42,7 @@ class PushTokenController extends AsyncNotifier<void> {
       _debugPushLog('Foreground notification configuration failed: $error');
     }
 
+    if (disposed) return;
     try {
       _debugPushLog('Current device token registration started');
       await repository.registerCurrentDeviceToken();
@@ -48,7 +51,9 @@ class PushTokenController extends AsyncNotifier<void> {
       _debugPushLog('Current device token registration failed: $error');
     }
 
-    _tokenRefreshSubscription = repository.tokenRefreshes.listen((token) {
+    if (disposed) return;
+    subscription = repository.tokenRefreshes.listen((token) {
+      if (disposed) return;
       _debugPushLog(
         'Token refresh received: prefix=${_tokenPrefix(token)}, '
         'length=${token.length}',
