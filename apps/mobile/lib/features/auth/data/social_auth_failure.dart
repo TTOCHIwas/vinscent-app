@@ -10,15 +10,19 @@ enum SocialAuthFailureReason {
 }
 
 class SocialAuthFailure implements Exception {
+  static const appleSignupDisabled = 'A-SIGNUP';
+
   const SocialAuthFailure(
     this.reason, {
     this.message,
+    this.diagnosticCode,
     this.cause,
     this.stackTrace,
   });
 
   final SocialAuthFailureReason reason;
   final String? message;
+  final String? diagnosticCode;
   final Object? cause;
   final StackTrace? stackTrace;
 

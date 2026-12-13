@@ -20,10 +20,13 @@ abstract interface class SocialSessionRepository {
 }
 
 class SupabaseSocialSessionRepository implements SocialSessionRepository {
-  const SupabaseSocialSessionRepository();
+  const SupabaseSocialSessionRepository({this._auth});
+
+  final GoTrueClient? _auth;
+  GoTrueClient get _client => _auth ?? Supabase.instance.client.auth;
 
   @override
-  bool get canCreateSession => AppConfig.isSupabaseConfigured;
+  bool get canCreateSession => _auth != null || AppConfig.isSupabaseConfigured;
 
   @override
   Future<void> signInWithKakao(KakaoLoginTokens tokens) async {
@@ -41,7 +44,7 @@ class SupabaseSocialSessionRepository implements SocialSessionRepository {
         'idToken=${summarizeAuthValue(tokens.idToken)} '
         'accessToken=${summarizeAuthValue(tokens.accessToken)}',
       );
-      final response = await Supabase.instance.client.auth.signInWithIdToken(
+      final response = await _client.signInWithIdToken(
         provider: OAuthProvider.kakao,
         idToken: tokens.idToken,
         accessToken: tokens.accessToken,
@@ -87,34 +90,64 @@ class SupabaseSocialSessionRepository implements SocialSessionRepository {
       );
     }
 
+    final auth = _client;
+    final AuthResponse response;
     try {
-      final response = await Supabase.instance.client.auth.signInWithIdToken(
+      response = await auth.signInWithIdToken(
         provider: OAuthProvider.apple,
         idToken: tokens.idToken,
         nonce: tokens.rawNonce,
       );
-
-      if (response.session == null) {
-        throw const SocialAuthFailure(
-          SocialAuthFailureReason.supabaseSessionFailed,
-          message: 'Supabase session was not created.',
-        );
-      }
-
-      await _updateAppleNameMetadata(tokens);
-    } on SocialAuthFailure {
-      rethrow;
     } catch (error, stackTrace) {
+      final status = error is AuthException ? error.statusCode : null;
+      final signupDisabled =
+          error is AuthException && error.code == 'signup_disabled';
       throw SocialAuthFailure(
         SocialAuthFailureReason.supabaseSessionFailed,
         message: 'Apple token exchange failed.',
+        diagnosticCode: signupDisabled
+            ? SocialAuthFailure.appleSignupDisabled
+            : status != null && RegExp(r'^[45][0-9]{2}$').hasMatch(status)
+            ? 'A-$status'
+            : 'A-EXCHANGE',
         cause: error,
         stackTrace: stackTrace,
       );
     }
+
+    final session = response.session;
+    if (session == null) {
+      throw const SocialAuthFailure(
+        SocialAuthFailureReason.supabaseSessionFailed,
+        message: 'Supabase session was not created.',
+        diagnosticCode: 'A-EMPTY',
+      );
+    }
+
+    void verifySession() {
+      if (auth.currentSession?.user.id != session.user.id) {
+        throw const SocialAuthFailure(
+          SocialAuthFailureReason.supabaseSessionFailed,
+          message: 'Apple session is no longer active.',
+          diagnosticCode: 'A-LOST',
+        );
+      }
+    }
+
+    verifySession();
+    try {
+      await _updateAppleNameMetadata(auth, tokens);
+    } on Exception {
+      // Apple name metadata is optional once the session is established.
+      debugAuthLog('Apple name update failed');
+    }
+    verifySession();
   }
 
-  Future<void> _updateAppleNameMetadata(AppleLoginTokens tokens) async {
+  Future<void> _updateAppleNameMetadata(
+    GoTrueClient auth,
+    AppleLoginTokens tokens,
+  ) async {
     final fullName = tokens.fullName;
     final givenName = tokens.givenName?.trim();
     final familyName = tokens.familyName?.trim();
@@ -134,6 +167,6 @@ class SupabaseSocialSessionRepository implements SocialSessionRepository {
       return;
     }
 
-    await Supabase.instance.client.auth.updateUser(UserAttributes(data: data));
+    await auth.updateUser(UserAttributes(data: data));
   }
 }
