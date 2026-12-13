@@ -8,6 +8,35 @@ import 'package:vinscent/features/notifications/application/push_token_controlle
 import 'package:vinscent/features/notifications/data/push_token_repository.dart';
 
 void main() {
+  test('로그아웃 후 늦게 끝난 등록은 이전 계정의 토큰 구독을 다시 만들지 않는다', () async {
+    final wait = Completer<void>();
+    final started = Completer<void>();
+    final repository = _FakePushTokenRepository()
+      ..onRegister = () {
+        started.complete();
+        return wait.future;
+      };
+    addTearDown(repository.dispose);
+    var status = AuthStatus.authenticated;
+    final container = ProviderContainer(
+      overrides: [
+        authControllerProvider.overrideWithBuild((ref, notifier) => status),
+        pushTokenRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(pushTokenControllerProvider);
+    await started.future;
+    status = AuthStatus.unauthenticated;
+    container.invalidate(authControllerProvider);
+    await container.read(pushTokenControllerProvider.future);
+    wait.complete();
+    await Future<void>.delayed(Duration.zero);
+    repository.emitTokenRefresh('stale');
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.registeredTokens, isEmpty);
+  });
+
   test('does not register push token before authentication', () async {
     final repository = _FakePushTokenRepository();
     addTearDown(repository.dispose);
@@ -176,6 +205,7 @@ class _FakePushTokenRepository implements PushTokenRepository {
   final Object? configureForegroundNotificationsError;
   final Object? registerCurrentDeviceTokenError;
   final Object? reconcileCurrentDeviceTokenError;
+  Future<void> Function()? onRegister;
   final calls = <String>[];
   final registeredTokens = <String>[];
   final _tokenRefreshController = StreamController<String>.broadcast();
@@ -204,6 +234,7 @@ class _FakePushTokenRepository implements PushTokenRepository {
   @override
   Future<void> registerCurrentDeviceToken() async {
     calls.add('registerCurrentDeviceToken');
+    await onRegister?.call();
     final error = registerCurrentDeviceTokenError;
     if (error != null) {
       throw error;
