@@ -5,6 +5,7 @@ import 'package:vinscent/app/app.dart';
 import 'package:vinscent/core/date/today_controller.dart';
 import 'package:vinscent/features/auth/application/auth_controller.dart';
 import 'package:vinscent/features/auth/application/auth_status.dart';
+import 'package:vinscent/features/auth/presentation/login_screen.dart';
 import 'package:vinscent/features/characters/application/couple_character_controller.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/application/couple_flow_controller.dart';
@@ -43,6 +44,54 @@ void main() {
     await _pumpApp(tester, couple: null);
 
     expect(find.byType(CoupleEntryScreen), findsOneWidget);
+  });
+
+  testWidgets('커플 연결 하단에서 계정 변경을 확인하면 로그인으로 돌아간다', (tester) async {
+    final auth = _SwitchAccountAuth();
+    await _pumpApp(tester, couple: null, auth: auth);
+    final action = find.text('다른 계정으로 로그인');
+    expect(action.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(action).dy,
+      greaterThan(tester.getBottomLeft(find.text('초대 코드 만들기')).dy),
+    );
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(auth.calls, 0);
+    await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
+    await tester.pumpAndSettle();
+    expect(auth.calls, 1);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(CoupleEntryScreen), findsNothing);
+  });
+
+  testWidgets('코드 입력 중 계정 변경 취소와 로그아웃 실패 시 입력을 보존하고 재시도한다', (tester) async {
+    final auth = _SwitchAccountAuth()..fail = true;
+    await _pumpApp(tester, couple: null, auth: auth);
+    await tester.tap(find.text('코드 입력'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'DEF567');
+    await tester.pumpAndSettle();
+    final action = find.text('다른 계정으로 로그인');
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('app-confirmation-cancel')));
+    await tester.pumpAndSettle();
+    expect(auth.calls, 0);
+    expect(find.text('DEF567'), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
+    await tester.pumpAndSettle();
+    expect(auth.calls, 1);
+    expect(find.text('로그아웃하지 못했어요. 다시 시도해 주세요'), findsOneWidget);
+    expect(find.text('DEF567'), findsOneWidget);
+    auth.fail = false;
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('app-confirmation-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 
   testWidgets('sends pending couples to waiting screen', (tester) async {
@@ -254,9 +303,25 @@ void main() {
   });
 }
 
+class _SwitchAccountAuth extends AuthController {
+  int calls = 0;
+  bool fail = false;
+
+  @override
+  AuthStatus build() => AuthStatus.authenticated;
+
+  @override
+  Future<void> signOut() async {
+    calls++;
+    if (fail) throw StateError('sign out failed');
+    state = AuthStatus.unauthenticated;
+  }
+}
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   required Couple? couple,
+  AuthController? auth,
   UgcSafetyPolicyStatus? ugcSafetyPolicy,
 }) async {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -265,9 +330,12 @@ Future<void> _pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        authControllerProvider.overrideWithBuild(
-          (ref, notifier) => AuthStatus.authenticated,
-        ),
+        if (auth != null)
+          authControllerProvider.overrideWith(() => auth)
+        else
+          authControllerProvider.overrideWithBuild(
+            (ref, notifier) => AuthStatus.authenticated,
+          ),
         profileControllerProvider.overrideWithBuild(
           (ref, notifier) async => _profile,
         ),
