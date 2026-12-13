@@ -12,6 +12,20 @@ final aiProactiveSuggestionRepositoryProvider =
       (ref) => const SupabaseAiProactiveSuggestionRepository(),
     );
 
+Map<String, double> suggestionLocationBody(AiCurrentLocation? location) {
+  if (location == null ||
+      !location.latitude.isFinite ||
+      location.latitude.abs() > 90 ||
+      !location.longitude.isFinite ||
+      location.longitude.abs() > 180) {
+    return const {};
+  }
+  return {
+    'latitude': (location.latitude * 100).round() / 100,
+    'longitude': (location.longitude * 100).round() / 100,
+  };
+}
+
 abstract interface class AiProactiveSuggestionRepository {
   Future<AiProactiveSuggestion> generate({
     required AiCurrentLocation? location,
@@ -43,12 +57,7 @@ class SupabaseAiProactiveSuggestionRepository
       final response = await Supabase.instance.client.functions
           .invoke(
             'generate-ai-proactive-suggestion',
-            body: location == null
-                ? const <String, Object?>{}
-                : {
-                    'latitude': location.latitude,
-                    'longitude': location.longitude,
-                  },
+            body: suggestionLocationBody(location),
           )
           .timeout(requestTimeout);
       final data = response.data;
