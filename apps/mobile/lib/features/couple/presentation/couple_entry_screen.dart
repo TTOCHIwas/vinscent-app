@@ -11,6 +11,7 @@ import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_input_style.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../safety/application/user_block_providers.dart';
 import '../../safety/application/user_block_service.dart';
 import '../../safety/data/user_block.dart';
@@ -31,7 +32,8 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
   CoupleConnectionMode _mode = CoupleConnectionMode.createInvite;
   late final TextEditingController _inviteCodeController;
   String? _reconnectingCoupleId;
-  String? _safetyErrorMessage;
+  String? _actionErrorMessage;
+  bool _isSigningOut = false;
 
   @override
   void initState() {
@@ -59,7 +61,7 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
           orElse: () => const <ReconnectableCoupleArchive>[],
         );
     final isReconnecting = _reconnectingCoupleId != null;
-    final isProcessing = state.isSubmitting || isReconnecting;
+    final isProcessing = state.isSubmitting || isReconnecting || _isSigningOut;
 
     return AppSetupPage(
       header: const AppSetupHeader(),
@@ -67,7 +69,9 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if ((state.errorMessage ?? _safetyErrorMessage)
+          if ((state.isSubmitting
+                  ? null
+                  : state.errorMessage ?? _actionErrorMessage)
               case final errorMessage?) ...[
             Text(errorMessage, style: AppTextStyles.compactError),
             const SizedBox(height: 10),
@@ -76,7 +80,7 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
             label: isCreateMode ? '초대 코드 만들기' : '연결하기',
             enabled: isCreateMode
                 ? !isProcessing
-                : state.canJoin && !isReconnecting,
+                : state.canJoin && !isProcessing,
             isLoading: isCreateMode
                 ? state.operation == CoupleFlowOperation.creating
                 : state.operation == CoupleFlowOperation.joining,
@@ -84,6 +88,17 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
             onPressed: isCreateMode
                 ? controller.createInvite
                 : controller.joinByCode,
+          ),
+          Center(
+            child: TextButton(
+              onPressed: isProcessing ? null : _confirmSwitchAccount,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.textMuted,
+                minimumSize: const Size(0, 48),
+                textStyle: const TextStyle(fontSize: 14, height: 1.3),
+              ),
+              child: Text(_isSigningOut ? '로그아웃 중…' : '다른 계정으로 로그인'),
+            ),
           ),
         ],
       ),
@@ -120,8 +135,13 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
                 : _EnterCodeContent(
                     key: const ValueKey(CoupleConnectionMode.enterCode),
                     controller: _inviteCodeController,
-                    canJoin: state.canJoin,
-                    onChanged: controller.updateInviteCode,
+                    canJoin: state.canJoin && !isProcessing,
+                    onChanged: (value) {
+                      if (_actionErrorMessage != null) {
+                        setState(() => _actionErrorMessage = null);
+                      }
+                      controller.updateInviteCode(value);
+                    },
                     onSubmitted: controller.joinByCode,
                   ),
           ),
@@ -142,6 +162,35 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
     );
   }
 
+  Future<void> _confirmSwitchAccount() async {
+    FocusScope.of(context).unfocus();
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: '다른 계정으로 로그인할까?',
+      message: '이 기기에서 로그아웃하고 로그인 화면으로 돌아가요. 저장된 데이터는 삭제되지 않아요.',
+      confirmLabel: '로그아웃',
+      isDestructive: false,
+    );
+    if (!mounted || !confirmed || _isSigningOut) return;
+
+    ref.read(coupleFlowControllerProvider.notifier).clearError();
+    setState(() {
+      _actionErrorMessage = null;
+      _isSigningOut = true;
+    });
+    try {
+      await ref.read(authControllerProvider.notifier).signOut();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _actionErrorMessage = '로그아웃하지 못했어요. 다시 시도해 주세요';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isSigningOut = false);
+    }
+  }
+
   void _selectMode(CoupleConnectionMode mode) {
     if (_mode == mode) {
       return;
@@ -149,7 +198,7 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
     ref.read(coupleFlowControllerProvider.notifier).clearError();
     setState(() {
       _mode = mode;
-      _safetyErrorMessage = null;
+      _actionErrorMessage = null;
     });
   }
 
@@ -169,7 +218,7 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
 
     setState(() {
       _reconnectingCoupleId = archive.coupleId;
-      _safetyErrorMessage = null;
+      _actionErrorMessage = null;
     });
 
     try {
@@ -179,7 +228,7 @@ class _CoupleEntryScreenState extends ConsumerState<CoupleEntryScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _safetyErrorMessage = _reconnectFailureMessage(error);
+          _actionErrorMessage = _reconnectFailureMessage(error);
         });
       }
     } finally {
