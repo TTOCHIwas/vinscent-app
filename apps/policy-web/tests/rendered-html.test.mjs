@@ -78,6 +78,10 @@ test("statically renders every policy route with shared navigation", async () =>
 test("publishes the verified privacy processing policy", async () => {
   const html = await render("/privacy");
   const pageText = renderedText(html);
+  assert.match(pageText, /기기에서 소수 둘째 자리로 반올림/);
+  assert.match(pageText, /자체 운영 서버/);
+  assert.match(pageText, /외장 하드/);
+  assert.doesNotMatch(pageText, /일본 도쿄/);
   assert.match(html, /현재 처리하는 정보/);
   assert.match(html, /AI와 위치 정보 처리/);
   assert.match(html, /외부 서비스로 전달되는 정보/);
@@ -118,6 +122,7 @@ test("documents the implemented in-app account deletion boundary", async () => {
   const html = await render("/account-deletion");
   const pageText = renderedText(html);
   assert.match(html, /설정.*계정.*계정 삭제/s);
+  assert.match(pageText, /커플 연결 전.*계정 관리.*계정 삭제/);
   assert.match(html, /삭제되는 정보/);
   assert.match(html, /카드, 녹음, 답변, 캐릭터, 일정과 AI 데이터/);
   assert.match(html, /앱을 사용할 수 없는 경우/);

@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "build:release": "npm run release:check && next build",
-    "test": "npm run build && node --test \"tests/*.test.mjs\"",
+    "test": "npm run build && node --experimental-strip-types --test \"tests/*.test.mjs\"",
     "release:check": "node scripts/verify-release-readiness.mjs",
     "lint": "eslint . --ignore-pattern .next --ignore-pattern out"
   },
