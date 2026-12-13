@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/presentation/widgets/app_action_button.dart';
+import '../../../core/presentation/widgets/app_action_tone.dart';
 import '../../../core/presentation/widgets/app_confirmation_dialog.dart';
 import '../../../core/presentation/widgets/app_setup_page.dart';
 import '../../../core/theme/app_colors.dart';
@@ -22,7 +24,10 @@ class CoupleWaitingScreen extends ConsumerWidget {
         .maybeWhen(data: (couple) => couple, orElse: () => null);
     final state = ref.watch(coupleFlowControllerProvider);
     final controller = ref.read(coupleFlowControllerProvider.notifier);
-    final inviteCode = couple?.inviteCode ?? '';
+    final invite = CoupleFlowState(inviteCode: couple?.inviteCode ?? '');
+    final inviteCode = couple?.isPending == true && invite.isInviteCodeValid
+        ? invite.normalizedInviteCode
+        : '';
 
     return AppSetupPage(
       header: AppSetupHeader(
@@ -43,6 +48,13 @@ class CoupleWaitingScreen extends ConsumerWidget {
             Text(errorMessage, style: AppTextStyles.compactError),
             const SizedBox(height: 8),
           ],
+          AppActionButton(
+            label: '초대 링크 보내기',
+            enabled: inviteCode.isNotEmpty && !state.isSubmitting,
+            tone: AppActionTone.brand,
+            onPressed: () => _shareInvite(context, inviteCode),
+          ),
+          const SizedBox(height: 4),
           SizedBox(
             height: 48,
             child: TextButton(
@@ -72,7 +84,7 @@ class CoupleWaitingScreen extends ConsumerWidget {
           const Text('상대방을 기다리고 있어', style: AppTextStyles.onboardingTitle),
           const SizedBox(height: 8),
           Text(
-            '아래 코드를 상대방에게 보내줘',
+            '초대 링크나 코드를 상대방에게 보내줘',
             style: AppTextStyles.homeBody.copyWith(color: AppColors.textMuted),
           ),
           const SizedBox(height: 32),
@@ -105,6 +117,30 @@ class CoupleWaitingScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _shareInvite(BuildContext context, String code) async {
+    // Keep the code out of the HTTP request and the common link preview.
+    final link = Uri.https(
+      'danjjan-policy.pages.dev',
+      '/invite',
+    ).replace(fragment: code);
+    try {
+      await const MethodChannel('com.vinscent.vinscent/invite')
+          .invokeMethod<void>('share', '우리 단짠에서 둘만의 공간을 만들어볼까?\n$link');
+    } on PlatformException {
+      if (context.mounted) _showShareFallback(context);
+    } on MissingPluginException {
+      if (context.mounted) _showShareFallback(context);
+    }
+  }
+
+  void _showShareFallback(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('공유창을 열 수 없어. 초대 코드를 복사해서 보내줘')),
+      );
   }
 
   Future<void> _confirmCancellation(

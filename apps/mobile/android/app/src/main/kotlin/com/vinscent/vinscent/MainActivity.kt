@@ -24,6 +24,28 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "com.vinscent.vinscent/invite",
+        ).setMethodCallHandler { call, result ->
+            val text = call.arguments as? String
+            if (call.method != "share") {
+                result.notImplemented()
+            } else if (text.isNullOrBlank() || isFinishing || isDestroyed) {
+                result.error("unavailable", null, null)
+            } else {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                try {
+                    startActivity(Intent.createChooser(send, null))
+                    result.success(null)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    result.error("unavailable", null, null)
+                }
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             DEVICE_CALENDAR_CHANNEL,
         ).setMethodCallHandler(::handleDeviceCalendarCall)
     }
