@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +18,8 @@ import 'package:vinscent/features/couple/presentation/widgets/waiting_feature_ar
 import 'package:vinscent/features/safety/application/user_block_providers.dart';
 import 'package:vinscent/features/safety/application/user_block_service.dart';
 import 'package:vinscent/features/safety/data/user_block.dart';
+
+import '../../../support/couple_fixtures.dart';
 
 void main() {
   testWidgets('separates invite creation from code entry', (tester) async {
@@ -52,6 +55,77 @@ void main() {
 
     final textField = tester.widget<TextField>(find.byType(TextField));
     expect(textField.decoration?.filled, isTrue);
+  });
+
+  testWidgets('대기 코드가 없거나 잘못됐거나 연결된 상태면 공유와 복사를 비활성화한다', (tester) async {
+    for (final couple in [
+      null,
+      pendingCouple(inviteCode: 'ABC230'),
+      activeCouple(),
+    ]) {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            coupleControllerProvider.overrideWithBuild(
+              (ref, notifier) async => couple,
+            ),
+          ],
+          child: const MaterialApp(home: CoupleWaitingScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<AppActionButton>(find.byType(AppActionButton)).enabled,
+        isFalse,
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byWidgetPredicate(
+                (w) => w is IconButton && w.tooltip == '초대 코드 복사',
+              ),
+            )
+            .onPressed,
+        isNull,
+      );
+    }
+  });
+
+  testWidgets('대기 중인 초대만 시스템 공유창으로 전달하고 실패하면 복사를 안내한다', (tester) async {
+    const channel = MethodChannel('com.vinscent.vinscent/invite');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      throw PlatformException(code: 'unavailable');
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          coupleControllerProvider.overrideWithBuild(
+            (ref, notifier) async => _pendingCouple,
+          ),
+        ],
+        child: const MaterialApp(home: CoupleWaitingScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final send = find.text('초대 링크 보내기');
+    expect(send.hitTestable(), findsOneWidget);
+    expect(
+      tester.getCenter(send).dy,
+      lessThan(tester.getCenter(find.text('초대 취소')).dy),
+    );
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'share');
+    expect(
+      calls.single.arguments,
+      '우리 단짠에서 둘만의 공간을 만들어볼까?\nhttps://danjjan-policy.pages.dev/invite#ABC234',
+    );
+    expect(find.text('공유창을 열 수 없어. 초대 코드를 복사해서 보내줘'), findsOneWidget);
   });
 
   testWidgets('keeps waiting actions subordinate to the invite code', (
