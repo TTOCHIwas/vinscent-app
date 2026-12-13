@@ -184,6 +184,43 @@ void main() {
     });
   }
 
+  testWidgets('shows only the safe session diagnostic code', (tester) async {
+    final controller = _LoginController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialLoginControllerProvider.overrideWith(() => controller),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    controller.failSession();
+    await tester.pump();
+    expect(find.text('로그인 세션 생성에 실패했습니다. (A-403)'), findsOneWidget);
+    expect(find.textContaining('private'), findsNothing);
+  });
+
+  testWidgets('explains signup restrictions without exposing server details', (
+    tester,
+  ) async {
+    final controller = _LoginController();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          socialLoginControllerProvider.overrideWith(() => controller),
+        ],
+        child: const MaterialApp(home: LoginScreen()),
+      ),
+    );
+    controller.failSession('A-SIGNUP');
+    await tester.pump();
+    expect(
+      find.text('현재 신규 가입이 제한되어 있어요. 기존에 가입한 방법으로 로그인해 주세요. (A-SIGNUP)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('private'), findsNothing);
+  });
+
   testWidgets('hides Apple sign-in on Android', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
@@ -215,6 +252,16 @@ void main() {
 
 class _LoginController extends SocialLoginController {
   var kakaoCalls = 0;
+
+  void failSession([String code = 'A-403']) {
+    state = SocialLoginState.idle(
+      failure: SocialAuthFailure(
+        SocialAuthFailureReason.supabaseSessionFailed,
+        diagnosticCode: code,
+        message: 'private',
+      ),
+    );
+  }
 
   @override
   Future<void> signInWithKakao() async {
