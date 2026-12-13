@@ -15,6 +15,11 @@ export default function AccountDeletionPage() {
     >
       <section className="policy-section" aria-labelledby="deletion-in-app">
         <h2 id="deletion-in-app">앱에서 바로 삭제하기</h2>
+        <p>
+          커플 연결 전이나 초기 설정 중에는 화면 하단의 계정 관리에서
+          계정 삭제를 선택하세요. 닉네임을 만들기 전에도 이용할 수 있습니다.
+        </p>
+        <p>초기 설정을 마쳤다면 다음 순서로 진행하세요.</p>
         <ol>
           <li>단짠 앱에서 설정을 엽니다.</li>
           <li>계정 메뉴를 선택합니다.</li>
@@ -73,7 +78,8 @@ export default function AccountDeletionPage() {
             {policyRelease.publicContactEmail}
           </a>
           으로 계정 삭제 요청을 보낼 수 있습니다. 단짠에서 사용한 로그인
-          방식, 닉네임과 계정에 등록된 이메일을 함께 적어 주세요. 운영자가
+          방식, 닉네임과 계정에 등록된 이메일을 함께 적어 주세요.
+          닉네임을 설정하기 전이라면 닉네임은 생략해 주세요. 운영자가
           등록 이메일로 일회용 확인 코드를 보내고, 요청자가 같은 문의
           대화에서 코드를 확인하면 본인 확인이 완료됩니다. 확인 완료일부터
           {" "}

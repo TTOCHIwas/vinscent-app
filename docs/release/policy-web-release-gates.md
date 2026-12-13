@@ -83,14 +83,14 @@
 | Google Play UGC 보호 | 약관 동의, 콘텐츠·AI 신고, 사용자 차단과 검토 경계, 비공개 Discord 신고 채널이 구현됨 | 담당자·목표 시간 통합 검증 필요 |
 | Apple UGC 필터링 | 공유 콘텐츠 게시 전 필터링 방법이 없음 | iOS 제출 전 Guideline 1.2 대응 방법 확정 필요 |
 | 신고 검토 기반 | 내구성 있는 모더레이션 알림 큐, 최소 메타데이터를 보내는 비공개 Discord 채널과 검토자·결정 감사 경계가 구현됨 | 담당자 조준희, 최초 검토 목표 7일 확정. 실제 수신·재시도 증빙 필요 |
-| 개인정보 저장 위치 | Supabase 프로젝트의 주 데이터 리전은 `ap-northeast-1`임 | 연결된 프로젝트 환경 |
+| 개인정보 저장 위치 | X240 자체 운영 서버에 DB 및 사진·녹음 원본을 저장하고 연결된 외장 하드에 백업 | 2026-12-13 운영자 확인. 실환경 백업 시점과 복원 결과는 별도 확인 |
 | 운영자 정보 | 대표자 조준희, 공개 문의 이메일과 시행일 2026년 8월 3일이 정책 웹에 반영됨 | 공개 빌드 검증 필요 |
 | 진단·신고 보관기간 | 상세 진단 90일, 검토 완료 신고 1년 기준과 자동 정리 migration이 구현됨 | 운영 Database 적용과 첫 정리 결과 확인 필요 |
 | 신고 기록의 계정 삭제 동작 | `safety_reports.reporter_user_id`가 `auth.users` 삭제 시 연쇄 삭제되므로 신고자의 계정 삭제와 함께 신고·검토·알림 기록도 제거됨 | `20260729004000_add_private_safety_reports.sql` |
 | 외부 삭제 접수 | 공개 이메일, 등록 이메일 일회용 코드 확인, 10일 이내 처리와 같은 문의 대화 통지가 문서화됨 | `apps/policy-web/app/account-deletion/page.tsx` |
 | 고객지원 웹 경로 | `/support`에 공개 이메일과 안전 신고 최초 검토 목표 7일이 안내됨 | `apps/policy-web/app/support/page.tsx` |
 
-`ap-northeast-1`은 Supabase와 AWS가 표기하는 일본 도쿄 리전이다.
+기존 관리형 프로젝트의 리전 정보를 자체 운영 서버의 소재지로 사용하지 않는다. 기기와 백업의 소재 국가, 외부 사본 유무, 삭제 후 백업 만료 시점은 공개 전 운영자와 대조한다.
 
 ## 3. 확정된 운영 결정
 
@@ -117,7 +117,7 @@
 - 신고 운영 담당자는 대표자 조준희이며 비공개 Discord 채널에서 접수 후
   7일 이내 최초 검토를 목표로 한다. 신체 안전이나 긴급한 위험이 의심되는
   신고는 우선 확인한다.
-- 외부 삭제 요청에는 로그인 방식, 닉네임과 등록 이메일을 받고, 등록
+- 외부 삭제 요청에는 로그인 방식, 닉네임(미설정 시 생략)과 등록 이메일을 받고, 등록
   이메일로 보낸 일회용 코드를 같은 문의 대화에서 확인한다. 본인 확인
   완료일부터 10일 이내에 처리 결과를 같은 문의 대화로 알린다.
 
@@ -246,5 +246,5 @@ Cloudflare Pages Git 연동과 정적 요청 과금 기준은 다음 공식 문�
   https://api.met.no/weatherapi/locationforecast/2.0/documentation
 - MET Norway Sunrise 문서:
   https://api.met.no/weatherapi/sunrise/3.0/documentation
-- Supabase 프로젝트 리전:
+- 기존 관리형 Supabase 프로젝트의 리전 참고 자료:
   https://supabase.com/docs/guides/platform/regions

@@ -35,6 +35,16 @@ export default function PrivacyPage() {
         <h2 id="privacy-data">현재 처리하는 정보</h2>
         <dl className="policy-definition-list">
           <div>
+            <dt>Android 출시 알림 신청 (선택)</dt>
+            <dd>
+              알림 신청 시 이메일 주소와 신청 시각, 동의한 안내문 버전을
+              Android 출시 소식 1회 발송에만 사용합니다. 초대 코드나 앱 계정과
+              연결하지 않습니다. 동의를 거부하면 알림만 신청할 수 없습니다.
+              발송 또는 동의 철회 시 삭제하며 신청일부터 최대 180일간 보관합니다.
+              철회는 위 개인정보 문의처로 요청할 수 있습니다.
+            </dd>
+          </div>
+          <div>
             <dt>계정과 프로필</dt>
             <dd>
               로그인 제공자 식별자, 서비스 사용자 ID, 닉네임과 생일을 로그인,
@@ -101,9 +111,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             선제 추천을 만들 때만 기기의 저정밀 현재 위치를 한 번
-            조회합니다. 좌표는 소수 둘째 자리로 반올림해 단짠 서버에서
-            MET Norway로 전달하며 단짠 데이터베이스에는 저장하지
-            않습니다.
+            조회합니다. 좌표를 기기에서 소수 둘째 자리로 반올림한 뒤 단짠
+            서버로 보냅니다. 서버는 이 좌표를 MET Norway에 전달하며 단짠
+            데이터베이스에는 저장하지 않습니다.
           </li>
           <li>
             AI가 만든 문구에는 앱 안에서 AI 표시와 신고할 수 있는 경로를
@@ -113,16 +123,13 @@ export default function PrivacyPage() {
       </section>
 
       <section className="policy-section" aria-labelledby="privacy-processors">
-        <h2 id="privacy-processors">외부 서비스로 전달되는 정보</h2>
+        <h2 id="privacy-processors">정보 보관과 외부 서비스로 전달되는 정보</h2>
+        <p>
+          단짠은 자체 운영 서버에서 Supabase를 운영합니다. 데이터베이스와
+          사진·녹음 원본은 이 서버에 저장하고, 백업본은 서버에 연결된
+          외장 하드에 보관합니다.
+        </p>
         <dl className="policy-definition-list">
-          <div>
-            <dt>Supabase</dt>
-            <dd>
-              인증, Database, 비공개 Storage, 실시간 동기화와 서버 기능을
-              제공합니다. 단짠의 주 Database와 Storage 리전은 일본
-              도쿄입니다.
-            </dd>
-          </div>
           <div>
             <dt>Kakao·Apple</dt>
             <dd>
@@ -228,8 +235,8 @@ export default function PrivacyPage() {
             있습니다.
           </li>
           <li>
-            설정의 계정 메뉴에서 계정과 관련 공유 데이터를 영구 삭제할 수
-            있습니다.
+            가입 및 커플 연결 화면의 계정 관리 또는 설정의 계정 메뉴에서
+            계정과 관련 공유 데이터를 영구 삭제할 수 있습니다.
           </li>
         </ul>
         <p>
@@ -240,6 +247,7 @@ export default function PrivacyPage() {
           </a>
           으로 연락할 수 있습니다. 앱을 사용할 수 없는 경우에는 로그인
           방식, 닉네임과 등록 이메일을 적어 계정 삭제를 요청할 수 있습니다.
+          닉네임을 설정하기 전이라면 닉네임은 생략해 주세요.
           운영자가 등록 이메일로 보낸 일회용 확인 코드를 확인한 뒤
           {" "}
           {policyRelease.externalDeletionCompletionDays}일 이내에 처리 결과를
