@@ -39,8 +39,11 @@ import '../../story_loops/presentation/widgets/story_card_preview_surface.dart';
 import '../../story_loops/presentation/widgets/story_card_network_image.dart';
 import '../application/home_card_entrance_history.dart';
 import '../application/home_guide.dart';
+import '../application/home_letters.dart';
+import '../data/home_letter_repository.dart';
 import 'widgets/home_foreground_portal.dart';
 import 'widgets/home_hanging_story_cards.dart';
+import 'widgets/home_letter.dart';
 import 'widgets/home_guide_rotator.dart';
 import 'widgets/home_shared_recording_scene.dart';
 import 'widgets/home_stage_layout.dart';
@@ -313,12 +316,15 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
           data: (overview) => (
             isReady: overview != null,
             hasCurrentRecording: overview?.currentRecording != null,
-            hasSavedRecordingSlot: overview?.savedSlots.isNotEmpty ?? false,
+            canSaveFirstRecording:
+                overview != null &&
+                overview.slotLimit > 0 &&
+                overview.savedSlots.isEmpty,
           ),
           orElse: () => (
             isReady: false,
             hasCurrentRecording: false,
-            hasSavedRecordingSlot: false,
+            canSaveFirstRecording: false,
           ),
         ),
       ),
@@ -359,7 +365,7 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
                 dailyQuestion == null &&
                 recordingGuideState.isReady,
             hasCurrentRecording: recordingGuideState.hasCurrentRecording,
-            hasSavedRecordingSlot: recordingGuideState.hasSavedRecordingSlot,
+            canSaveFirstRecording: recordingGuideState.canSaveFirstRecording,
             needsAiConsent: aiLearningState.needsConsent,
           )
         : const <HomeGuide>[];
@@ -651,7 +657,7 @@ class _HomeStoryLoopContent extends StatelessWidget {
   }
 }
 
-class _HomeStoryEntry extends StatelessWidget {
+class _HomeStoryEntry extends ConsumerWidget {
   const _HomeStoryEntry({
     required this.layout,
     required this.myStack,
@@ -670,29 +676,50 @@ class _HomeStoryEntry extends StatelessWidget {
   onCardTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final myStack = this.myStack;
     final partnerStack = this.partnerStack;
+    final letters =
+        ref.watch(homeLettersProvider).asData?.value ?? const <HomeLetter>[];
+    final covered = letters.isNotEmpty;
     final content = HomeHangingStoryCards(
       key: const Key('home-story-line'),
       size: HomeHangingStoryCardSize.standard,
       showClothesline: false,
       deferClothespins: true,
       homeLayout: layout,
-      leftCardBuilder: myStack == null
-          ? canAddCard
-                ? (context, cardWidth) => _HomeStoryAddButton(
-                    onPressed: onAddCard,
-                    hangingSlotWidth: cardWidth,
-                  )
-                : null
-          : (context, cardWidth) => _HomeStoryCardStackThumbnail(
-              stack: myStack,
-              width: cardWidth,
-              entranceMotion: AppMediaRevealMotion.slideFromLeft,
-              onTap: (tag) => onCardTap(myStack, tag),
-              onAddCard: canAddCard ? onAddCard : null,
-            ),
+      leftCardBuilder: myStack == null && !canAddCard && letters.isEmpty
+          ? null
+          : (_, cardWidth) {
+              final card = myStack == null
+                  ? canAddCard && !covered
+                        ? _HomeStoryAddButton(
+                            onPressed: onAddCard,
+                            hangingSlotWidth: cardWidth,
+                          )
+                        : null
+                  : _HomeStoryCardStackThumbnail(
+                      stack: myStack,
+                      showClothespin: !covered,
+                      width: cardWidth,
+                      entranceMotion: AppMediaRevealMotion.slideFromLeft,
+                      onTap: (tag) => onCardTap(myStack, tag),
+                      onAddCard: canAddCard && !covered ? onAddCard : null,
+                    );
+              if (letters.isEmpty) return card!;
+              return Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  if (card != null) IgnorePointer(child: card),
+                  HomeLetterEnvelope(
+                    width: cardWidth,
+                    count: letters.length,
+                    onTap: () => openHomeLetter(context, ref, letters),
+                  ),
+                ],
+              );
+            },
       rightCardBuilder: partnerStack == null
           ? null
           : (context, cardWidth) => _HomeStoryCardStackThumbnail(
@@ -907,6 +934,7 @@ class _HomeQuestionMessage extends StatelessWidget {
 
 class _HomeStoryCardStackThumbnail extends ConsumerStatefulWidget {
   const _HomeStoryCardStackThumbnail({
+    this.showClothespin = true,
     required this.stack,
     required this.width,
     required this.onTap,
@@ -915,6 +943,7 @@ class _HomeStoryCardStackThumbnail extends ConsumerStatefulWidget {
   });
 
   final StoryCardStackPreview stack;
+  final bool showClothespin;
   final double width;
   final ValueChanged<Object>? onTap;
   final AppMediaRevealMotion entranceMotion;
@@ -1043,7 +1072,7 @@ class _HomeStoryCardStackThumbnailState
                   ),
                   child: surface,
                 ),
-                if (attachment != null)
+                if (widget.showClothespin && attachment != null)
                   attachment.pin(
                     key: Key('home-story-card-${card.id}-clothespin'),
                     contentInset: const Offset(0, 5),

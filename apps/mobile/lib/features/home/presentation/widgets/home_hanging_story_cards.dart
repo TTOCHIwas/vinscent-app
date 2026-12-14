@@ -284,6 +284,7 @@ class HomeHangingCardAttachment extends InheritedWidget {
   });
 
   final Offset pinOffset;
+  Offset get pinTip => pinOffset + const Offset(0, _Clothespin.height);
 
   static HomeHangingCardAttachment? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<HomeHangingCardAttachment>();
@@ -302,12 +303,13 @@ class HomeHangingCardAttachment extends InheritedWidget {
 
 class _Clothespin extends StatelessWidget {
   const _Clothespin({super.key});
+  static const height = 25.0;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: 9,
-      height: 25,
+      height: height,
       decoration: BoxDecoration(
         color: const Color(0xFFD0AF7A),
         borderRadius: BorderRadius.circular(2),

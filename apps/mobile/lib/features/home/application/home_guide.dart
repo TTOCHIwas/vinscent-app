@@ -25,13 +25,13 @@ List<HomeGuide> selectEligibleHomeGuides({
   required bool canCreateCard,
   required bool canRecord,
   required bool hasCurrentRecording,
-  required bool hasSavedRecordingSlot,
+  required bool canSaveFirstRecording,
   required bool needsAiConsent,
 }) {
   return [
     if (canCreateCard) HomeGuide.card,
     if (canRecord && !hasCurrentRecording) HomeGuide.recording,
-    if (canRecord && hasCurrentRecording && !hasSavedRecordingSlot)
+    if (canRecord && hasCurrentRecording && canSaveFirstRecording)
       HomeGuide.recordingLibrary,
     if (needsAiConsent) HomeGuide.aiConsent,
   ];
