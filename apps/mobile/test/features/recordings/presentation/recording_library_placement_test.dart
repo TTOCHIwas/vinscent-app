@@ -13,6 +13,8 @@ import 'package:vinscent/features/profile/data/user_profile.dart';
 import 'package:vinscent/features/recordings/application/couple_recording_overview_controller.dart';
 import 'package:vinscent/features/recordings/application/recording_playback_controller.dart';
 import 'package:vinscent/features/recordings/application/recording_slot_placement_session.dart';
+import 'package:vinscent/features/recordings/application/recording_slot_progress_provider.dart';
+import 'package:vinscent/features/recordings/data/recording_slot_progress.dart';
 import 'package:vinscent/features/recordings/data/couple_recording.dart';
 import 'package:vinscent/features/recordings/data/couple_recording_repository.dart';
 import 'package:vinscent/features/recordings/presentation/recording_library_screen.dart';
@@ -176,6 +178,8 @@ void main() {
       safetyReportRepository: safetyRepository,
     );
 
+    expect(find.byKey(const Key('recording-library-add-slot')), findsNothing);
+    expect(find.text('보관 슬롯 0/10'), findsOneWidget);
     await tester.tap(find.byKey(const Key('recording-library-current-report')));
     await tester.pumpAndSettle();
     await _submitReport(tester);
@@ -406,6 +410,68 @@ void main() {
     );
   });
 
+  testWidgets('첫 슬롯이 없어도 남은 일수와 진행률을 확인한다', (tester) async {
+    await _pumpLibrary(
+      tester,
+      overview: const CoupleRecordingOverview(
+        slotLimit: 0,
+        currentRecording: null,
+        savedSlots: [],
+      ),
+      progress: _progress(87, 0),
+    );
+    expect(find.text('13일 더 기록하면 한 칸이 열려요.'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .value,
+      .87,
+    );
+    expect(find.text('잠김 · 달성하면 1칸 열림'), findsNWidgets(2));
+    expect(find.byKey(const Key('recording-library-add-slot')), findsNothing);
+  });
+
+  testWidgets('달성일과 다음 목표만 진행률로 표시한다', (tester) async {
+    await _pumpLibrary(
+      tester,
+      overview: const CoupleRecordingOverview(
+        slotLimit: 1,
+        currentRecording: null,
+        savedSlots: [],
+      ),
+      progress: _progress(142, 1),
+    );
+    expect(find.text('2026년 12월 1일 달성 · 1칸 열림'), findsOneWidget);
+    expect(find.text('223일 더 기록하면 한 칸이 열려요.'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('142 / 365일'), findsOneWidget);
+  });
+
+  testWidgets('전체 달성 후에는 추가 슬롯을 약속하지 않는다', (tester) async {
+    await _pumpLibrary(
+      tester,
+      overview: const CoupleRecordingOverview(
+        slotLimit: 10,
+        currentRecording: null,
+        savedSlots: [],
+      ),
+      progress: _progress(730, 10, granted: false),
+    );
+    await tester.scrollUntilVisible(
+      find.text('모든 기록 목표를 달성했어요!'),
+      350,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('recording-library-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.textContaining('최대 10칸 도달'), findsNWidgets(3));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a read-only library exposes artwork viewing only', (
     tester,
   ) async {
@@ -419,6 +485,7 @@ void main() {
       overview: overview,
       couple: archivedReadOnlyCouple(),
     );
+    expect(find.text('함께 기록하고 슬롯 열기'), findsNothing);
 
     await tester.tap(
       find.byKey(const ValueKey('recording-library-slot-menu-slot-1')),
@@ -432,10 +499,27 @@ void main() {
   });
 }
 
+RecordingSlotProgress _progress(int days, int slots, {bool granted = true}) {
+  return RecordingSlotProgress.fromJson({
+    'couple_id': activeCouple().id,
+    'completed_days': days,
+    'slot_limit': slots,
+    'milestones': [
+      for (final goal in [100, 365, 730])
+        <String, dynamic>{
+          'days': goal,
+          'achieved_on': days >= goal ? '2026-12-01' : null,
+          'slot_granted': days >= goal ? granted : null,
+        },
+    ],
+  }, activeCouple().id);
+}
+
 Future<_LibraryHarness> _pumpLibrary(
   WidgetTester tester, {
   required CoupleRecordingOverview overview,
   Couple? couple,
+  RecordingSlotProgress? progress,
   SafetyReportRepository? safetyReportRepository,
 }) async {
   final repository = _FakeRecordingRepository(overview);
@@ -463,6 +547,9 @@ Future<_LibraryHarness> _pumpLibrary(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (progress != null)
+          recordingSlotProgressProvider(activeCouple().id)
+              .overrideWith((ref) async => progress),
         coupleControllerProvider.overrideWithBuild(
           (ref, notifier) async => couple ?? activeCouple(),
         ),
@@ -570,9 +657,6 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   Future<Uint8List> fetchSlotArtworkDrawingData({
     required String drawingDataPath,
   }) async => Uint8List(0);
-
-  @override
-  Future<void> openNextSlot() async {}
 
   @override
   Future<CoupleRecordingSlotSaveResult> saveCurrentRecordingToSlot({

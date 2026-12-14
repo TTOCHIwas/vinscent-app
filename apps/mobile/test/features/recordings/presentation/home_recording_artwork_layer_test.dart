@@ -604,9 +604,6 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   }) async => Uint8List(0);
 
   @override
-  Future<void> openNextSlot() async {}
-
-  @override
   Future<void> saveSlotArtwork({
     required String coupleId,
     required String slotId,

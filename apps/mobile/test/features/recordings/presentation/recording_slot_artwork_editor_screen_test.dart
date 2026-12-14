@@ -409,9 +409,6 @@ class _FakeRecordingRepository implements CoupleRecordingRepository {
   }) async {}
 
   @override
-  Future<void> openNextSlot() async {}
-
-  @override
   Future<CoupleRecordingSlotSaveResult> saveCurrentRecordingToSlot({
     required int slotIndex,
     required String title,

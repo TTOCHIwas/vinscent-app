@@ -52,7 +52,6 @@ void main() {
       expectedSlotRevision: 3,
     );
     await repository.deleteSlot(slotId: 'slot-id', expectedSlotRevision: 4);
-    await repository.openNextSlot();
 
     expect(result, same(saveResult));
     expect(slotWriter.savedSlotIndex, 2);
@@ -60,7 +59,6 @@ void main() {
     expect(slotWriter.savedExpectedRevision, 3);
     expect(slotWriter.deletedSlotId, 'slot-id');
     expect(slotWriter.deletedExpectedRevision, 4);
-    expect(slotWriter.openCount, 1);
   });
 
   test('forwards artwork and placement operations', () async {
@@ -190,7 +188,6 @@ class _FakeSlotWriter implements CoupleRecordingSlotWriter {
   int? savedExpectedRevision;
   String? deletedSlotId;
   int? deletedExpectedRevision;
-  int openCount = 0;
 
   @override
   Future<CoupleRecordingSlotSaveResult> saveCurrentRecordingToSlot({
@@ -211,11 +208,6 @@ class _FakeSlotWriter implements CoupleRecordingSlotWriter {
   }) async {
     deletedSlotId = slotId;
     deletedExpectedRevision = expectedSlotRevision;
-  }
-
-  @override
-  Future<void> openNextSlot() async {
-    openCount += 1;
   }
 }
 

@@ -852,17 +852,8 @@ void main() {
     await tester.tap(find.byKey(const Key('app-header-recording-library')));
     await tester.pumpAndSettle();
     final addSlotAction = find.byKey(const Key('recording-library-add-slot'));
-    expect(addSlotAction, findsOneWidget);
-    expect(
-      find.descendant(
-        of: addSlotAction,
-        matching: find.byIcon(Icons.add_rounded),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byTooltip('\uc2ac\ub86f \ucd94\uac00'), findsOneWidget);
-    expect(find.text('\uc2ac\ub86f \ucd94\uac00'), findsNothing);
-
+    expect(addSlotAction, findsNothing);
+    expect(find.byTooltip('슬롯 추가'), findsNothing);
     await tester.tap(
       find.byKey(const ValueKey('recording-library-empty-slot-save-1')),
     );
