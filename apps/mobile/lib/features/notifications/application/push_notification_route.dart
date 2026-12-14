@@ -1,5 +1,9 @@
 import '../../../core/date/app_date_policy.dart';
 
+bool isHomeLetterPush(Map<String, dynamic> data) =>
+    data['event_type'] == 'service_notice' ||
+    data['event_type'] == 'recording_slot_reward';
+
 bool shouldRefreshCalendarForPush(Map<String, dynamic> data) {
   return data['type'] == 'calendar_event_reminder';
 }

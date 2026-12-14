@@ -216,8 +216,8 @@ class _NotificationSettingsContent extends ConsumerWidget {
           label: '둘의 공간',
           children: [
             SettingsToggleRow(
-              title: '연결과 캐릭터 소식',
-              subtitle: '연결 상태와 캐릭터 변경 소식을 받아요',
+              title: '둘의 공간과 단짠 소식',
+              subtitle: '연결, 캐릭터 변경, 슬롯 보상과 서비스 공지를 받아요',
               value: preferences.coupleActivityEnabled,
               onChanged: (value) => _updatePreferences(
                 context: context,

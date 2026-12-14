@@ -22,6 +22,7 @@ import '../features/calendar/application/couple_calendar_event_realtime_controll
 import '../features/calendar/application/device_calendar_sync_coordinator.dart';
 import '../features/couple/application/couple_controller.dart';
 import '../features/characters/application/couple_character_controller.dart';
+import '../features/home/application/home_letters.dart';
 import '../features/home_widgets/application/home_widget_launch_coordinator.dart';
 import '../features/home_widgets/application/home_widget_launch_policy.dart';
 import '../features/home_widgets/application/home_widget_recording_notification_coordinator.dart';
@@ -98,6 +99,7 @@ class _VinscentAppState extends ConsumerState<VinscentApp>
       _foregroundMessageSubscription = FirebaseMessaging.onMessage.listen((
         message,
       ) {
+        if (isHomeLetterPush(message.data)) ref.invalidate(homeLettersProvider);
         if (shouldRefreshStoryLoopForPush(message.data)) {
           ref
               .read(storyLoopRealtimeControllerProvider.notifier)
@@ -155,6 +157,7 @@ class _VinscentAppState extends ConsumerState<VinscentApp>
   }
 
   void _queueNotificationLaunch(Map<String, dynamic> data) {
+    if (isHomeLetterPush(data)) ref.invalidate(homeLettersProvider);
     final location = resolvePushNotificationLocation(data);
     if (location == null) {
       return;
