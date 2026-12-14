@@ -14,6 +14,15 @@ const asynchronousAiEvents = [
   'ai_focused_partner_waiting',
 ] as const;
 
+test('home letters respect space preferences and open the home screen', () => {
+  for (const event of ['service_notice', 'recording_slot_reward'] as const) {
+    assert.equal(notificationTypeFor(event), 'couple_activity');
+    assert.equal(preferenceColumnFor(event), 'couple_activity_enabled');
+    assert.equal(routeFor(event, null), '/home');
+    assert.ok(notificationBodyFor(event).length > 0);
+  }
+});
+
 test('routes asynchronous AI updates through the shared AI notification path', () => {
   for (const eventType of asynchronousAiEvents) {
     assert.equal(notificationTypeFor(eventType), 'ai_update');

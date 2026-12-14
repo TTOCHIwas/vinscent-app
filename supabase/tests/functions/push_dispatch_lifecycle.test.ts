@@ -156,6 +156,40 @@ test('finalizes a claimed dispatch when notification preflight fails', async () 
   );
 });
 
+test('checks unread home letters before initial and retry sends', async () => {
+  for (const event_type of ['service_notice', 'recording_slot_reward']) {
+    const calls: string[] = [];
+    const supabase = {
+      rpc(name: string, params: Record<string, unknown>) {
+        calls.push(name);
+        if (name === 'claim_push_notification_dispatch') {
+          return { single: async () => ({
+            data: {
+              claim_result: 'claimed', notification_type: 'couple_activity',
+              source_id: 'event', receiver_user_id: 'user', claim_token: 'claim',
+              dispatch_status: 'processing', claimed_at: '2026-12-14T00:00:00Z',
+              attempt_count: 1, max_attempts: 5, available_at: '2026-12-14T00:00:00Z',
+            }, error: null,
+          }) };
+        }
+        if (name === 'is_home_letter_push_eligible') {
+          assert.deepEqual(params, { event_id: 'event', recipient_id: 'user' });
+          return Promise.resolve({ data: false, error: null });
+        }
+        return Promise.resolve({ data: 'completed', error: null });
+      },
+    };
+    const result = await sendPushNotification({
+      supabase: supabase as never,
+      notificationType: 'couple_activity', sourceId: 'event', receiverUserId: 'user',
+      title: '단짠', body: '새 편지', data: { event_type },
+      eligibilityCheck: event_type === 'service_notice' ? undefined : async () => true,
+    });
+    assert.equal(result.status, 'skipped');
+    assert.deepEqual(calls, ['claim_push_notification_dispatch', 'is_home_letter_push_eligible', 'complete_push_notification_delivery']);
+  }
+});
+
 test('skips a claimed retry when its source is no longer eligible', async () => {
   const rpcCalls: Array<{
     name: string;
