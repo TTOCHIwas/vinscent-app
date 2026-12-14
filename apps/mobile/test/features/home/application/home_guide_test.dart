@@ -7,7 +7,7 @@ void main() {
       canCreateCard: true,
       canRecord: true,
       hasCurrentRecording: false,
-      hasSavedRecordingSlot: false,
+      canSaveFirstRecording: false,
       needsAiConsent: true,
     );
 
@@ -19,7 +19,7 @@ void main() {
       canCreateCard: false,
       canRecord: true,
       hasCurrentRecording: true,
-      hasSavedRecordingSlot: false,
+      canSaveFirstRecording: true,
       needsAiConsent: false,
     );
 
@@ -31,7 +31,7 @@ void main() {
       canCreateCard: false,
       canRecord: true,
       hasCurrentRecording: true,
-      hasSavedRecordingSlot: true,
+      canSaveFirstRecording: false,
       needsAiConsent: false,
     );
 

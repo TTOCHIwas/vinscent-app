@@ -29,6 +29,7 @@ import 'package:vinscent/features/characters/presentation/widgets/couple_charact
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/data/couple.dart';
 import 'package:vinscent/features/home/application/home_guide.dart';
+import 'package:vinscent/features/home/data/home_letter_repository.dart';
 import 'package:vinscent/features/home/data/home_feedback_impression_store.dart';
 import 'package:vinscent/features/home/presentation/home_screen.dart';
 import 'package:vinscent/features/home/presentation/widgets/home_shared_recording_scene.dart';
@@ -751,6 +752,140 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(_questionBubbleKey), findsOneWidget);
+  });
+
+  testWidgets('서버 공지가 내 작성 위치에 도착하고 확인 후 작성 버튼이 돌아온다', (tester) async {
+    final inbox = _LetterInbox();
+    addTearDown(inbox.updates.close);
+    await _pumpRoutedHome(
+      tester,
+      todaySummary: _emptyTodaySummary(coupleDate: _today),
+      inbox: inbox,
+    );
+    final add = find.byKey(const Key('home-story-add-button'));
+    final envelope = find.byKey(const Key('home-letter-open'));
+    final initial = tester.getCenter(add);
+    final initialPin = tester.getRect(
+      find.byKey(const Key('home-story-add-clothespin')),
+    );
+    inbox.deliver();
+    await tester.pumpAndSettle();
+    expect(add, findsNothing);
+    expect(tester.getCenter(envelope).dx, closeTo(initial.dx, 1));
+    final paper = find.byKey(const Key('home-letter-paper'));
+    final pin = find.byKey(const Key('home-letter-pin'));
+    expect(tester.getRect(pin), initialPin);
+    expect(tester.getCenter(paper).dx, closeTo(initialPin.center.dx, .01));
+    expect(
+      tester.getSize(paper).width,
+      closeTo(tester.getSize(envelope).width * .79 * .75, .01),
+    );
+    final left = tester.getTopLeft(paper);
+    final right = tester.getTopRight(paper);
+    expect(left.dy, greaterThan(right.dy));
+    expect(tester.getSize(paper).aspectRatio, closeTo(1.75, .01));
+    final grip = tester
+        .renderObject<RenderBox>(paper)
+        .globalToLocal(
+          tester.getBottomLeft(pin) + Offset(tester.getSize(pin).width / 2, -1),
+        );
+    final size = tester.getSize(paper);
+    expect(grip.dx, inInclusiveRange(size.width * .85, size.width));
+    expect(grip.dy, inInclusiveRange(0.0, size.height * .25));
+    await tester.tap(envelope);
+    await tester.pumpAndSettle();
+    expect(find.text('서비스 점검 안내'), findsOneWidget);
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(inbox.letters, isEmpty);
+    expect(envelope, findsNothing);
+    expect(add, findsOneWidget);
+  });
+
+  testWidgets('여러 편지 중 확인한 편지만 사라지고 마지막 확인 후 작성 버튼이 돌아온다', (tester) async {
+    final inbox = _LetterInbox()..deliver();
+    addTearDown(inbox.updates.close);
+    await _pumpRoutedHome(
+      tester,
+      todaySummary: _emptyTodaySummary(coupleDate: _today),
+      inbox: inbox,
+    );
+    await tester.pumpAndSettle();
+    final envelope = find.byKey(const Key('home-letter-open'));
+    await tester.tap(envelope);
+    await tester.pumpAndSettle();
+    expect(find.text('나중에'), findsNothing);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(envelope, findsOneWidget);
+    expect(inbox.letters, hasLength(1));
+    inbox.deliver(reward: true);
+    await tester.pumpAndSettle();
+    expect(envelope, findsOneWidget);
+    await tester.tap(envelope);
+    await tester.pumpAndSettle();
+    expect(find.text('도착한 편지'), findsOneWidget);
+    await tester.tap(find.text('서비스 점검 안내'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(inbox.letters.single.isReward, isTrue);
+    expect(envelope, findsOneWidget);
+    await tester.tap(envelope);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(envelope, findsNothing);
+    expect(find.byKey(const Key('home-story-add-button')), findsOneWidget);
+  });
+
+  testWidgets('양쪽 카드가 있을 때 보상 편지를 확인하면 내 카드가 다시 보인다', (tester) async {
+    final inbox = _LetterInbox();
+    addTearDown(inbox.updates.close);
+    await _pumpRoutedHome(
+      tester,
+      todaySummary: _completedTodaySummary(),
+      inbox: inbox,
+    );
+    final partner = find.byKey(const Key('home-story-card-card-2'));
+    final original = tester.getRect(partner);
+    final myPin = find.byKey(const Key('home-story-card-card-1-clothespin'));
+    final originalPin = tester.getRect(myPin);
+    inbox.deliver(reward: true);
+    await tester.pumpAndSettle();
+    final envelope = find.byKey(const Key('home-letter-open'));
+    expect(tester.getRect(partner), original);
+    expect(tester.getCenter(envelope).dx, lessThan(original.left));
+    expect(myPin, findsNothing);
+    expect(
+      tester.getRect(find.byKey(const Key('home-letter-pin'))),
+      originalPin,
+    );
+    await tester.tap(envelope);
+    await tester.pumpAndSettle();
+    expect(find.text('보관함 보기'), findsNothing);
+    expect(find.text('나중에'), findsNothing);
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    expect(envelope, findsNothing);
+    expect(tester.getRect(myPin), originalPin);
+    expect(tester.getRect(partner), original);
+  });
+
+  testWidgets('열린 슬롯이 없으면 현재 녹음의 보관을 권하지 않는다', (tester) async {
+    await _pumpRoutedHome(
+      tester,
+      todaySummary: _todaySummaryWithMyCard(),
+      recordingOverview: CoupleRecordingOverview(
+        slotLimit: 0,
+        currentRecording: _recordingOverviewWithCurrentAudio().currentRecording,
+        savedSlots: const [],
+      ),
+    );
+    expect(
+      findTextIgnoringWordJoiners(HomeGuide.recordingLibrary.message),
+      findsNothing,
+    );
   });
 
   testWidgets('현재 녹음이 있으면 보관함 사용을 안내하고 이동한다', (tester) async {
@@ -2419,9 +2554,38 @@ void main() {
   }
 }
 
+class _LetterInbox implements HomeLetterRepository {
+  final updates = StreamController<void>.broadcast();
+  final letters = <HomeLetter>[];
+
+  void deliver({bool reward = false}) {
+    letters.add(
+      HomeLetter(
+        id: '${letters.length}',
+        title: reward ? '100일 달성' : '서비스 점검 안내',
+        body: '확인해 주세요.',
+        isReward: reward,
+      ),
+    );
+    updates.add(null);
+  }
+
+  @override
+  Stream<void> changes(LetterRecipient recipient) => updates.stream;
+
+  @override
+  Future<List<HomeLetter>> unread(LetterRecipient recipient) async =>
+      List.of(letters);
+
+  @override
+  Future<void> markRead(String id) async =>
+      letters.removeWhere((item) => item.id == id);
+}
+
 Future<GoRouter> _pumpRoutedHome(
   WidgetTester tester, {
   required TodayStoryLoopSummary todaySummary,
+  HomeLetterRepository? inbox,
   Couple? couple,
   CoupleRecordingOverview? recordingOverview,
   Map<String, AiQuestionFeedback> aiFeedbacks = const {},
@@ -2482,6 +2646,8 @@ Future<GoRouter> _pumpRoutedHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (inbox != null)
+          homeLetterRepositoryProvider.overrideWithValue(inbox),
         coupleControllerProvider.overrideWithBuild(
           (ref, notifier) async => effectiveCouple,
         ),
