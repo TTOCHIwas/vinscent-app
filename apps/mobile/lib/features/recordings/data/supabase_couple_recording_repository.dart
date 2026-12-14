@@ -81,11 +81,6 @@ class SupabaseCoupleRecordingRepository
   }
 
   @override
-  Future<void> openNextSlot() {
-    return _slotWriter.openNextSlot();
-  }
-
-  @override
   Future<Uint8List> fetchSlotArtworkDrawingData({
     required String drawingDataPath,
   }) {

@@ -222,17 +222,6 @@ class CoupleRecordingOverviewController
     await _refreshAfterMutation();
   }
 
-  Future<void> openNextSlot() async {
-    final couple = await ref.read(coupleControllerProvider.future);
-    debugRecordingLog(
-      'Open slot requested from controller: '
-      'coupleId=${couple?.id}, canEdit=${couple?.canEditSharedData}, '
-      'accessMode=${couple?.accessMode.name}',
-    );
-    await ref.read(coupleRecordingRepositoryProvider).openNextSlot();
-    await _refreshAfterMutation();
-  }
-
   Future<CoupleRecordingSlotSaveResult> saveCurrentRecordingToSlot({
     required int slotIndex,
     required String title,

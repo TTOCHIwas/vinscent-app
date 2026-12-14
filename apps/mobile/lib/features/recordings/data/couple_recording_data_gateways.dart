@@ -27,8 +27,6 @@ abstract interface class CoupleRecordingSlotWriter {
     required String slotId,
     required int expectedSlotRevision,
   });
-
-  Future<void> openNextSlot();
 }
 
 abstract interface class CoupleRecordingSlotArtworkStore {

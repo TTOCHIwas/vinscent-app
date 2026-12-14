@@ -32,10 +32,12 @@ import '../application/couple_recording_overview_controller.dart';
 import '../application/recording_attention_controller.dart';
 import '../application/recording_playback_controller.dart';
 import '../application/recording_slot_placement_session.dart';
+import '../application/recording_slot_progress_provider.dart';
 import '../recording_debug_log.dart';
 import '../data/couple_recording.dart';
 import '../data/couple_recording_failure.dart';
 import 'widgets/recording_slot_action_sheet.dart';
+import 'widgets/recording_slot_progress_section.dart';
 
 class RecordingLibraryScreen extends ConsumerStatefulWidget {
   const RecordingLibraryScreen({super.key});
@@ -89,6 +91,24 @@ class _RecordingLibraryScreenState
       ),
     );
     final overviewAsync = ref.watch(coupleRecordingOverviewControllerProvider);
+    final active = coupleAsync.value;
+    if (active != null && active.isActive && overviewAsync.value != null) {
+      ref.listen(recordingSlotProgressProvider(active.id), (_, next) {
+        final limit = ref
+            .read(coupleRecordingOverviewControllerProvider)
+            .value
+            ?.slotLimit;
+        if (limit != null &&
+            next.asData != null &&
+            next.requireValue.slotLimit > limit) {
+          unawaited(
+            ref
+                .read(coupleRecordingOverviewControllerProvider.notifier)
+                .refresh(),
+          );
+        }
+      });
+    }
     final playbackState = ref.watch(
       recordingPlaybackControllerProvider(RecordingPlaybackSurface.library),
     );
@@ -144,6 +164,9 @@ class _RecordingLibraryScreenState
     }
 
     final canEdit = couple.canEditSharedData;
+    final progress = couple.isActive
+        ? RecordingSlotProgressSection(coupleId: couple.id)
+        : null;
     final currentRecording = overview.currentRecording;
     final currentPlaybackTarget = currentRecording == null
         ? null
@@ -238,24 +261,19 @@ class _RecordingLibraryScreenState
           ],
         ),
         const SizedBox(height: 24),
-        _LibrarySectionHeader(
-          title: '보관 슬롯 ${overview.slotLimit}/10',
-          actionLabel: canEdit && overview.slotLimit < 10 ? '슬롯 추가' : null,
-          onAction: canEdit && overview.slotLimit < 10 && !_isProcessing
-              ? _openNextSlot
-              : null,
-        ),
+        _LibrarySectionHeader(title: '보관 슬롯 ${overview.slotLimit}/10'),
         const SizedBox(height: 8),
-        _RecordingSlotCollection(children: slotTiles),
+        if (slotTiles.isNotEmpty) _RecordingSlotCollection(children: slotTiles),
+        ?progress,
       ],
     );
     return AppLandscapeListDetail(
-      footer: _LibrarySectionHeader(
-        title: '보관 슬롯 ${overview.slotLimit}/10',
-        actionLabel: canEdit && overview.slotLimit < 10 ? '슬롯 추가' : null,
-        onAction: canEdit && overview.slotLimit < 10 && !_isProcessing
-            ? _openNextSlot
-            : null,
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _LibrarySectionHeader(title: '보관 슬롯 ${overview.slotLimit}/10'),
+          ?progress,
+        ],
       ),
       entries: [
         for (var index = 1; index <= overview.slotLimit; index++)
@@ -408,54 +426,6 @@ class _RecordingLibraryScreenState
       await ref
           .read(recordingAttentionControllerProvider)
           .acknowledgeSlotRecording(slot);
-    }
-  }
-
-  Future<void> _openNextSlot() async {
-    final couple = _readAsyncValue(ref.read(coupleControllerProvider));
-    final overview = _readAsyncValue(
-      ref.read(coupleRecordingOverviewControllerProvider),
-    );
-    debugRecordingLog(
-      'Open slot button pressed: '
-      'coupleId=${couple?.id}, canEdit=${couple?.canEditSharedData}, '
-      'accessMode=${couple?.accessMode.name}, currentSlotLimit=${overview?.slotLimit}',
-    );
-
-    setState(() {
-      _isProcessing = true;
-    });
-
-    try {
-      await ref
-          .read(coupleRecordingOverviewControllerProvider.notifier)
-          .openNextSlot();
-      if (!mounted) {
-        return;
-      }
-
-      final updatedOverview = _readAsyncValue(
-        ref.read(coupleRecordingOverviewControllerProvider),
-      );
-      debugRecordingLog(
-        'Open slot flow completed in screen: '
-        'updatedSlotLimit=${updatedOverview?.slotLimit}, '
-        'savedSlotCount=${updatedOverview?.savedSlots.length}',
-      );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('새 슬롯을 열었어요.')));
-    } catch (error) {
-      debugRecordingLog(
-        'Open slot flow failed in screen: '
-        'errorType=${error.runtimeType}, error=$error',
-      );
-      _showError(error);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isProcessing = false;
-        });
-      }
     }
   }
 
@@ -632,13 +602,6 @@ class _RecordingLibraryScreenState
         .showSnackBar(SnackBar(content: Text(_messageForError(error))));
   }
 
-  T? _readAsyncValue<T>(AsyncValue<T> value) {
-    return switch (value) {
-      AsyncData<T> data => data.value,
-      _ => null,
-    };
-  }
-
   String _messageForError(Object error) {
     if (error is CoupleRecordingRepositoryException) {
       return switch (error.reason) {
@@ -704,41 +667,20 @@ class _RecordingSlotCollection extends StatelessWidget {
 }
 
 class _LibrarySectionHeader extends StatelessWidget {
-  const _LibrarySectionHeader({
-    required this.title,
-    this.actionLabel,
-    this.onAction,
-  });
+  const _LibrarySectionHeader({required this.title});
 
   final String title;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final actionLabel = this.actionLabel;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Text(
-              title,
-              style: AppTextStyles.homeCharacterLabel.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
-          ),
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: AppTextStyles.homeCharacterLabel.copyWith(
+          color: AppColors.textMuted,
         ),
-        if (actionLabel != null)
-          IconButton(
-            key: const Key('recording-library-add-slot'),
-            tooltip: actionLabel,
-            onPressed: onAction,
-            icon: const Icon(Icons.add_rounded),
-          ),
-      ],
+      ),
     );
   }
 }

@@ -28,8 +28,6 @@ abstract interface class CoupleRecordingRepository {
     required int expectedSlotRevision,
   });
 
-  Future<void> openNextSlot();
-
   Future<Uint8List> fetchSlotArtworkDrawingData({
     required String drawingDataPath,
   });
