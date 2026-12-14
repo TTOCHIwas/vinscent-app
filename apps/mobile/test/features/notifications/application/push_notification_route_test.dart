@@ -3,6 +3,17 @@ import 'package:vinscent/features/notifications/application/push_notification_ro
 
 void main() {
   group('foreground refresh policy', () {
+    test('공지와 녹음 보상은 홈 편지를 갱신한다', () {
+      for (final kind in ['service_notice', 'recording_slot_reward']) {
+        final data = {'type': 'couple_activity', 'event_type': kind};
+        expect(isHomeLetterPush(data), isTrue);
+        expect(resolvePushNotificationLocation(data), '/home');
+      }
+      expect(
+        isHomeLetterPush(const {'event_type': 'couple_reconnected'}),
+        isFalse,
+      );
+    });
     test('refreshes calendar only for calendar notifications', () {
       expect(
         shouldRefreshCalendarForPush(const {'type': 'calendar_event_reminder'}),
