@@ -93,11 +93,27 @@ export async function sendPushNotification(
     };
   }
 
-  if (params.eligibilityCheck) {
+  const isLetter = params.notificationType === 'couple_activity' &&
+    (params.data.event_type === 'service_notice' ||
+      params.data.event_type === 'recording_slot_reward');
+  if (isLetter || params.eligibilityCheck) {
     const isEligible = await runClaimedPreflight(
       params,
       dispatchClaim.claim_token,
-      params.eligibilityCheck,
+      async () => {
+        if (params.eligibilityCheck && !(await params.eligibilityCheck())) {
+          return false;
+        }
+        if (!isLetter) return true;
+        const { data, error } = await params.supabase.rpc(
+          'is_home_letter_push_eligible',
+          { event_id: params.sourceId, recipient_id: params.receiverUserId },
+        );
+        if (error || typeof data !== 'boolean') {
+          throw new Error('home_letter_eligibility_check_failed');
+        }
+        return data;
+      },
     );
 
     if (!isEligible) {

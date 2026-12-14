@@ -3,6 +3,8 @@ export const appEventTypes = [
   'couple_setup_completed',
   'couple_character_updated',
   'couple_reconnected',
+  'service_notice',
+  'recording_slot_reward',
   'ai_feedback_ready',
   'ai_memory_review_ready',
   'ai_personalization_activated',
@@ -29,6 +31,10 @@ export function preferenceColumnFor(eventType: AppEventType) {
 
 export function notificationBodyFor(eventType: AppEventType) {
   switch (eventType) {
+    case 'service_notice':
+      return '단짠에서 새 공지가 도착했어요. 홈의 편지를 확인해 주세요.';
+    case 'recording_slot_reward':
+      return '함께 기록한 날이 쌓여 녹음 보관함이 한 칸 더 열렸어요.';
     case 'couple_setup_started':
       return '상대방이 우리 둘의 공간을 준비하고 있어.';
     case 'couple_setup_completed':
