@@ -89,7 +89,7 @@ async function loadEvent(
     throw new Error(`app_notification_event_query_failed:${error.message}`);
   }
 
-  if (!isRecord(data)) {
+  if (!isRecord(data) || data.event_type === 'ai_feedback_ready') {
     return null;
   }
 
@@ -120,7 +120,7 @@ async function loadEvent(
 function notificationDataFor(event: AppNotificationEvent) {
   const assignedDate = event.payload.assigned_date;
   const userQuestionId = event.payload.user_question_id;
-  const route = routeFor(event.event_type, assignedDate);
+  const route = routeFor(event.event_type);
 
   return {
     event_id: event.id,

@@ -5,7 +5,6 @@ export const appEventTypes = [
   'couple_reconnected',
   'service_notice',
   'recording_slot_reward',
-  'ai_feedback_ready',
   'ai_memory_review_ready',
   'ai_personalization_activated',
   'ai_direct_answer_ready',
@@ -43,8 +42,6 @@ export function notificationBodyFor(eventType: AppEventType) {
       return '우리 캐릭터가 새롭게 바뀌었어.';
     case 'couple_reconnected':
       return '우리 둘의 연결이 다시 이어졌어.';
-    case 'ai_feedback_ready':
-      return '오늘 답변을 보고 한마디를 남겼어.';
     case 'ai_memory_review_ready':
       return '지금까지 알게 된 내용을 확인해 줘.';
     case 'ai_personalization_activated':
@@ -58,13 +55,7 @@ export function notificationBodyFor(eventType: AppEventType) {
   }
 }
 
-export function routeFor(eventType: AppEventType, assignedDate: unknown) {
-  if (eventType === 'ai_feedback_ready') {
-    return typeof assignedDate === 'string'
-      ? `/home/question?date=${encodeURIComponent(assignedDate)}`
-      : '/home/question';
-  }
-
+export function routeFor(eventType: AppEventType) {
   if (eventType === 'ai_memory_review_ready') {
     return '/ai/memories';
   }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  appEventTypes,
   notificationBodyFor,
   notificationTypeFor,
   preferenceColumnFor,
@@ -18,7 +19,7 @@ test('home letters respect space preferences and open the home screen', () => {
   for (const event of ['service_notice', 'recording_slot_reward'] as const) {
     assert.equal(notificationTypeFor(event), 'couple_activity');
     assert.equal(preferenceColumnFor(event), 'couple_activity_enabled');
-    assert.equal(routeFor(event, null), '/home');
+    assert.equal(routeFor(event), '/home');
     assert.ok(notificationBodyFor(event).length > 0);
   }
 });
@@ -27,7 +28,7 @@ test('routes asynchronous AI updates through the shared AI notification path', (
   for (const eventType of asynchronousAiEvents) {
     assert.equal(notificationTypeFor(eventType), 'ai_update');
     assert.equal(preferenceColumnFor(eventType), 'ai_updates_enabled');
-    assert.equal(routeFor(eventType, null), '/ai');
+    assert.equal(routeFor(eventType), '/ai');
     assert.notEqual(notificationBodyFor(eventType).trim(), '');
   }
 });
@@ -43,13 +44,10 @@ test('keeps direct question notification bodies private', () => {
   );
 });
 
-test('keeps dated feedback navigation unchanged', () => {
-  assert.equal(
-    routeFor('ai_feedback_ready', '2026-07-25'),
-    '/home/question?date=2026-07-25',
-  );
+test('retired AI feedback is not a dispatchable event', () => {
+  assert.equal(appEventTypes.some((type: string) => type === 'ai_feedback_ready'), false);
 });
 
 test('routes memory review notifications to the memory screen', () => {
-  assert.equal(routeFor('ai_memory_review_ready', null), '/ai/memories');
+  assert.equal(routeFor('ai_memory_review_ready'), '/ai/memories');
 });

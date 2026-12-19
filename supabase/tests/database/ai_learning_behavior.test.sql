@@ -198,17 +198,17 @@ select is(
     from public.ai_processing_jobs as aipj
     where aipj.daily_question_id = '40000000-0000-0000-0000-000000000001'
   ),
-  3::bigint,
-  'completed answers enqueue memory, feedback, and next-question jobs'
+  2::bigint,
+  'completed answers enqueue memory and next-question jobs'
 );
 
 select is(
   (
-    select count(distinct aipj.job_type)
+    select count(distinct aipj.job_type) filter (where aipj.job_type in ('extract_memories', 'select_curated_question'))
     from public.ai_processing_jobs as aipj
     where aipj.daily_question_id = '40000000-0000-0000-0000-000000000001'
   ),
-  3::bigint,
+  2::bigint,
   'completed-answer jobs have distinct purposes'
 );
 
@@ -222,7 +222,7 @@ select is(
     from public.ai_processing_jobs as aipj
     where aipj.daily_question_id = '40000000-0000-0000-0000-000000000001'
   ),
-  3::bigint,
+  2::bigint,
   'repeated completed updates do not duplicate jobs'
 );
 

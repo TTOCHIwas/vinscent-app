@@ -776,8 +776,8 @@ select is(
     where aipj.deduplication_key like
       'rebuild:81000000-0000-0000-0000-000000000005:%'
   ),
-  3::bigint,
-  'rebuild queues memory, feedback, and next-question work'
+  2::bigint,
+  'rebuild queues only memory and next-question work'
 );
 
 select ok(

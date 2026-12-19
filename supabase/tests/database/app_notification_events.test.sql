@@ -314,19 +314,19 @@ select is(
     where event_type = 'ai_feedback_ready'
       and daily_question_id = '43000000-0000-0000-0000-000000000001'
   ),
-  2::bigint,
-  'published feedback creates one notification event per member'
+  0::bigint,
+  'legacy feedback does not notify either member'
 );
 
 select is(
   (
-    select count(distinct payload->>'assigned_date')
-    from public.app_notification_events
-    where event_type = 'ai_feedback_ready'
-      and daily_question_id = '43000000-0000-0000-0000-000000000001'
+    select count(*)
+    from pg_trigger
+    where tgname = 'ai_question_feedbacks_notify_ready'
+      and tgrelid = 'public.ai_question_feedbacks'::regclass
   ),
-  1::bigint,
-  'feedback events include the assigned date for navigation'
+  0::bigint,
+  'the obsolete notification trigger has been removed'
 );
 
 update public.ai_question_feedbacks
@@ -340,8 +340,8 @@ select is(
     where event_type = 'ai_feedback_ready'
       and daily_question_id = '43000000-0000-0000-0000-000000000001'
   ),
-  2::bigint,
-  'editing the same published feedback does not duplicate notifications'
+  0::bigint,
+  'editing legacy feedback does not send a notification'
 );
 
 select * from finish();
