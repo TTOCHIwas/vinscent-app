@@ -67,7 +67,7 @@ MET Norway 등 외부 처리자의 계약상 역할을 5절에서 확인한 뒤 
 | Photos | 카드 사진·완성 이미지, 카드·캐릭터·일정·녹음 슬롯 그림 | 예 | 아니요 | 선택 | App functionality |
 | Voice or sound recordings | 현재 녹음과 녹음 슬롯 음성 | 예 | 아니요 | 선택 | App functionality |
 | Calendar events | 공유 일정 제목·날짜·반복·메모·그림·알림 설정 | 예 | 아니요 | 선택 | App functionality |
-| App interactions | AI 추천·한마디 노출, 기억 확인·거절, 질문 진행 상태 | 예 | 아니요 | AI 이용 여부에 따라 선택 | App functionality, Personalization |
+| App interactions | AI 추천 노출, 기억 확인·거절, 질문 진행 상태 | 예 | 아니요 | AI 이용 여부에 따라 선택 | App functionality, Personalization |
 | Other actions | 안전 이용 동의, 신고·차단과 검토 상태 | 예 | 아니요 | 해당 기능 이용 시 수집 | App functionality, Fraud prevention/security |
 | Other user-generated content | 카드 글·편집 데이터, 질문 답변, AI 직접 질문, 일정 메모, 신고 상세 설명 | 예 | 아니요 | 선택 | App functionality, Personalization, Fraud prevention/security |
 | Diagnostics | AI 작업·푸시 발송의 상태, 지연, 토큰 수, 오류 코드 | 예 | 아니요 | 해당 기능 이용 시 자동 | App functionality, Analytics |
