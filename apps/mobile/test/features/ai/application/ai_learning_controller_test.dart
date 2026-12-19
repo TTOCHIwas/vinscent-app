@@ -7,7 +7,6 @@ import 'package:vinscent/features/ai/data/ai_focused_question_flow.dart';
 import 'package:vinscent/features/ai/data/ai_focused_question_history_entry.dart';
 import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/ai/data/ai_learning_repository.dart';
-import 'package:vinscent/features/ai/data/ai_question_feedback_snapshot.dart';
 
 void main() {
   test('loads the dashboard and refreshes it after granting consent', () async {
@@ -188,13 +187,6 @@ class _FakeAiLearningRepository implements AiLearningRepository {
   }
 
   @override
-  Future<AiQuestionFeedbackSnapshot> fetchQuestionFeedbackStatus(
-    String dailyQuestionId,
-  ) async {
-    return const AiQuestionFeedbackSnapshot.processing();
-  }
-
-  @override
   Future<AiFocusedQuestionFlow> fetchFocusedQuestionFlow() {
     throw UnimplementedError();
   }
@@ -268,13 +260,6 @@ class _SerialMemoryDecisionRepository implements AiLearningRepository {
 
   @override
   Future<void> setMyConsent({required bool granted}) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<AiQuestionFeedbackSnapshot> fetchQuestionFeedbackStatus(
-    String dailyQuestionId,
-  ) {
     throw UnimplementedError();
   }
 

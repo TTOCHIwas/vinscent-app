@@ -17,7 +17,6 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../app/application/app_foreground_session_controller.dart';
 import '../../ai/application/ai_learning_controller.dart';
 import '../../ai/application/ai_proactive_suggestion_controller.dart';
-import '../../ai/application/ai_question_feedback_provider.dart';
 import '../../ai/data/ai_learning_dashboard.dart';
 import '../../ai/presentation/widgets/ai_generated_content_indicator.dart';
 import '../../couple/application/couple_controller.dart';
@@ -48,7 +47,6 @@ import 'widgets/home_guide_rotator.dart';
 import 'widgets/home_shared_recording_scene.dart';
 import 'widgets/home_stage_layout.dart';
 import 'widgets/persistent_home_proactive_suggestion_presenter.dart';
-import 'widgets/transient_home_feedback_presenter.dart';
 
 const _homeStatusLoadError =
     '\ucee4\ud50c \uc815\ubcf4\ub97c \ubd88\ub7ec\uc624\uc9c0 \ubabb\ud588\uc5b4\uc694.';
@@ -62,8 +60,6 @@ const _homeStatusArchivedHeadline = '\uae30\ub85d \ubcf4\uad00 \uc911';
 const _homeStoryCreateTooltip = '\uce74\ub4dc \uc791\uc131';
 const _homeStoryCardSemantics = '\uc2a4\ud1a0\ub9ac \uce74\ub4dc';
 const _homeStoryRetryTooltip = '\ub2e4\uc2dc \uc2dc\ub3c4';
-const _homeFeedbackProcessingPrompt = '둘이 남긴 답을 읽고 있어. 잠깐만 기다려줘!';
-const _homeFeedbackProcessingDuration = Duration(seconds: 3);
 const _homeCharacterSetupPrompt = '우리 둘 만의 캐릭터를 그려주세요!';
 
 class HomeScreen extends ConsumerWidget {
@@ -283,21 +279,6 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
       question: dailyQuestion,
       currentUserId: currentUserId,
     );
-    _HomeAiMessage? aiMessage;
-    if (!isQuestionPending &&
-        dailyQuestion != null &&
-        dailyQuestion.answerState.hasMyAnswer &&
-        dailyQuestion.answerState.partnerAnswerExists) {
-      final feedbackState = ref
-          .watch(
-            aiQuestionFeedbackProvider(dailyQuestion.question.dailyQuestionId),
-          )
-          .maybeWhen(data: (state) => state, orElse: () => null);
-      aiMessage = _HomeAiMessage.fromState(
-        dailyQuestionId: dailyQuestion.question.dailyQuestionId,
-        state: feedbackState,
-      );
-    }
     final characterPromptState = ref.watch(
       coupleControllerProvider.select(
         (state) => state.maybeWhen(
@@ -351,11 +332,9 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
     final questionTargetLocation = characterGuideText == null
         ? presentation.questionTargetLocation
         : null;
-    final visibleAiMessage = characterGuideText == null ? aiMessage : null;
     final featureGuides =
         !isQuestionPending &&
             characterGuideText == null &&
-            visibleAiMessage == null &&
             presentation.questionText == null
         ? selectEligibleHomeGuides(
             canCreateCard:
@@ -394,119 +373,95 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
               .asData
               ?.value;
 
-    return TransientHomeFeedbackPresenter(
-      userId: currentUserId,
-      dailyQuestionId: visibleAiMessage?.impressionId,
-      feedbackText: visibleAiMessage?.text,
-      visibleDuration:
-          visibleAiMessage?.duration ??
-          TransientHomeFeedbackPresenter.displayDuration,
-      builder: (visibleFeedbackText, feedbackOpacity) {
-        return HomeGuideRotator(
-          guides: featureGuides,
-          onGuideTap: (guide) => _openHomeGuide(context, guide),
-          builder: (guide, guideOpacity, onGuideTap) {
-            final canShowProactive =
-                guide == null &&
-                characterGuideText == null &&
-                visibleFeedbackText == null &&
-                presentation.questionText == null;
-            final proactivePresentationId =
-                proactiveSuggestion == null || proactiveRequest == null
-                ? null
-                : '${proactiveSuggestion.id}:'
-                      '${proactiveRequest.contextDate}:'
-                      '${proactiveRequest.sessionId}';
-            return PersistentHomeProactiveSuggestionPresenter(
-              presentationId: proactivePresentationId,
-              suggestionText: proactiveSuggestion?.text,
-              enabled: canShowProactive,
-              beforeShow:
-                  proactiveSuggestion == null || proactiveRequest == null
+    return HomeGuideRotator(
+      guides: featureGuides,
+      onGuideTap: (guide) => _openHomeGuide(context, guide),
+      builder: (guide, guideOpacity, onGuideTap) {
+        final canShowProactive =
+            guide == null &&
+            characterGuideText == null &&
+            presentation.questionText == null;
+        final proactivePresentationId =
+            proactiveSuggestion == null || proactiveRequest == null
+            ? null
+            : '${proactiveSuggestion.id}:'
+                  '${proactiveRequest.contextDate}:'
+                  '${proactiveRequest.sessionId}';
+        return PersistentHomeProactiveSuggestionPresenter(
+          presentationId: proactivePresentationId,
+          suggestionText: proactiveSuggestion?.text,
+          enabled: canShowProactive,
+          beforeShow: proactiveSuggestion == null || proactiveRequest == null
+              ? null
+              : () => ref
+                    .read(aiProactiveSuggestionCoordinatorProvider)
+                    .claimShown(proactiveRequest, proactiveSuggestion),
+          onDismissed: proactiveSuggestion == null || proactiveRequest == null
+              ? null
+              : () => ref
+                    .read(aiProactiveSuggestionCoordinatorProvider)
+                    .dismiss(proactiveRequest, proactiveSuggestion),
+          builder: (visibleSuggestionText, dismissSuggestion) {
+            final questionText =
+                presentation.questionText ??
+                characterGuideText ??
+                guide?.message ??
+                visibleSuggestionText;
+            final bool questionIsAiGenerated;
+            final SafetyReportTarget? questionReportTarget;
+            if (presentation.questionText != null) {
+              questionIsAiGenerated = presentation.questionIsAiGenerated;
+              questionReportTarget = presentation.questionReportTarget;
+            } else if (characterGuideText != null) {
+              questionIsAiGenerated = false;
+              questionReportTarget = null;
+            } else if (guide != null) {
+              questionIsAiGenerated = false;
+              questionReportTarget = null;
+            } else {
+              questionIsAiGenerated = visibleSuggestionText != null;
+              questionReportTarget =
+                  visibleSuggestionText == null || proactiveSuggestion == null
                   ? null
-                  : () => ref
-                        .read(aiProactiveSuggestionCoordinatorProvider)
-                        .claimShown(proactiveRequest, proactiveSuggestion),
-              onDismissed:
-                  proactiveSuggestion == null || proactiveRequest == null
-                  ? null
-                  : () => ref
-                        .read(aiProactiveSuggestionCoordinatorProvider)
-                        .dismiss(proactiveRequest, proactiveSuggestion),
-              builder: (visibleSuggestionText, dismissSuggestion) {
-                final questionText =
-                    presentation.questionText ??
-                    characterGuideText ??
-                    visibleFeedbackText ??
-                    guide?.message ??
-                    visibleSuggestionText;
-                final bool questionIsAiGenerated;
-                final SafetyReportTarget? questionReportTarget;
-                if (presentation.questionText != null) {
-                  questionIsAiGenerated = presentation.questionIsAiGenerated;
-                  questionReportTarget = presentation.questionReportTarget;
-                } else if (characterGuideText != null) {
-                  questionIsAiGenerated = false;
-                  questionReportTarget = null;
-                } else if (visibleFeedbackText != null) {
-                  questionIsAiGenerated =
-                      visibleAiMessage?.isGenerated ?? false;
-                  questionReportTarget = visibleAiMessage?.reportTarget;
-                } else if (guide != null) {
-                  questionIsAiGenerated = false;
-                  questionReportTarget = null;
-                } else {
-                  questionIsAiGenerated = visibleSuggestionText != null;
-                  questionReportTarget =
-                      visibleSuggestionText == null ||
-                          proactiveSuggestion == null
-                      ? null
-                      : SafetyReportTarget(
-                          type: SafetyReportTargetType.aiProactiveSuggestion,
-                          id: proactiveSuggestion.id,
-                          contentSnapshot: visibleSuggestionText,
-                        );
-                }
-                final questionOpacity = visibleFeedbackText != null
-                    ? feedbackOpacity
-                    : guide != null
-                    ? guideOpacity
-                    : 1.0;
-                final onQuestionTap = visibleSuggestionText != null
-                    ? null
-                    : onGuideTap ??
-                          (questionTargetLocation == null
-                              ? null
-                              : () => context.go(questionTargetLocation));
-                final questionDismissibleKey =
-                    visibleSuggestionText == null ||
-                        proactivePresentationId == null
-                    ? null
-                    : ValueKey('home-proactive-$proactivePresentationId');
-
-                return _HomeStoryLoopContent(
-                  scene: scene,
-                  myStack: presentation.myStack,
-                  partnerStack: presentation.partnerStack,
-                  questionText: questionText,
-                  questionIsAiGenerated: questionIsAiGenerated,
-                  questionReportTarget: questionReportTarget,
-                  questionOpacity: questionOpacity,
-                  canAddCard: presentation.canAddCard,
-                  onAddCard: presentation.canAddCard
-                      ? () => context.push(storyCardEditorLocation)
-                      : null,
-                  onQuestionTap: onQuestionTap,
-                  questionDismissibleKey: questionDismissibleKey,
-                  onQuestionDismissed: dismissSuggestion,
-                  onCardTap: (stack, transitionTag) {
-                    showStoryCardStackOverlay(
-                      context: context,
-                      date: cards!.coupleDate,
-                      stack: stack,
-                      transitionTag: transitionTag,
+                  : SafetyReportTarget(
+                      type: SafetyReportTargetType.aiProactiveSuggestion,
+                      id: proactiveSuggestion.id,
+                      contentSnapshot: visibleSuggestionText,
                     );
-                  },
+            }
+            final questionOpacity = guide != null ? guideOpacity : 1.0;
+            final onQuestionTap = visibleSuggestionText != null
+                ? null
+                : onGuideTap ??
+                      (questionTargetLocation == null
+                          ? null
+                          : () => context.go(questionTargetLocation));
+            final questionDismissibleKey =
+                visibleSuggestionText == null || proactivePresentationId == null
+                ? null
+                : ValueKey('home-proactive-$proactivePresentationId');
+
+            return _HomeStoryLoopContent(
+              scene: scene,
+              myStack: presentation.myStack,
+              partnerStack: presentation.partnerStack,
+              questionText: questionText,
+              questionIsAiGenerated: questionIsAiGenerated,
+              questionReportTarget: questionReportTarget,
+              questionOpacity: questionOpacity,
+              canAddCard: presentation.canAddCard,
+              onAddCard: presentation.canAddCard
+                  ? () => context.push(storyCardEditorLocation)
+                  : null,
+              onQuestionTap: onQuestionTap,
+              questionDismissibleKey: questionDismissibleKey,
+              onQuestionDismissed: dismissSuggestion,
+              onCardTap: (stack, transitionTag) {
+                showStoryCardStackOverlay(
+                  context: context,
+                  date: cards!.coupleDate,
+                  stack: stack,
+                  transitionTag: transitionTag,
                 );
               },
             );
@@ -528,71 +483,6 @@ class _ResolvedHomeStoryLoopPreview extends ConsumerWidget {
         context.go('/ai');
     }
   }
-}
-
-class _HomeAiMessage {
-  const _HomeAiMessage({
-    required this.impressionId,
-    required this.text,
-    required this.duration,
-    required this.isGenerated,
-    required this.reportTarget,
-  });
-
-  factory _HomeAiMessage.processing(String dailyQuestionId) {
-    return _HomeAiMessage(
-      impressionId: '$dailyQuestionId:processing',
-      text: _homeFeedbackProcessingPrompt,
-      duration: _homeFeedbackProcessingDuration,
-      isGenerated: false,
-      reportTarget: null,
-    );
-  }
-
-  static _HomeAiMessage? fromState({
-    required String dailyQuestionId,
-    required AiQuestionFeedbackState? state,
-  }) {
-    return switch (state) {
-      AiQuestionFeedbackProcessing() => _HomeAiMessage.processing(
-        dailyQuestionId,
-      ),
-      AiQuestionFeedbackDelayed() => null,
-      AiQuestionFeedbackFailed() => null,
-      AiQuestionFeedbackPublished(feedback: final feedback) => _published(
-        dailyQuestionId,
-        feedback.feedbackText,
-      ),
-      AiQuestionFeedbackDisabled() || null => null,
-    };
-  }
-
-  static _HomeAiMessage? _published(
-    String dailyQuestionId,
-    String feedbackText,
-  ) {
-    final normalizedText = feedbackText.trim();
-    if (normalizedText.isEmpty) {
-      return null;
-    }
-
-    return _HomeAiMessage(
-      impressionId: dailyQuestionId,
-      text: normalizedText,
-      duration: TransientHomeFeedbackPresenter.displayDuration,
-      isGenerated: true,
-      reportTarget: SafetyReportTarget(
-        type: SafetyReportTargetType.aiFeedback,
-        id: dailyQuestionId,
-      ),
-    );
-  }
-
-  final String impressionId;
-  final String text;
-  final Duration duration;
-  final bool isGenerated;
-  final SafetyReportTarget? reportTarget;
 }
 
 class _HomeStoryLoopContent extends StatelessWidget {
@@ -828,7 +718,7 @@ class _HomeQuestionAction extends StatelessWidget {
     final message = AnimatedOpacity(
       key: const Key('home-question-opacity'),
       opacity: opacity,
-      duration: TransientHomeFeedbackPresenter.fadeDuration,
+      duration: const Duration(milliseconds: 240),
       curve: Curves.easeOut,
       child: _HomeQuestionMessage(
         questionText: questionText,

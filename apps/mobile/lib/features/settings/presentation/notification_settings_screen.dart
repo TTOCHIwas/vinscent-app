@@ -244,7 +244,7 @@ class _NotificationSettingsContent extends ConsumerWidget {
           children: [
             SettingsToggleRow(
               title: '캐릭터가 전하는 소식',
-              subtitle: '답변과 기억이 준비되면 알려줘요',
+              subtitle: '질문에 대한 답변이나 새로운 기억이 준비되면 알려줘요',
               value: preferences.aiUpdatesEnabled,
               onChanged: (value) => _updatePreferences(
                 context: context,

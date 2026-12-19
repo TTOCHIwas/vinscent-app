@@ -6,7 +6,6 @@ import '../../../../core/presentation/layout/app_portrait_layout.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../ai/presentation/widgets/ai_question_feedback_section.dart';
 import '../../../questions/data/daily_question.dart';
 import '../../../questions/data/daily_question_answer_state.dart';
 import '../../../questions/presentation/question_route_context.dart';
@@ -131,11 +130,6 @@ class _LoadedDetailSection extends StatelessWidget {
                 answerState: question.answerState,
               ),
             ),
-            if (question.answerState.hasBothAnswers)
-              AiQuestionFeedbackSection(
-                dailyQuestionId: question.question.dailyQuestionId,
-                presentation: AiQuestionFeedbackPresentation.characterSpeech,
-              ),
           ],
         ],
       ),

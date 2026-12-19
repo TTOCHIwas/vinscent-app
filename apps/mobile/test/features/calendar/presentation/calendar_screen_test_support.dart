@@ -8,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vinscent/core/date/app_date_policy.dart';
 import 'package:vinscent/core/date/today_controller.dart';
-import 'package:vinscent/features/ai/application/ai_question_feedback_provider.dart';
-import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/calendar/application/calendar_cell_preview_mode_controller.dart';
 import 'package:vinscent/features/calendar/application/couple_member_birthday_provider.dart';
 import 'package:vinscent/features/calendar/application/public_holiday_controller.dart';
@@ -79,7 +77,6 @@ Future<GoRouter> pumpCalendar(
   DateTime? relationshipStartDate,
   DateTime? initialDate,
   ValueNotifier<DateTime?>? routeDate,
-  Map<String, AiQuestionFeedback> aiFeedbacks = const {},
   List<CoupleCalendarEvent> calendarEvents = const [],
   List<CoupleMemberBirthday> memberBirthdays = const [],
   List<PublicHoliday> publicHolidays = const [],
@@ -186,14 +183,6 @@ Future<GoRouter> pumpCalendar(
           (ref, notifier) async =>
               await (previewModeResult ?? Future.value(previewMode)),
         ),
-        aiQuestionFeedbackProvider.overrideWith((ref, dailyQuestionId) {
-          final feedback = aiFeedbacks[dailyQuestionId];
-          return Stream.value(
-            feedback == null
-                ? const AiQuestionFeedbackDisabled()
-                : AiQuestionFeedbackPublished(feedback),
-          );
-        }),
         storyLoopReadRepositoryProvider.overrideWithValue(repository),
         if (storyCardStackItems != null)
           storyCardStackProvider.overrideWith(

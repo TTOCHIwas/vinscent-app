@@ -10,8 +10,6 @@ import 'package:vinscent/core/presentation/widgets/character_placeholder.dart';
 import 'package:vinscent/core/presentation/widgets/character_speech_message.dart';
 import 'package:vinscent/core/presentation/widgets/app_glass_surface.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
-import 'package:vinscent/features/ai/application/ai_question_feedback_provider.dart';
-import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/data/couple.dart';
 import 'package:vinscent/features/profile/application/profile_controller.dart';
@@ -36,7 +34,6 @@ import 'package:vinscent/features/story_loops/presentation/widgets/story_card_pr
 
 import '../../../support/couple_fixtures.dart';
 import '../../../support/story_loop_fixtures.dart';
-import '../../../support/text_finders.dart';
 
 void main() {
   final window = TestWidgetsFlutterBinding.ensureInitialized()
@@ -418,258 +415,23 @@ void main() {
       );
     });
 
-    testWidgets('shows published AI feedback after both answers', (
-      tester,
-    ) async {
+    testWidgets('completed questions end with the two answers', (tester) async {
       final repository = _FakeDailyQuestionAnswerRepository(
         _completedAnswerState,
       );
 
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        aiFeedbacks: {
-          'daily-question-id': AiQuestionFeedback(
-            dailyQuestionId: 'daily-question-id',
-            feedbackText: '서로 다른 방식으로 배려하는 모습이 닮아 있어요.',
-            publishedAt: DateTime.utc(2026, 5, 31, 12),
-          ),
-        },
-      );
+      await _pumpRouter(tester, repository: repository);
 
-      expect(find.byKey(const Key('ai-question-feedback')), findsOneWidget);
-      expect(find.text('AI의 한마디'), findsNothing);
-      expect(
-        find.byKey(const Key('ai-question-feedback-character')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-question-feedback-prompt')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-generated-content-indicator')),
-        findsOneWidget,
-      );
-      expect(
-        findTextIgnoringWordJoiners('서로 다른 방식으로 배려하는 모습이 닮아 있어요.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('opens the report flow from published AI feedback', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _completedAnswerState,
-      );
-      final safetyRepository = _FakeSafetyReportRepository();
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        safetyReportRepository: safetyRepository,
-        aiFeedbacks: {
-          'daily-question-id': AiQuestionFeedback(
-            dailyQuestionId: 'daily-question-id',
-            feedbackText: '서로 다른 방식으로 배려하는 모습이 닮아 있어요.',
-            publishedAt: DateTime.utc(2026, 5, 31, 12),
-          ),
-        },
-      );
-
-      final indicator = find.byKey(const Key('ai-generated-content-indicator'));
-      await tester.ensureVisible(indicator);
-      await tester.tap(indicator);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('ai-generated-content-report')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('safety-report-reason-unsafeAi')));
-      await tester.pump();
-      await tester.ensureVisible(find.byKey(const Key('safety-report-submit')));
-      await tester.tap(find.byKey(const Key('safety-report-submit')));
-      await tester.pumpAndSettle();
-
-      expect(
-        safetyRepository.requests.single.target,
-        const SafetyReportTarget(
-          type: SafetyReportTargetType.aiFeedback,
-          id: 'daily-question-id',
-        ),
-      );
-    });
-
-    testWidgets('shows a character status while feedback is processing', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _completedAnswerState,
-      );
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        processingAiFeedbackIds: {'daily-question-id'},
-        settle: false,
-      );
-
+      expect(find.text('partner answer'), findsOneWidget);
+      expect(find.byKey(const Key('ai-question-feedback')), findsNothing);
       expect(
         find.byKey(const Key('ai-question-feedback-status')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-question-feedback-thinking-dots')),
-        findsOneWidget,
-      );
-      expect(
-        findTextIgnoringWordJoiners('둘이 남긴 답을 읽고 있어. 잠깐만 기다려줘!'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-generated-content-indicator')),
         findsNothing,
       );
-      expect(find.byKey(const Key('ai-question-feedback')), findsNothing);
-    });
-
-    testWidgets('changes the character status when feedback is delayed', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _completedAnswerState,
-      );
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        delayedAiFeedbackIds: {'daily-question-id'},
-        settle: false,
-      );
-
       expect(
-        findTextIgnoringWordJoiners('조금만 더 기다려줘. 다 읽으면 바로 알려줄게!'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-question-feedback-thinking-dots')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('shows a settled message when feedback generation fails', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _completedAnswerState,
-      );
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        failedAiFeedbackIds: {'daily-question-id'},
-        settle: false,
-      );
-
-      expect(
-        findTextIgnoringWordJoiners('이번 한마디는 잘 떠오르지 않았어...'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('ai-question-feedback-thinking-dots')),
+        find.byKey(const Key('ai-question-feedback-failed')),
         findsNothing,
       );
-    });
-
-    testWidgets(
-      'keeps published feedback beside the character across layouts',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        for (final layout in [
-          (width: 360.0, textScaleFactor: 2.0),
-          (width: 1024.0, textScaleFactor: 0.8),
-        ]) {
-          tester.view.physicalSize = Size(layout.width, 1400);
-          final repository = _FakeDailyQuestionAnswerRepository(
-            _completedAnswerState,
-          );
-
-          await _pumpRouter(
-            tester,
-            repository: repository,
-            aiFeedbacks: {
-              'daily-question-id': AiQuestionFeedback(
-                dailyQuestionId: 'daily-question-id',
-                feedbackText: 'You both notice the same small moments and remember them in your own ways.',
-                publishedAt: DateTime.utc(2026, 5, 31, 12),
-              ),
-            },
-            textScaleFactor: layout.textScaleFactor,
-          );
-
-          final feedback = find.byKey(const Key('ai-question-feedback'));
-          final character = find.byKey(
-            const Key('ai-question-feedback-character'),
-          );
-          final message = find.descendant(
-            of: feedback,
-            matching: find.byKey(const Key('ai-question-feedback-prompt')),
-          );
-
-          expect(message, findsOneWidget);
-          expect(
-            tester.widget<CharacterSpeechMessage>(message).speechText,
-            contains('same small moments'),
-          );
-          final characterRect = tester.getRect(character);
-          final messageRect = tester.getRect(message);
-          final area = tester.getRect(
-            find.descendant(
-              of: feedback,
-              matching: find.byKey(const Key('character-speech-message-area')),
-            ),
-          );
-
-          expect(characterRect.right, lessThan(messageRect.left));
-          expect(
-            (characterRect.left + area.right) / 2,
-            closeTo(layout.width / 2, 0.5),
-            reason:
-                'feedback and character should form one centered row at '
-                '${layout.width}px and ${layout.textScaleFactor}x text',
-          );
-          expect(
-            area.right - characterRect.left,
-            lessThanOrEqualTo(layout.width >= 600 ? 840 : 360),
-            reason: 'feedback row should keep a readable maximum width',
-          );
-        }
-      },
-    );
-
-    testWidgets('does not show AI feedback before both answers exist', (
-      tester,
-    ) async {
-      final repository = _FakeDailyQuestionAnswerRepository(
-        _submittedAnswerState,
-      );
-
-      await _pumpRouter(
-        tester,
-        repository: repository,
-        aiFeedbacks: {
-          'daily-question-id': AiQuestionFeedback(
-            dailyQuestionId: 'daily-question-id',
-            feedbackText: '아직 공개되면 안 되는 피드백',
-            publishedAt: DateTime.utc(2026, 5, 31, 12),
-          ),
-        },
-      );
-
-      expect(find.byKey(const Key('ai-question-feedback')), findsNothing);
-      expect(find.text('아직 공개되면 안 되는 피드백'), findsNothing);
     });
 
     testWidgets('opens edit route from answer action', (tester) async {
@@ -1279,10 +1041,6 @@ Future<GoRouter> _pumpRouter(
   StoryLoopReadRepository? storyLoopRepository,
   DateTime? relationshipStartDate,
   double viewInsetsBottom = 0,
-  Map<String, AiQuestionFeedback> aiFeedbacks = const {},
-  Set<String> processingAiFeedbackIds = const {},
-  Set<String> delayedAiFeedbackIds = const {},
-  Set<String> failedAiFeedbackIds = const {},
   SafetyReportRepository? safetyReportRepository,
   double textScaleFactor = 1,
   bool settle = true,
@@ -1365,17 +1123,6 @@ Future<GoRouter> _pumpRouter(
           (ref, notifier) async => _profile,
         ),
         dailyQuestionAnswerRepositoryProvider.overrideWithValue(repository),
-        aiQuestionFeedbackProvider.overrideWith(
-          (ref, dailyQuestionId) => Stream.value(
-            _aiFeedbackState(
-              dailyQuestionId,
-              aiFeedbacks: aiFeedbacks,
-              processingIds: processingAiFeedbackIds,
-              delayedIds: delayedAiFeedbackIds,
-              failedIds: failedAiFeedbackIds,
-            ),
-          ),
-        ),
         storyLoopReadRepositoryProvider.overrideWithValue(
           resolvedStoryLoopRepository,
         ),
@@ -1439,33 +1186,6 @@ class _StoryLoopBackedDailyQuestionReadRepository
       answerState: question.answerState,
     );
   }
-}
-
-AiQuestionFeedbackState _aiFeedbackState(
-  String dailyQuestionId, {
-  required Map<String, AiQuestionFeedback> aiFeedbacks,
-  required Set<String> processingIds,
-  required Set<String> delayedIds,
-  required Set<String> failedIds,
-}) {
-  final feedback = aiFeedbacks[dailyQuestionId];
-  if (feedback != null) {
-    return AiQuestionFeedbackPublished(feedback);
-  }
-
-  if (processingIds.contains(dailyQuestionId)) {
-    return const AiQuestionFeedbackProcessing();
-  }
-
-  if (delayedIds.contains(dailyQuestionId)) {
-    return const AiQuestionFeedbackDelayed();
-  }
-
-  if (failedIds.contains(dailyQuestionId)) {
-    return const AiQuestionFeedbackFailed();
-  }
-
-  return const AiQuestionFeedbackDisabled();
 }
 
 class _FailingOnceStoryLoopReadRepository implements StoryLoopReadRepository {

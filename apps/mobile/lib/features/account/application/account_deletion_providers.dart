@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -6,7 +7,6 @@ import '../../ai/data/ai_proactive_suggestion_store.dart';
 import '../../calendar/data/calendar_cell_preview_preference_store.dart';
 import '../../calendar/data/device_calendar_sync.dart';
 import '../../calendar/data/public_holiday_region_preference_store.dart';
-import '../../home/data/home_feedback_impression_store.dart';
 import '../../home_widgets/application/home_widget_sync_service.dart';
 import '../../recordings/application/pending_recording_draft_store.dart';
 import '../../auth/data/apple_auth_client.dart';
@@ -53,9 +53,10 @@ final accountLocalDataCleanupProvider = Provider<AccountLocalDataCleanup>((
     clearDeviceCalendarSync: ref
         .watch(deviceCalendarSyncStoreProvider)
         .clearForUser,
-    clearHomeFeedbackImpression: ref
-        .watch(homeFeedbackImpressionStoreProvider)
-        .clearForUser,
+    // Clear the key written by older app versions when this account is deleted.
+    clearHomeFeedbackImpression: (userId) => SharedPreferencesAsync().remove(
+      'vinscent.home_feedback.last_shown.$userId',
+    ),
     clearPendingRecordingDrafts: ref
         .watch(pendingRecordingDraftStoreProvider)
         .clear,

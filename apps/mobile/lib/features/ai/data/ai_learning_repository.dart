@@ -8,7 +8,6 @@ import 'ai_focused_question_flow.dart';
 import 'ai_focused_question_history_entry.dart';
 import 'ai_learning_dashboard.dart';
 import 'ai_learning_failure.dart';
-import 'ai_question_feedback_snapshot.dart';
 
 const _aiConsentPolicyVersion = 'ai-learning-v1';
 
@@ -36,10 +35,6 @@ abstract interface class AiLearningRepository {
     required String questionId,
     required String answerText,
   });
-
-  Future<AiQuestionFeedbackSnapshot> fetchQuestionFeedbackStatus(
-    String dailyQuestionId,
-  );
 }
 
 class SupabaseAiLearningRepository implements AiLearningRepository {
@@ -132,25 +127,6 @@ class SupabaseAiLearningRepository implements AiLearningRepository {
         'requested_answer_text': answerText,
       },
     );
-  }
-
-  @override
-  Future<AiQuestionFeedbackSnapshot> fetchQuestionFeedbackStatus(
-    String dailyQuestionId,
-  ) async {
-    final data = await _rpc(
-      'get_ai_question_feedback_status',
-      params: {'requested_daily_question_id': dailyQuestionId},
-    );
-
-    try {
-      return AiQuestionFeedbackSnapshot.fromJson(_asRow(data));
-    } on FormatException catch (error) {
-      throw AiLearningRepositoryException(
-        AiLearningFailureReason.invalidResponse,
-        error.message,
-      );
-    }
   }
 
   Future<Object?> _rpc(

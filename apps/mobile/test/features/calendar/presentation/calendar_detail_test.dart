@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
-import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/calendar/presentation/widgets/calendar_story_card_stack.dart';
 import 'package:vinscent/features/calendar/data/public_holiday.dart';
 import 'package:vinscent/features/questions/presentation/widgets/question_answer_prompt.dart';
@@ -15,7 +14,6 @@ import 'package:vinscent/features/story_loops/data/story_loop_status.dart';
 import 'package:vinscent/features/story_loops/presentation/widgets/story_card_preview_surface.dart';
 
 import '../../../support/story_loop_fixtures.dart';
-import '../../../support/text_finders.dart';
 import 'calendar_screen_test_support.dart';
 
 void main() {
@@ -59,17 +57,7 @@ void main() {
     final repository = FakeStoryLoopReadRepository(
       details: {DateTime(2026, 5, 5): completedDetail},
     );
-    await pumpCalendar(
-      tester,
-      repository: repository,
-      aiFeedbacks: {
-        'daily-question-id': AiQuestionFeedback(
-          dailyQuestionId: 'daily-question-id',
-          feedbackText: '둘 다 소중한 대상을 바로 떠올렸네',
-          publishedAt: DateTime.utc(2026, 5, 5, 12),
-        ),
-      },
-    );
+    await pumpCalendar(tester, repository: repository);
 
     await tester.tap(find.text('5').first);
     await tester.pumpAndSettle();
@@ -155,32 +143,7 @@ void main() {
     expect(find.text('partner answer'), findsOneWidget);
     expect(find.text('종합'), findsNothing);
     expect(find.text('AI의 한마디'), findsNothing);
-    expect(
-      find.byKey(const Key('ai-question-feedback-character')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('ai-question-feedback-prompt')),
-      findsOneWidget,
-    );
-    final feedbackCharacterRect = tester.getRect(
-      find.byKey(const Key('ai-question-feedback-character')),
-    );
-    final feedbackMessageRect = tester.getRect(
-      find.byKey(const Key('ai-question-feedback-prompt')),
-    );
-    final feedbackAreaRect = tester.getRect(
-      find.descendant(
-        of: find.byKey(const Key('ai-question-feedback')),
-        matching: find.byKey(const Key('character-speech-message-area')),
-      ),
-    );
-    expect(feedbackCharacterRect.right, lessThan(feedbackMessageRect.left));
-    expect(
-      (feedbackCharacterRect.left + feedbackAreaRect.right) / 2,
-      closeTo(tester.getCenter(detailContent).dx, 0.5),
-    );
-    expect(findTextIgnoringWordJoiners('둘 다 소중한 대상을 바로 떠올렸네'), findsOneWidget);
+    expect(find.byKey(const Key('ai-question-feedback')), findsNothing);
     expect(find.text('그 날의 표현 횟수'), findsNothing);
   });
 

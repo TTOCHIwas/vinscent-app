@@ -20,7 +20,6 @@ import 'package:vinscent/core/questions/daily_question_answer_state.dart';
 import 'package:vinscent/core/theme/app_colors.dart';
 import 'package:vinscent/features/ai/application/ai_current_location_service.dart';
 import 'package:vinscent/features/ai/application/ai_learning_controller.dart';
-import 'package:vinscent/features/ai/application/ai_question_feedback_provider.dart';
 import 'package:vinscent/features/ai/data/ai_learning_dashboard.dart';
 import 'package:vinscent/features/ai/data/ai_proactive_suggestion.dart';
 import 'package:vinscent/features/ai/data/ai_proactive_suggestion_repository.dart';
@@ -30,13 +29,11 @@ import 'package:vinscent/features/couple/application/couple_controller.dart';
 import 'package:vinscent/features/couple/data/couple.dart';
 import 'package:vinscent/features/home/application/home_guide.dart';
 import 'package:vinscent/features/home/data/home_letter_repository.dart';
-import 'package:vinscent/features/home/data/home_feedback_impression_store.dart';
 import 'package:vinscent/features/home/presentation/home_screen.dart';
 import 'package:vinscent/features/home/presentation/widgets/home_shared_recording_scene.dart';
 import 'package:vinscent/features/recordings/presentation/widgets/home_recording_artwork_layer.dart';
 import 'package:vinscent/features/story_loops/presentation/story_card_editor_page_builder.dart';
 import 'package:vinscent/features/home/presentation/widgets/home_guide_rotator.dart';
-import 'package:vinscent/features/home/presentation/widgets/transient_home_feedback_presenter.dart';
 import 'package:vinscent/features/profile/application/profile_controller.dart';
 import 'package:vinscent/features/profile/data/user_profile.dart';
 import 'package:vinscent/features/questions/application/daily_question_detail_provider.dart';
@@ -83,7 +80,6 @@ const _storyDetailMenuKey = Key('story-card-stack-menu');
 const _storyDetailDismissTranslationKey = Key(
   'story-card-stack-dismiss-translation',
 );
-const _aiFeedbackText = 'AI feedback for both answers';
 const _storyLabel = '\uc624\ub298\uc758 \uc2a4\ud1a0\ub9ac';
 const _storyCreateAction = '\uce74\ub4dc \uc791\uc131';
 const _storyEditAction = '\uce74\ub4dc \uc218\uc815';
@@ -103,7 +99,6 @@ const _storyWaitingAnswer =
 const _storyAiPlaceholder =
     'AI \ud55c \uc904 \ud3c9\uc774 \uc5ec\uae30\uc5d0 \ud45c\uc2dc\ub420 \uc608\uc815\uc774\uc5d0\uc694.';
 const _characterSetupPrompt = '우리 둘 만의 캐릭터를 그려주세요!';
-const _aiProcessingPrompt = '둘이 남긴 답을 읽고 있어. 잠깐만 기다려줘!';
 const _questionPreparingPrompt = '둘에게 어울릴 질문을 고르고 있어!';
 
 Key _storyThumbnailKey(String cardId) => Key('home-story-card-$cardId');
@@ -1443,189 +1438,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows published AI feedback after both answers on home', (
-    tester,
-  ) async {
-    final router = await _pumpRoutedHome(
-      tester,
-      todaySummary: _completedTodaySummary(),
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
-    );
-
-    expect(
-      findTextIgnoringWordJoiners(_dailyQuestion.questionText),
-      findsNothing,
-    );
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsOneWidget);
-    expect(find.byKey(_questionBubbleKey), findsOneWidget);
-    expect(
-      find.byKey(const Key('ai-generated-content-indicator')),
-      findsOneWidget,
-    );
-
-    await tester.tap(findTextIgnoringWordJoiners(_aiFeedbackText));
-    await tester.pumpAndSettle();
-
-    expect(router.routeInformationProvider.value.uri.path, '/home/question');
-  });
-
-  testWidgets('reports published AI feedback from home', (tester) async {
-    final safetyRepository = _FakeSafetyReportRepository();
-    await _pumpRoutedHome(
-      tester,
-      todaySummary: _completedTodaySummary(),
-      safetyReportRepository: safetyRepository,
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
-    );
-
-    await _submitVisibleAiReport(tester);
-
-    expect(
-      safetyRepository.requests.single.target,
-      SafetyReportTarget(
-        type: SafetyReportTargetType.aiFeedback,
-        id: _dailyQuestion.dailyQuestionId,
-      ),
-    );
-  });
-
-  testWidgets('briefly announces that completed answers are being read', (
-    tester,
-  ) async {
-    final impressionStore = _FakeHomeFeedbackImpressionStore();
-    await _pumpHome(
-      tester,
-      couple: _activeCouple,
-      today: _today,
-      todaySummary: _completedTodaySummary(),
-      processingAiFeedbackIds: {_dailyQuestion.dailyQuestionId},
-      feedbackImpressionStore: impressionStore,
-      settle: false,
-    );
-    await tester.pump();
-
-    expect(findTextIgnoringWordJoiners(_aiProcessingPrompt), findsOneWidget);
-    expect(
-      find.byKey(const Key('ai-generated-content-indicator')),
-      findsNothing,
-    );
-    expect(
-      impressionStore.lastShownByUser[_profile.id],
-      '${_dailyQuestion.dailyQuestionId}:processing',
-    );
-
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pump(TransientHomeFeedbackPresenter.fadeDuration);
-
-    expect(findTextIgnoringWordJoiners(_aiProcessingPrompt), findsNothing);
-  });
-
-  testWidgets('removes published feedback after its temporary display', (
-    tester,
-  ) async {
-    final impressionStore = _FakeHomeFeedbackImpressionStore();
-    await _pumpHome(
-      tester,
-      couple: _activeCouple,
-      today: _today,
-      todaySummary: _completedTodaySummary(),
-      feedbackImpressionStore: impressionStore,
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
-    );
-
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsOneWidget);
-    expect(
-      impressionStore.lastShownByUser[_profile.id],
-      _dailyQuestion.dailyQuestionId,
-    );
-
-    await tester.pump(const Duration(seconds: 8));
-    await tester.pump(const Duration(milliseconds: 240));
-
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsNothing);
-    expect(find.byKey(_questionBubbleKey), findsNothing);
-  });
-
-  testWidgets('does not repeat feedback already shown to the user', (
-    tester,
-  ) async {
-    final impressionStore = _FakeHomeFeedbackImpressionStore(
-      lastShownByUser: {_profile.id: _dailyQuestion.dailyQuestionId},
-    );
-
-    await _pumpHome(
-      tester,
-      couple: _activeCouple,
-      today: _today,
-      todaySummary: _completedTodaySummary(),
-      feedbackImpressionStore: impressionStore,
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
-    );
-
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsNothing);
-    expect(find.byKey(_questionBubbleKey), findsNothing);
-  });
-
-  testWidgets('does not show AI feedback before both answers exist', (
-    tester,
-  ) async {
-    await _pumpHome(
-      tester,
-      couple: _activeCouple,
-      today: _today,
-      todaySummary: sampleTodaySummary(
-        coupleDate: _today,
-        cards: [
-          samplePreviewCard(authorUserId: _profile.id),
-          samplePreviewCard(
-            id: 'card-2',
-            authorUserId: 'partner-id',
-            previewPath: 'previews/card-2.png',
-          ),
-        ],
-        question: StoryLoopQuestionSummary(
-          question: _dailyQuestion,
-          myAnswerExists: true,
-          partnerAnswerExists: false,
-          answerCount: 1,
-        ),
-      ),
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
-    );
-
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsNothing);
-  });
-
   testWidgets('keeps a proactive suggestion visible until it is swiped away', (
     tester,
   ) async {
@@ -1764,11 +1576,11 @@ void main() {
     },
   );
 
-  testWidgets('restores an undismissed suggestion after AI feedback ends', (
+  testWidgets('completed answers allow a proactive suggestion immediately', (
     tester,
   ) async {
     final suggestion = AiProactiveSuggestion(
-      id: 'proactive-after-feedback',
+      id: 'proactive-after-answers',
       text: '둘의 답을 천천히 떠올리며 가볍게 산책을 나가도 좋은 하루겠다',
       kind: AiProactiveSuggestionKind.dateIdea,
       generatedAt: DateTime.now(),
@@ -1784,27 +1596,13 @@ void main() {
       todaySummary: _completedTodaySummary(),
       recordingOverview: _recordingOverviewWithSavedSlot(),
       aiDashboard: _aiDashboard(personalizationEnabled: true),
-      aiFeedbacks: {
-        _dailyQuestion.dailyQuestionId: AiQuestionFeedback(
-          dailyQuestionId: _dailyQuestion.dailyQuestionId,
-          feedbackText: _aiFeedbackText,
-          publishedAt: DateTime.utc(2026, 5, 31, 12),
-        ),
-      },
       proactiveRepository: _FakeProactiveSuggestionRepository(suggestion),
       proactiveStore: _FakeProactiveSuggestionStore(),
       proactiveLocationService: _FakeProactiveLocationService(),
       settle: false,
     );
 
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsOneWidget);
-    expect(findTextIgnoringWordJoiners(suggestion.text), findsNothing);
-
-    await tester.pump(TransientHomeFeedbackPresenter.displayDuration);
-    await tester.pump(TransientHomeFeedbackPresenter.fadeDuration);
     await tester.pump();
-
-    expect(findTextIgnoringWordJoiners(_aiFeedbackText), findsNothing);
     expect(find.byType(Dismissible), findsOneWidget);
     expect(findTextIgnoringWordJoiners(suggestion.text), findsWidgets);
   });
@@ -2588,9 +2386,6 @@ Future<GoRouter> _pumpRoutedHome(
   HomeLetterRepository? inbox,
   Couple? couple,
   CoupleRecordingOverview? recordingOverview,
-  Map<String, AiQuestionFeedback> aiFeedbacks = const {},
-  Set<String> processingAiFeedbackIds = const {},
-  HomeFeedbackImpressionStore? feedbackImpressionStore,
   AiLearningDashboard? aiDashboard,
   SafetyReportRepository? safetyReportRepository,
   List<StoryCardStackItem>? stackItems,
@@ -2677,18 +2472,6 @@ Future<GoRouter> _pumpRoutedHome(
           storyCardReadReceiptRepositoryProvider.overrideWithValue(
             receiptRepository,
           ),
-        aiQuestionFeedbackProvider.overrideWith(
-          (ref, dailyQuestionId) => Stream.value(
-            _aiFeedbackState(
-              dailyQuestionId,
-              aiFeedbacks: aiFeedbacks,
-              processingIds: processingAiFeedbackIds,
-            ),
-          ),
-        ),
-        homeFeedbackImpressionStoreProvider.overrideWithValue(
-          feedbackImpressionStore ?? _FakeHomeFeedbackImpressionStore(),
-        ),
         if (recordingOverview != null)
           coupleRecordingOverviewControllerProvider.overrideWithBuild(
             (ref, notifier) => recordingOverview,
@@ -2712,9 +2495,6 @@ Future<void> _pumpHome(
   TodayStoryLoopSummary? todaySummary,
   StoryLoopReadRepository? storyLoopRepository,
   CoupleRecordingOverview? recordingOverview,
-  Map<String, AiQuestionFeedback> aiFeedbacks = const {},
-  Set<String> processingAiFeedbackIds = const {},
-  HomeFeedbackImpressionStore? feedbackImpressionStore,
   AiLearningDashboard? aiDashboard,
   AiProactiveSuggestionRepository? proactiveRepository,
   AiProactiveSuggestionStore? proactiveStore,
@@ -2769,18 +2549,6 @@ Future<void> _pumpHome(
         storyCardStackProvider.overrideWith(
           (ref, request) =>
               _loadStoryCardStack(resolvedStoryRepository, request),
-        ),
-        aiQuestionFeedbackProvider.overrideWith(
-          (ref, dailyQuestionId) => Stream.value(
-            _aiFeedbackState(
-              dailyQuestionId,
-              aiFeedbacks: aiFeedbacks,
-              processingIds: processingAiFeedbackIds,
-            ),
-          ),
-        ),
-        homeFeedbackImpressionStoreProvider.overrideWithValue(
-          feedbackImpressionStore ?? _FakeHomeFeedbackImpressionStore(),
         ),
         if (proactiveRepository != null)
           aiProactiveSuggestionRepositoryProvider.overrideWithValue(
@@ -3031,51 +2799,6 @@ Future<void> _submitVisibleAiReport(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(const Key('safety-report-submit')));
   await tester.tap(find.byKey(const Key('safety-report-submit')));
   await tester.pumpAndSettle();
-}
-
-AiQuestionFeedbackState _aiFeedbackState(
-  String dailyQuestionId, {
-  required Map<String, AiQuestionFeedback> aiFeedbacks,
-  required Set<String> processingIds,
-}) {
-  final feedback = aiFeedbacks[dailyQuestionId];
-  if (feedback != null) {
-    return AiQuestionFeedbackPublished(feedback);
-  }
-
-  if (processingIds.contains(dailyQuestionId)) {
-    return const AiQuestionFeedbackProcessing();
-  }
-
-  return const AiQuestionFeedbackDisabled();
-}
-
-class _FakeHomeFeedbackImpressionStore implements HomeFeedbackImpressionStore {
-  _FakeHomeFeedbackImpressionStore({Map<String, String>? lastShownByUser})
-    : lastShownByUser = {...?lastShownByUser};
-
-  final Map<String, String> lastShownByUser;
-
-  @override
-  Future<void> clearForUser(String userId) async {
-    lastShownByUser.remove(userId);
-  }
-
-  @override
-  Future<bool> hasShown({
-    required String userId,
-    required String dailyQuestionId,
-  }) async {
-    return lastShownByUser[userId] == dailyQuestionId;
-  }
-
-  @override
-  Future<void> markShown({
-    required String userId,
-    required String dailyQuestionId,
-  }) async {
-    lastShownByUser[userId] = dailyQuestionId;
-  }
 }
 
 class _FakeSafetyReportRepository implements SafetyReportRepository {

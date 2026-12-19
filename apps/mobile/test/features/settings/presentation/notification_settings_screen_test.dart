@@ -138,6 +138,7 @@ void main() {
     expect(find.text('상대가 카드를 올렸을 때'), findsOneWidget);
     expect(find.text('새 질문이 도착했을 때'), findsOneWidget);
     expect(find.text('캐릭터가 전하는 소식'), findsOneWidget);
+    expect(find.text('질문에 대한 답변이나 새로운 기억이 준비되면 알려줘요'), findsOneWidget);
     expect(find.text('기기 알림이 꺼져 있어요'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '설정 열기'), findsOneWidget);
   });

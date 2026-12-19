@@ -336,26 +336,6 @@ class AiLearningDashboard {
   bool hasFeature(String featureKey) => enabledFeatures.contains(featureKey);
 }
 
-class AiQuestionFeedback {
-  const AiQuestionFeedback({
-    required this.dailyQuestionId,
-    required this.feedbackText,
-    required this.publishedAt,
-  });
-
-  factory AiQuestionFeedback.fromJson(Map<String, dynamic> json) {
-    return AiQuestionFeedback(
-      dailyQuestionId: _readString(json, 'daily_question_id'),
-      feedbackText: _readString(json, 'feedback_text'),
-      publishedAt: DateTime.parse(_readString(json, 'published_at')),
-    );
-  }
-
-  final String dailyQuestionId;
-  final String feedbackText;
-  final DateTime publishedAt;
-}
-
 Map<String, dynamic> _readMap(Map<String, dynamic> json, String key) {
   return _asMap(json[key], key);
 }
